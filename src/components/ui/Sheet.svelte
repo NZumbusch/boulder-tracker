@@ -67,20 +67,20 @@
   backWhile(() => true, () => void requestClose());
 </script>
 
-<div role="dialog" aria-modal="true" aria-label={title} class="fixed inset-0 pb-safe bg-scrim backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4 {Z[level]} animate-in fade-in duration-150">
+<div role="dialog" aria-modal="true" aria-label={title} class="fixed inset-0 pb-safe bg-scrim backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4 mini:p-0 {Z[level]} animate-in fade-in duration-150">
   <button type="button" class="absolute inset-0 cursor-default" onclick={requestClose} tabindex="-1" aria-label="Close {title}"></button>
   <div
-    class="group relative bg-surface w-full {wide ? 'max-w-2xl' : 'max-w-lg'} max-h-[90vh] max-h-[90dvh] overflow-y-auto rounded-t-2xl sm:rounded-card border-t sm:border border-border px-5 pt-5 shadow-card flex flex-col gap-4 animate-in slide-in-from-bottom-4 duration-200"
+    class="group relative bg-surface w-full {wide ? 'max-w-2xl' : 'max-w-lg'} max-h-[90vh] max-h-[90dvh] mini:max-h-dvh overflow-y-auto rounded-t-2xl sm:rounded-card mini:rounded-t-xl border-t sm:border border-border px-5 pt-5 mini:px-3 mini:pt-2 shadow-card flex flex-col gap-4 mini:gap-2 animate-in slide-in-from-bottom-4 duration-200"
     use:sheetDrag={() => void requestClose()}
     use:keyboardAware
   >
     <div class="flex items-start justify-between gap-3">
       <div class="min-w-0 pt-1">
-        <h3 data-sheet-title class="text-title text-content flex items-center gap-2">
+        <h3 data-sheet-title class="text-title mini:text-body mini:font-bold text-content flex items-center gap-2">
           {#if icon}<Icon {icon} class="text-primary text-xl shrink-0" />{/if}
           <span class="truncate">{title}</span>
         </h3>
-        {#if subtitle}<p class="text-caption text-content-subtle mt-0.5">{subtitle}</p>{/if}
+        {#if subtitle}<p class="text-caption text-content-subtle mt-0.5 mini:hidden">{subtitle}</p>{/if}
       </div>
       <div class="flex items-center shrink-0 -mr-2 -mt-1">
         {#if headerExtra}{@render headerExtra()}{/if}
@@ -91,9 +91,9 @@
     {@render children()}
 
     {#if footer}
-      <div data-sheet-footer class="sticky bottom-0 -mx-5 px-5 pt-3 pb-4 bg-surface flex gap-2 group-data-[typing]:static [@media(max-height:420px)]:static">{@render footer()}</div>
+      <div data-sheet-footer class="sticky bottom-0 -mx-5 px-5 mini:-mx-3 mini:px-3 pt-3 pb-4 mini:pt-2 mini:pb-2 bg-surface flex gap-2 group-data-[typing]:static [@media(max-height:420px)]:static">{@render footer()}</div>
     {:else}
-      <div class="pb-2" aria-hidden="true"></div>
+      <div class="pb-2 mini:pb-1" aria-hidden="true"></div>
     {/if}
   </div>
 </div>

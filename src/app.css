@@ -24,6 +24,9 @@
 /* Little height and little width at once - a pop-up window, a split screen, a phone's half in landscape: only what is
    needed to keep going stays on screen (`cramped:`). */
 @custom-variant cramped (@media (max-height: 500px) and (max-width: 639px));
+/* The compact view's window (lib/ui/miniWindow.svelte.ts `isMiniWindow`, kept in step by its test): a pop-up window, a
+   landscape split half, a watch-sized screen. Sheets and dialogs shrink to their essentials there (`mini:`). */
+@custom-variant mini (@media (max-height: 399px) and (max-width: 699px), (max-width: 299px), (max-height: 299px));
 
 @theme {
   --color-app-bg: var(--theme-app-bg);

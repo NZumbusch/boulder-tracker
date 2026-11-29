@@ -93,7 +93,8 @@
   import { scheduleTimerAlerts, cancelTimerAlerts, ensureTimerAlertPermission } from '../../lib/notifications/timerAlerts';
   import { CueSound, type CueKind } from '../../lib/timer/cueSound';
   import { speakText } from '../../lib/timer/speech';
-  import { cueMute } from '../../lib/timer/cueMute.svelte';
+  import { cueMute, toggleCueMute } from '../../lib/timer/cueMute.svelte';
+  import { miniViewOn } from '../../lib/ui/miniWindow.svelte';
   import { measureMissing, measurerFor } from '../../lib/timer/speechMeter';
   import { ScreenWakeLock } from '../../lib/timer/screenWakeLock';
   import { liveTimerAvailable, type LiveAction } from '../../lib/native/timerService';
@@ -614,6 +615,8 @@
       : 'Switch',
   );
   /** Not started yet: waiting for Start (a single exercise or the pacer doesn't begin by itself). */
+  /** A small window (pop-up over an audiobook, split screen, watch size): only the clock and the buttons to go on. */
+  const mini = $derived(miniViewOn(trainingState.tunableOn('session.miniView')));
   const neverStarted = $derived(!running && !run.done && run.stepIndex === 0 && run.stepElapsedMs === 0);
   const phaseLabel = $derived(neverStarted ? 'Ready' : !running ? 'Paused' : stepWord);
   /** "round" for a circuit, "set" for a single exercise, "problem" for the pacer. */
@@ -671,12 +674,14 @@
 </script>
 
 <div class="fixed inset-0 z-[112] safe-y bg-app-bg flex flex-col {visible ? '' : 'hidden'}">
-  <!-- Header: the controls on one row, the title under them on a narrow screen (beside them in landscape). -->
-  <div class="shrink-0 flex flex-wrap items-center justify-between gap-x-2 px-4 pt-4 pb-1 short:flex-nowrap short:pt-2 short:pb-2">
-    <button onclick={onMinimize} class="btn-icon -ml-2" aria-label={solo ? 'Minimise — the timer keeps running' : 'Minimise — the circuit keeps running'}>
+  <!-- Header: the controls on one row, the title under them on a narrow screen (beside them in landscape). The compact
+       view has its own, smaller one. -->
+  {#if !mini || run.done}
+  <div class="shrink-0 flex flex-wrap items-center justify-between gap-x-2 px-4 pt-4 pb-1 short:flex-nowrap short:pt-2 short:pb-2 mini:flex-nowrap mini:px-1 mini:pt-1 mini:pb-0">
+    <button onclick={onMinimize} class="btn-icon -ml-2 mini:ml-0" aria-label={solo ? 'Minimise — the timer keeps running' : 'Minimise — the circuit keeps running'}>
       <Icon icon="ic:baseline-keyboard-arrow-down" class="text-2xl" />
     </button>
-    <div class="text-center min-w-0 order-last basis-full pb-2 short:order-none short:basis-auto short:flex-1 short:pb-0">
+    <div class="text-center min-w-0 order-last basis-full pb-2 short:order-none short:basis-auto short:flex-1 short:pb-0 mini:order-none mini:basis-auto mini:flex-1 mini:pb-0">
       {#if solo}
         <p class="text-caption uppercase text-content-subtle tracking-widest truncate">{memberName(0) || group.name || 'Timer'}</p>
         <p class="text-label text-content-muted tabular-nums truncate">{headline}{#if lastRound} · <span class="text-warning">last {unitWord}</span>{/if}</p>
@@ -702,6 +707,7 @@
       <span class="w-10"></span>
     {/if}
   </div>
+  {/if}
 
   {#if volumeOpen && !run.done}
     <VolumeBar onclose={() => (volumeOpen = false)} />
@@ -735,7 +741,7 @@
 
   {#if run.done}
     <!-- Summary -->
-    <div class="flex-1 min-h-0 overflow-y-auto no-scrollbar px-6 py-4 short:py-2 w-full max-w-lg mx-auto space-y-3 short:space-y-2">
+    <div class="flex-1 min-h-0 overflow-y-auto no-scrollbar px-6 py-4 short:py-2 mini:px-3 mini:py-1 w-full max-w-lg mx-auto space-y-3 short:space-y-2">
       <div class="text-center space-y-0.5">
         <p class="text-section uppercase tracking-[0.2em] {rounds.done < rounds.planned ? 'text-warning' : 'text-success'}">{rounds.done < rounds.planned ? 'Ended early' : 'Done'}</p>
         <p class="text-label text-content-muted tabular-nums">{rounds.done} of {rounds.planned} {unitWord}{rounds.planned === 1 ? '' : 's'} done</p>
@@ -770,14 +776,93 @@
         </div>
       {/if}
     </div>
-    <div class="shrink-0 px-6 pb-8 short:pb-2 space-y-2 w-full max-w-lg mx-auto">
-      <button onclick={log} class="btn w-full py-4 bg-success hover:bg-success-hover text-on-primary active:scale-[0.98]">
+    <div class="shrink-0 px-6 pb-8 short:pb-2 mini:px-3 mini:pb-1 space-y-2 mini:space-y-0 w-full max-w-lg mx-auto">
+      <button onclick={log} class="btn w-full py-4 mini:py-2 bg-success hover:bg-success-hover text-on-primary active:scale-[0.98]">
         <Icon icon="ic:baseline-check" class="text-base" /> {logLabel ?? (solo ? 'Log' : 'Log circuit')}
       </button>
       {#if onSavePreset && members[0]}
         <button onclick={() => onSavePreset(soloValues, leadIn)} class="btn btn-ghost w-full"><Icon icon="ic:baseline-bookmark-add" class="text-base" /> Save as a preset</button>
       {/if}
       <button onclick={discard} class="btn btn-ghost w-full font-normal text-content-subtle">Close without logging</button>
+    </div>
+  {:else if step && mini}
+    <!-- The compact view: what is on and its clock, then the buttons - under it when the window is tall, beside it
+         when wide, icons only when narrow. The window is the container (see the styles at the end). -->
+    <div class="crmini flex-1 min-h-0 flex flex-col">
+      <div class="shrink-0 flex items-center gap-0.5 px-1 pt-1">
+        <button onclick={onMinimize} class="btn-icon shrink-0" aria-label={solo ? 'Minimise — the timer keeps running' : 'Minimise — the circuit keeps running'}>
+          <Icon icon="ic:baseline-keyboard-arrow-down" class="text-2xl" />
+        </button>
+        <p class="min-w-0 flex-1 truncate text-label text-content-muted tabular-nums">
+          <b class="text-content">{solo ? memberName(0) || group.name || 'Timer' : group.name || 'Circuit'}</b>
+          <span class="meta">· {solo ? headline : `Round ${Math.min(progress.round, plannedRounds)}/${plannedRounds} · ${progress.sets}/${progress.totalSets}`}{#if lastRound}{' '}<span class="text-warning">last</span>{/if}</span>
+        </p>
+        <button
+          onclick={toggleCueMute}
+          class="btn-icon shrink-0 {cueMute.muted ? 'text-warning bg-warning/15' : ''}"
+          aria-label={cueMute.muted ? 'Sound is off for this session - turn it on' : 'Mute sound for this session'}
+          aria-pressed={cueMute.muted}
+        >
+          <Icon icon={cueMute.muted ? 'ic:baseline-volume-off' : 'ic:baseline-volume-up'} class="text-xl" />
+        </button>
+        <button onclick={() => { confirmRestart = false; confirmEnd = !confirmEnd; }} aria-expanded={confirmEnd} class="btn-quiet shrink-0 px-2.5 text-label font-bold text-content-subtle hover:text-danger">End</button>
+      </div>
+
+      <div class="stage flex-1 min-h-0">
+        <div class="info min-w-0 min-h-0 px-3">
+          <p class="state" style="color: {accent};">{stepWord}</p>
+          {#if step.kind === 'work' && step.seconds === undefined && !neverStarted}
+            <!-- A counted set: the reps are the number to set, the clock runs quietly under them. -->
+            <div class="flex items-center gap-2">
+              <button onclick={() => (stagedReps = Math.max(0, stagedReps - 1))} class="w-11 h-11 shrink-0 rounded-full grid place-items-center bg-surface-elevated text-content border border-border-strong active:scale-90" aria-label="One fewer rep">
+                <Icon icon="ic:baseline-remove" class="text-2xl" />
+              </button>
+              <span class="big tabular-nums min-w-[2ch] text-center" aria-label="{stagedReps} reps done">{stagedReps}</span>
+              <button onclick={() => (stagedReps += 1)} class="w-11 h-11 shrink-0 rounded-full grid place-items-center bg-surface-elevated text-content border border-border-strong active:scale-90" aria-label="One more rep">
+                <Icon icon="ic:baseline-add" class="text-2xl" />
+              </button>
+            </div>
+            <p class="sub text-content-subtle tabular-nums">{step.reps ? `target ${step.reps} · ` : ''}{formatClock(run.stepElapsedMs)}</p>
+          {:else if step.kind === 'work' && step.seconds === undefined}
+            <p class="big tabular-nums">{step.reps ?? '✓'}</p>
+          {:else}
+            <p class="big tabular-nums">{formatClock(Math.ceil(dialRemaining ?? 0) * 1000)}</p>
+          {/if}
+          {#if step.kind === 'work'}
+            <p class="who" title={memberName(step.member)}>{memberName(step.member)}</p>
+          {:else if upcoming}
+            <p class="who text-content-muted">Next: {solo ? `${unitWord === 'problem' ? 'Problem' : 'Set'} ${upcoming.round + 1}` : memberName(upcoming.member)}</p>
+          {/if}
+          <div class="bar" aria-hidden="true"><span style="width: {Math.max(0, Math.min(1, 1 - fraction)) * 100}%; background: {accent};"></span></div>
+        </div>
+
+        <div class="actions">
+          {#if neverStarted}
+            <button onclick={toggle} class="act primary text-on-primary" style="background: {accent};"><Icon icon="ic:baseline-play-arrow" class="text-2xl" /><span class="lbl">Start</span></button>
+          {:else}
+            {#if step.kind === 'work' && step.seconds === undefined}
+              <button onclick={finishStep} class="act primary text-on-primary" style="background: {accent};" aria-label="Done, {stagedReps} reps"><Icon icon="ic:baseline-check-circle" class="text-2xl" /><span class="lbl">Done</span></button>
+            {:else if step.kind === 'leadIn'}
+              <button onclick={finishStep} class="act primary btn-primary"><Icon icon="ic:baseline-play-arrow" class="text-2xl" /><span class="lbl">Ready</span></button>
+            {/if}
+            <button onclick={back} class="act btn-secondary" aria-label="Previous step: restart this step, or go back to the one before" title="Back"><Icon icon="ic:baseline-skip-previous" class="text-2xl" /><span class="lbl">Back</span></button>
+            {@const pauseLeads = !(step.kind === 'work' && step.seconds === undefined) && step.kind !== 'leadIn'}
+            <button onclick={toggle} class="act {pauseLeads ? 'primary' : ''} {running ? 'btn-secondary' : 'text-on-primary'}" style={running ? '' : `background: ${accent};`} aria-label={running ? 'Pause' : 'Resume'}>
+              <Icon icon={running ? 'ic:baseline-pause' : 'ic:baseline-play-arrow'} class="text-2xl" /><span class="lbl">{running ? 'Pause' : 'Resume'}</span>
+            </button>
+            {#if step.kind === 'work' && step.seconds !== undefined}
+              <button onclick={finishStep} class="act btn-secondary" aria-label={variant === 'pacer' ? 'Next problem' : 'Done early'} title={variant === 'pacer' ? 'Next problem' : 'Done early'}>
+                <Icon icon={variant === 'pacer' ? 'ic:baseline-skip-next' : 'ic:baseline-check'} class="text-2xl" /><span class="lbl">{variant === 'pacer' ? 'Next' : 'Done'}</span>
+              </button>
+            {/if}
+            {#if step.kind !== 'leadIn' && variant !== 'pacer'}
+              <button onclick={skipStep} class="act btn-secondary" aria-label={step.kind === 'work' ? 'Skip set' : 'Skip rest'} title={step.kind === 'work' ? 'Skip set' : 'Skip rest'}>
+                <Icon icon="ic:baseline-skip-next" class="text-2xl" /><span class="lbl">Skip</span>
+              </button>
+            {/if}
+          {/if}
+        </div>
+      </div>
     </div>
   {:else if step}
    <!-- What is on, what is next and the round: one block under the dial (beside it in landscape), so it never runs into the buttons. -->
@@ -957,3 +1042,47 @@
     />
   {/if}
 </div>
+
+<style>
+  /* The compact view (see the markup): the window is the container, so what fits follows its shape and size, from a
+     watch to a wide pop-up window. */
+  .crmini { container: crmini / size; }
+  .stage { display: flex; flex-direction: column; }
+  .info { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: 0.2rem; overflow: hidden; }
+  .state { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.18em; }
+  .big { font-weight: 900; line-height: 1; font-size: clamp(2rem, 24cqmin, 7rem); color: var(--color-content); }
+  .sub { font-size: 0.8125rem; }
+  .who { font-weight: 700; font-size: clamp(0.875rem, 6cqmin, 1.375rem); line-height: 1.2; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .bar { width: min(100%, 16rem); height: 4px; border-radius: 9999px; background: var(--color-surface-elevated); overflow: hidden; margin-top: 0.25rem; }
+  .bar > span { display: block; height: 100%; border-radius: inherit; transition: width 0.2s linear; }
+  .actions { flex-shrink: 0; display: flex; gap: 0.375rem; padding: 0.375rem 0.5rem 0.5rem; }
+  .act { flex: 1 1 0; min-width: 0; min-height: 3rem; border-radius: 1rem; display: flex; align-items: center; justify-content: center; gap: 0.375rem; font-weight: 700; font-size: 0.875rem; transition: transform 0.1s; }
+  .act:active { transform: scale(0.97); }
+  .act.primary { flex-grow: 1.6; order: 9; }
+  .lbl { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  /* Wide (a pop-up window, a landscape split half): the clock on the left, the buttons beside it - the main one across
+     the top, the rest in two columns. */
+  @container crmini (min-aspect-ratio: 4/3) and (min-height: 170px) {
+    .stage { flex-direction: row; align-items: stretch; }
+    .actions { width: min(50%, 20rem); display: grid; grid-template-columns: 1fr 1fr; align-content: center; padding: 0.5rem; }
+    .act { min-height: 3.25rem; }
+    .act.primary { grid-column: 1 / -1; order: -1; min-height: 3.5rem; }
+  }
+  /* In a row of four there is room for words only from about 400 px; the main button keeps its word longest. */
+  @container crmini (max-width: 400px) and (max-aspect-ratio: 4/3) {
+    .act:not(.primary) .lbl { display: none; }
+  }
+  @container crmini (max-width: 300px) {
+    .act:not(.primary) .lbl { display: none; }
+  }
+  @container crmini (max-width: 260px) {
+    .act.primary .lbl { display: none; }
+  }
+  @container crmini (max-width: 230px) {
+    .act .lbl, .meta { display: none; }
+  }
+  @container crmini (max-height: 200px) {
+    .who, .sub { display: none; }
+  }
+</style>

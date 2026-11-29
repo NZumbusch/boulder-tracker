@@ -369,6 +369,7 @@
   {:else if page === 'live'}
     <div class="space-y-4">
       <SessionSettings />
+      <TunablesSettings topic="layout" title="Small windows" ids={['session.miniView']} />
       <TunablesSettings topic="layout" title="Circuits" ids={['circuit.askSkip']} />
     </div>
   {:else if page === 'timer'}

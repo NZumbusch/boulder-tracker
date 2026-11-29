@@ -25,7 +25,7 @@ export const RELEASE_NOTES: ReleaseNote[] = [
     points: [
       "The live session's header now says how long is left for the exercises still to do, and whether you are running longer or shorter than planned.",
       "Tap the clock for the details: time left, when you should be done at this pace, the difference to the plan, and each exercise's time against its plan.",
-      "Pop-up windows and split screen: the session, the circuit timer and the finish sheet fit small windows - the timer's buttons stay in view, and fields no longer get squeezed into three columns.",
+      "Pop-up windows, split screen and watch-sized screens get a compact view: the exercise or the timer's clock, big, and only the buttons to go on - Done, Skip, Pause, Back, Start circuit. Done there logs the exercise as planned, with Undo. The expand button opens the full view; Settings → Live sessions → Compact view in small windows turns it off.",
     ],
   },
   {

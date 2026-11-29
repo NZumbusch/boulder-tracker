@@ -34,21 +34,22 @@
 
 <Sheet title="Time" subtitle={store.workout?.notes || 'Session'} icon="ic:baseline-timer" level="nested" {onClose}>
   {#if pace}
-    <div class="grid grid-cols-3 gap-2 text-center">
-      <div class="rounded-card bg-surface-elevated/60 px-2 py-3 min-w-0">
+    <!-- Three tiles; under 300 px wide they become three rows (label, value). -->
+    <div class="grid grid-cols-3 max-[300px]:grid-cols-1 gap-2 max-[300px]:gap-1 text-center">
+      <div class="rounded-card bg-surface-elevated/60 px-2 py-3 min-w-0 max-[300px]:flex max-[300px]:items-baseline max-[300px]:justify-between max-[300px]:gap-2 max-[300px]:py-1.5 max-[300px]:px-3">
         <p class="text-caption text-content-subtle">Left</p>
-        <p class="text-title text-content tabular-nums truncate">{pace.pendingCount > 0 ? `~${mins(pace.remainingMin)}` : '—'}</p>
-        <p class="text-caption text-content-subtle truncate">{pace.pendingCount} to go</p>
+        <p class="text-title max-[300px]:text-body max-[300px]:font-bold text-content tabular-nums truncate">{pace.pendingCount > 0 ? `~${mins(pace.remainingMin)}` : '—'}</p>
+        <p class="text-caption text-content-subtle truncate max-[300px]:hidden">{pace.pendingCount} to go</p>
       </div>
-      <div class="rounded-card bg-surface-elevated/60 px-2 py-3 min-w-0">
+      <div class="rounded-card bg-surface-elevated/60 px-2 py-3 min-w-0 max-[300px]:flex max-[300px]:items-baseline max-[300px]:justify-between max-[300px]:gap-2 max-[300px]:py-1.5 max-[300px]:px-3">
         <p class="text-caption text-content-subtle">Ends</p>
-        <p class="text-title text-content tabular-nums truncate">{pace.pendingCount > 0 ? `~${finish}` : '—'}</p>
-        <p class="text-caption text-content-subtle truncate">{store.isPaused ? 'if resumed now' : 'at this pace'}</p>
+        <p class="text-title max-[300px]:text-body max-[300px]:font-bold text-content tabular-nums truncate">{pace.pendingCount > 0 ? `~${finish}` : '—'}</p>
+        <p class="text-caption text-content-subtle truncate max-[300px]:hidden">{store.isPaused ? 'if resumed now' : 'at this pace'}</p>
       </div>
-      <div class="rounded-card bg-surface-elevated/60 px-2 py-3 min-w-0">
+      <div class="rounded-card bg-surface-elevated/60 px-2 py-3 min-w-0 max-[300px]:flex max-[300px]:items-baseline max-[300px]:justify-between max-[300px]:gap-2 max-[300px]:py-1.5 max-[300px]:px-3">
         <p class="text-caption text-content-subtle">Vs plan</p>
-        <p class="text-title tabular-nums truncate {deltaTone(pace.deltaMin)}">{formatDelta(pace.deltaMin)}</p>
-        <p class="text-caption text-content-subtle truncate">{Math.round(pace.deltaMin) > 0 ? 'longer' : Math.round(pace.deltaMin) < 0 ? 'shorter' : 'so far'}</p>
+        <p class="text-title max-[300px]:text-body max-[300px]:font-bold tabular-nums truncate {deltaTone(pace.deltaMin)}">{formatDelta(pace.deltaMin)}</p>
+        <p class="text-caption text-content-subtle truncate max-[300px]:hidden">{Math.round(pace.deltaMin) > 0 ? 'longer' : Math.round(pace.deltaMin) < 0 ? 'shorter' : 'so far'}</p>
       </div>
     </div>
 

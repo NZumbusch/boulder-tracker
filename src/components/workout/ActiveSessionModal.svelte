@@ -38,6 +38,8 @@
   import SessionExitModal from './SessionExitModal.svelte';
   import SessionNotesSheet from './SessionNotesSheet.svelte';
   import SessionPaceSheet from './SessionPaceSheet.svelte';
+  import MiniSession from './MiniSession.svelte';
+  import { miniWindow, miniViewOn } from '../../lib/ui/miniWindow.svelte';
   import { formatDelta } from '../../lib/session/sessionPace';
   import TimerWidget from './TimerWidget.svelte';
   import { hasRunnableTiming, isPacer, soloRun } from '../../lib/timer/soloRun';
@@ -462,6 +464,19 @@
   /** Time left, finish estimate, longer/shorter than planned - the header line and the Time sheet. */
   const pace = $derived(store.pace);
   let showPace = $state(false);
+  /** A small window (pop-up, split screen, watch size): the compact view, `MiniSession`, unless the full one was asked for. */
+  const mini = $derived(miniViewOn(trainingState.tunableOn('session.miniView')));
+  /** In a small window showing the full view anyway: the way back to the compact one. */
+  const canGoMini = $derived(miniWindow.small && trainingState.tunableOn('session.miniView') && miniWindow.showFull);
+  function timerLabelOf(slot: ExerciseSlot): string | null {
+    if (groupIdOf(slot) || !hasRunnableTiming(slotValues(slot))) return null;
+    return circuitGroupId === `${SOLO_PREFIX}${slot.id}` ? 'Resume' : isPacer(slotValues(slot)) ? 'Pacer' : 'Timer';
+  }
+  function circuitLabelOf(slot: ExerciseSlot): string | null {
+    const gid = groupIdOf(slot);
+    if (!gid) return null;
+    return circuitGroupId === gid ? 'Resume circuit' : 'Start circuit';
+  }
   const overrun = $derived(expected > 0 && elapsed > expected);
 
   // --- Handlers ---
@@ -710,7 +725,21 @@
   }
 </script>
 
-{#if session && store.isModalOpen}
+{#if session && store.isModalOpen && mini}
+  <MiniSession
+    timerLabel={timerLabelOf}
+    circuitLabel={circuitLabelOf}
+    onMinimize={() => store.minimize()}
+    onFull={() => (miniWindow.showFull = true)}
+    onEnd={() => (isExiting = true)}
+    onPace={() => (showPace = true)}
+    onDone={swipeDone}
+    onSkip={swipeSkip}
+    onTimer={(slot) => openSolo(slot.id)}
+    onCircuit={(slot) => { const gid = groupIdOf(slot); if (gid) openCircuit(gid); }}
+    onFinishSession={handleSaveAndFinish}
+  />
+{:else if session && store.isModalOpen}
   <div class="fixed inset-0 z-[110] safe-y bg-app-bg flex flex-col animate-in fade-in duration-200">
     <!-- Header: identity, clock, and the two ways out -->
     <header class="shrink-0 border-b border-border bg-surface/80 backdrop-blur-md">
@@ -740,6 +769,11 @@
               </button>
             {/if}
           </div>
+          {#if canGoMini}
+            <button onclick={() => (miniWindow.showFull = false)} class="btn-icon shrink-0" aria-label="Compact view" title="Compact view: the exercise and the buttons to go on">
+              <Icon icon="ic:baseline-close-fullscreen" class="text-xl" />
+            </button>
+          {/if}
           <button
             onclick={() => showNotes = true}
             class="btn-icon shrink-0"
@@ -1167,13 +1201,13 @@
     currentSlot={current ?? null}
     bottomClass={TIMER_BOTTOM}
     docked
-    visible={store.isModalOpen && !circuitRun}
+    visible={store.isModalOpen && !circuitRun && !mini}
     onOpenRun={openRun}
   />
 {/if}
 
 {#if session && circuitRun}
-  <CircuitPill visible={store.isModalOpen && !circuitVisible} bottomClass={TIMER_BOTTOM} onOpen={() => (circuitVisible = true)} />
+  <CircuitPill visible={store.isModalOpen && !circuitVisible && !mini} bottomClass={TIMER_BOTTOM} onOpen={() => (circuitVisible = true)} />
   {#key circuitGroupId}
     <CircuitRunner
       sessionKey={session.startedAt}

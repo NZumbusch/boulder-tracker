@@ -44,12 +44,12 @@
   <div class="space-y-2.5">
     <button
       onclick={onSave}
-      class="w-full p-4 bg-primary hover:bg-primary-hover text-on-primary rounded-card transition-all active:scale-[0.99] text-left flex items-start gap-3"
+      class="w-full p-4 mini:p-2.5 bg-primary hover:bg-primary-hover text-on-primary rounded-card transition-all active:scale-[0.99] text-left flex items-start gap-3"
     >
       <Icon icon="ic:baseline-check-circle" class="text-xl shrink-0 mt-0.5" />
       <span class="min-w-0">
         <span class="text-label font-bold block">Save session</span>
-        <span class="text-caption text-on-primary block">
+        <span class="text-caption text-on-primary block mini:hidden">
           {#if circuit}
             {circuit.name} is still running: {circuit.sets === 0 ? 'it has no sets yet, so it stops and nothing of it is logged' : `its ${circuit.sets} ${circuit.sets === 1 ? 'set' : 'sets'} so far ${circuit.sets === 1 ? 'is' : 'are'} logged and it stops`}.
           {:else if pending > 0}
@@ -63,18 +63,18 @@
 
     <button
       onclick={onCancel}
-      class="w-full p-4 bg-surface-elevated/60 hover:bg-surface-elevated text-content rounded-card transition-all active:scale-[0.99] text-left flex items-start gap-3"
+      class="w-full p-4 mini:p-2.5 bg-surface-elevated/60 hover:bg-surface-elevated text-content rounded-card transition-all active:scale-[0.99] text-left flex items-start gap-3"
     >
       <Icon icon="ic:baseline-play-arrow" class="text-xl shrink-0 mt-0.5 text-success" />
       <span class="min-w-0">
         <span class="text-label font-bold block">Keep going</span>
-        <span class="text-caption text-content-subtle block">Back to the session, clock still running.</span>
+        <span class="text-caption text-content-subtle block mini:hidden">Back to the session, clock still running.</span>
       </span>
     </button>
   </div>
 
-  <div class="pt-1 border-t border-border space-y-1">
-    <p class="text-label text-content-muted text-center px-2 pt-2">
+  <div class="pt-1 mini:pt-2 border-t border-border space-y-1">
+    <p class="text-label text-content-muted text-center px-2 pt-2 mini:hidden">
       {#if progress.done > 0}
         Discarding throws away all {progress.done} logged {progress.done === 1 ? 'exercise' : 'exercises'}. The planned session stays planned.
       {:else}
