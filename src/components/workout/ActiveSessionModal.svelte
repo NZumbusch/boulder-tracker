@@ -715,7 +715,7 @@
     <!-- Header: identity, clock, and the two ways out -->
     <header class="shrink-0 border-b border-border bg-surface/80 backdrop-blur-md">
       <div class="max-w-lg mx-auto w-full px-4 pt-4 pb-3 space-y-3 short:max-w-none short:flex short:items-center short:gap-4 short:py-1 short:space-y-0">
-        <div class="flex items-start gap-3 short:flex-1 short:min-w-0 short:items-center">
+        <div class="flex items-start gap-3 short:flex-1 short:min-w-0 short:items-center cramped:flex-none cramped:gap-1">
           <button
             onclick={() => store.minimize()}
             class="btn-icon -ml-2 shrink-0"
@@ -724,12 +724,15 @@
           >
             <Icon icon="ic:baseline-keyboard-arrow-down" class="text-2xl" />
           </button>
-          <div class="min-w-0 flex-1">
-            <p class="text-caption uppercase text-content-subtle flex items-center gap-1.5">
+          <div class="min-w-0 flex-1 cramped:hidden">
+            <p class="text-caption uppercase text-content-subtle flex items-center gap-1.5 short:hidden">
               <span class="w-1.5 h-1.5 rounded-full {store.isPaused ? 'bg-warning' : 'bg-success animate-pulse'}"></span>
               {store.isPaused ? 'Paused' : 'Session running'}
             </p>
-            <h2 class="text-title text-content truncate">{session.workout.notes || 'Session'}</h2>
+            <h2 class="text-title text-content truncate flex items-center gap-1.5">
+              <span class="hidden short:inline-block shrink-0 w-1.5 h-1.5 rounded-full {store.isPaused ? 'bg-warning' : 'bg-success animate-pulse'}" aria-hidden="true"></span>
+              <span class="truncate">{session.workout.notes || 'Session'}</span>
+            </h2>
             {#if session.workout.description}
               <!-- The clamp sits on a span: a button's own display overrides line-clamp, which let long notes fill half the screen. -->
               <button onclick={() => showNotes = true} class="short:hidden block w-full text-left mt-0.5 text-caption text-content-subtle hover:text-content" title="Read all notes">
@@ -751,7 +754,7 @@
              against the plan: what is left, when it ends, longer or shorter (SessionPaceSheet). -->
         <button
           onclick={() => (showPace = true)}
-          class="w-full flex items-center gap-3 text-left rounded-control -mx-1 px-1 py-0.5 hover:bg-surface-elevated/50 active:bg-surface-elevated short:w-[42%] short:shrink-0 short:mx-0"
+          class="w-full flex items-center gap-3 text-left rounded-control -mx-1 px-1 py-0.5 hover:bg-surface-elevated/50 active:bg-surface-elevated short:w-[42%] short:shrink-0 short:mx-0 cramped:w-auto cramped:flex-1 cramped:min-w-0"
           aria-label="Time against the plan: {formatClock(store.elapsedMs)} so far{pace && pace.pendingCount > 0 ? `, about ${formatMinutes(pace.remainingMin)} left` : ''}"
         >
           <div class="min-w-0 flex-1 space-y-1.5">

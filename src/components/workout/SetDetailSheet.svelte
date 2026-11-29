@@ -26,7 +26,7 @@
   const label = (k: PerSetKey) => PARAMETER_LABELS[k as keyof typeof PARAMETER_LABELS] ?? k;
   const shown = (k: PerSetKey, n: number | undefined) => (n === undefined ? '' : String(isWeight(k) ? Math.round(displayWeight(n, trainingState.units.weight) * 10) / 10 : n));
 
-  const GRID: Record<number, string> = { 1: 'grid-cols-2', 2: 'grid-cols-2', 3: 'grid-cols-2 short:grid-cols-3', 4: 'grid-cols-2' };
+  const GRID: Record<number, string> = { 1: 'grid-cols-2', 2: 'grid-cols-2', 3: 'grid-cols-2 short:sm:grid-cols-3', 4: 'grid-cols-2' };
   const cell = (_i: number) => ''; // an odd one out keeps its place in the column grid, same width as the rest
 
   let draft = $state<Record<string, string>>(Object.fromEntries(untrackKeys().map((k) => [k, shown(k, initial[k])])));

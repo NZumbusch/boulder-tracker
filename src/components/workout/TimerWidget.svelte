@@ -382,11 +382,11 @@
 
   <!-- Every control is a 44 px target. On a narrow phone the controls wrap onto a second row (modes and time above,
        the buttons you press while resting below) instead of shrinking; in landscape they sit on one row. -->
-  <div class="max-w-full bg-surface border border-border shadow-2xl rounded-3xl px-2 py-1.5 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 animate-in slide-in-from-bottom-10">
+  <div class="max-w-full bg-surface border border-border shadow-2xl rounded-3xl px-2 py-1.5 cramped:py-1 flex flex-wrap items-center justify-center gap-x-2 cramped:gap-x-1.5 gap-y-1 animate-in slide-in-from-bottom-10">
     <div class="shrink-0 flex items-center gap-0.5 bg-surface-elevated rounded-full p-0.5" role="group" aria-label="Timer mode">
       <button
         onclick={() => selectMode('stopwatch')}
-        class="w-11 h-11 rounded-full flex items-center justify-center transition-colors {mode === 'stopwatch' ? 'bg-primary text-on-primary' : 'text-content-subtle hover:text-content'}"
+        class="w-11 h-11 cramped:w-9 cramped:h-9 rounded-full flex items-center justify-center transition-colors {mode === 'stopwatch' ? 'bg-primary text-on-primary' : 'text-content-subtle hover:text-content'}"
         aria-label="Stopwatch"
         aria-pressed={mode === 'stopwatch'}
       >
@@ -394,7 +394,7 @@
       </button>
       <button
         onclick={() => selectMode('timer')}
-        class="w-11 h-11 rounded-full flex items-center justify-center transition-colors {mode === 'timer' ? 'bg-warning text-on-primary' : 'text-content-subtle hover:text-content'}"
+        class="w-11 h-11 cramped:w-9 cramped:h-9 rounded-full flex items-center justify-center transition-colors {mode === 'timer' ? 'bg-warning text-on-primary' : 'text-content-subtle hover:text-content'}"
         aria-label="Countdown"
         aria-pressed={mode === 'timer'}
       >
@@ -403,7 +403,7 @@
       {#if onOpenRun}
         <button
           onclick={onOpenRun}
-          class="w-11 h-11 rounded-full flex items-center justify-center transition-colors text-content-subtle hover:text-content"
+          class="w-11 h-11 cramped:w-9 cramped:h-9 rounded-full flex items-center justify-center transition-colors text-content-subtle hover:text-content"
           aria-label="Intervals, sets and pacer"
           title="Intervals, sets and pacer"
         >
@@ -418,7 +418,7 @@
 
     <button
       onclick={() => trainingState.setTimerPillHidden(true)}
-      class="btn-icon shrink-0"
+      class="btn-icon shrink-0 cramped:min-w-9 cramped:min-h-9"
       aria-label="Hide the timer"
       title="Hide - it keeps running"
     >
@@ -429,7 +429,7 @@
     <div class="shrink-0 flex items-center justify-between gap-3 max-sm:w-full short:w-auto">
       <button
         onclick={reset}
-        class="btn-icon bg-surface-elevated"
+        class="btn-icon bg-surface-elevated cramped:min-w-9 cramped:min-h-9"
         aria-label="Reset to zero"
         title="Reset to zero"
       >
@@ -445,7 +445,7 @@
 
       <button
         onclick={toggle}
-        class="w-12 h-12 rounded-full flex items-center justify-center {isRunning ? 'bg-danger' : 'bg-success'} text-on-primary hover:opacity-90 transition-all shadow-lg active:scale-95"
+        class="w-12 h-12 cramped:w-10 cramped:h-10 rounded-full flex items-center justify-center {isRunning ? 'bg-danger' : 'bg-success'} text-on-primary hover:opacity-90 transition-all shadow-lg active:scale-95"
         aria-label={isRunning ? 'Pause' : 'Start'}
       >
         <Icon icon={isRunning ? "ic:baseline-pause" : "ic:baseline-play-arrow"} class="text-3xl" />

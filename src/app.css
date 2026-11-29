@@ -21,6 +21,9 @@
 @custom-variant short (@media (max-height: 500px));
 /* A narrow phone (under 400 px wide): side-by-side selects get cut off, so they stack (`narrow:`). */
 @custom-variant narrow (@media (max-width: 399px));
+/* Little height and little width at once - a pop-up window, a split screen, a phone's half in landscape: only what is
+   needed to keep going stays on screen (`cramped:`). */
+@custom-variant cramped (@media (max-height: 500px) and (max-width: 639px));
 
 @theme {
   --color-app-bg: var(--theme-app-bg);

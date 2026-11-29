@@ -12,6 +12,8 @@
    *
    * `level` is the stacking: a sheet over the page, one opened from another sheet, one over everything (the glossary).
    * `dirty` makes every way of closing (scrim, drag, Back, X) ask first, so a half-filled form is not lost by a stray tap.
+   * In a very low window (a pop-up window, split screen) the footer scrolls with the content instead of sticking - stuck,
+   * it covered most of the little room there is.
    * The z-index classes are written out in full on purpose: the dialog layer reads them to find the top overlay.
    */
   import type { Snippet } from 'svelte';
@@ -89,7 +91,7 @@
     {@render children()}
 
     {#if footer}
-      <div data-sheet-footer class="sticky bottom-0 -mx-5 px-5 pt-3 pb-4 bg-surface flex gap-2 group-data-[typing]:static">{@render footer()}</div>
+      <div data-sheet-footer class="sticky bottom-0 -mx-5 px-5 pt-3 pb-4 bg-surface flex gap-2 group-data-[typing]:static [@media(max-height:420px)]:static">{@render footer()}</div>
     {:else}
       <div class="pb-2" aria-hidden="true"></div>
     {/if}

@@ -31,7 +31,7 @@
   /** A field with steppers needs its card's width (two 44 px buttons beside the box), so those cards use one column. */
   const stackFields = $derived(keys.some(stepped));
   /** One field fills the row; two sit side by side; an odd one out spans the width; landscape spreads up to three. */
-  const GRID: Record<number, string> = { 1: 'grid-cols-1', 2: 'grid-cols-2', 3: 'grid-cols-2 short:grid-cols-3', 4: 'grid-cols-2' };
+  const GRID: Record<number, string> = { 1: 'grid-cols-1', 2: 'grid-cols-2', 3: 'grid-cols-2 short:sm:grid-cols-3', 4: 'grid-cols-2' };
   const cell = (_i: number) => ''; // an odd one out keeps its place in the column grid, same width as the rest
 
   let draft = $state<Record<string, string>[]>(
@@ -109,7 +109,7 @@
     </div>
   {:else}
     <!-- Several numbers per set: a card per set (two side by side in landscape). -->
-    <div class="grid grid-cols-1 short:grid-cols-2 gap-2">
+    <div class="grid grid-cols-1 short:sm:grid-cols-2 gap-2">
       {#each draft as row, i (i)}
         <div class="rounded-control border border-border bg-surface-elevated/30 p-2 space-y-1.5">
           <div class="flex items-center justify-between gap-2">
@@ -118,7 +118,7 @@
               <button type="button" onclick={() => remove(i)} class="btn-icon -my-2 -mr-2 hover:text-danger" aria-label="Remove set {i + 1}"><Icon icon="ic:baseline-close" class="text-xl" /></button>
             {/if}
           </div>
-          <div class="grid {stackFields ? 'grid-cols-1 short:grid-cols-2' : (GRID[Math.min(keys.length, 4)] ?? 'grid-cols-2')} gap-2">
+          <div class="grid {stackFields ? 'grid-cols-1 short:sm:grid-cols-2' : (GRID[Math.min(keys.length, 4)] ?? 'grid-cols-2')} gap-2">
             {#each keys as k, ki (k)}
               <label class="min-w-0 block {cell(ki)}">
                 <span class="block text-caption text-content-subtle truncate mb-0.5">{label(k)}{isWeight(k) ? ` (${trainingState.units.weight})` : UNITS[k] ? ` (${UNITS[k]})` : ''}</span>

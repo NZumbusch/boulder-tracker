@@ -288,7 +288,7 @@
           This exercise tracks no numeric values. Log it as done, or open the full editor to change what it tracks.
         </p>
       {:else}
-        <div class="grid grid-cols-2 short:grid-cols-3 gap-3">
+        <div class="grid grid-cols-2 short:sm:grid-cols-3 gap-3">
           {#each fields.filter((f) => !(perSetOpen && (perSetKeys.includes(f.key as PerSetKey) || f.key === 'sets'))) as field (field.key)}
             <label class="space-y-1.5 min-w-0">
               <span class="flex items-baseline justify-between gap-2">

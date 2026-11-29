@@ -679,10 +679,10 @@
     <div class="text-center min-w-0 order-last basis-full pb-2 short:order-none short:basis-auto short:flex-1 short:pb-0">
       {#if solo}
         <p class="text-caption uppercase text-content-subtle tracking-widest truncate">{memberName(0) || group.name || 'Timer'}</p>
-        <p class="text-label text-content-muted tabular-nums">{headline}{#if lastRound} · <span class="text-warning">last {unitWord}</span>{/if}</p>
+        <p class="text-label text-content-muted tabular-nums truncate">{headline}{#if lastRound} · <span class="text-warning">last {unitWord}</span>{/if}</p>
       {:else}
         <p class="text-caption uppercase text-content-subtle tracking-widest truncate">{group.name || 'Circuit'}</p>
-        <p class="text-label text-content-muted tabular-nums">Round {Math.min(progress.round, plannedRounds)}/{plannedRounds} · {progress.sets}/{progress.totalSets} sets{#if lastRound} · <span class="text-warning">last round</span>{/if}</p>
+        <p class="text-label text-content-muted tabular-nums truncate">Round {Math.min(progress.round, plannedRounds)}/{plannedRounds} · {progress.sets}/{progress.totalSets} sets{#if lastRound} · <span class="text-warning">last round</span>{/if}</p>
       {/if}
     </div>
     {#if !run.done}
@@ -857,8 +857,8 @@
     </div>
 
     <!-- Controls -->
-    <div class="shrink-0 px-6 pt-1 pb-8 space-y-3 short:w-[min(26rem,52%)] short:flex short:flex-col short:justify-center short:px-5 short:pb-2 short:space-y-2.5 short:overflow-y-auto short:min-h-0">
-      <div class="hidden short:flex shrink-0 w-full flex-col items-stretch gap-2">
+    <div class="shrink-0 px-6 pt-1 pb-8 space-y-3 short:w-[min(26rem,52%)] short:flex short:flex-col short:justify-center-safe short:px-5 short:pb-2 short:space-y-2.5 short:overflow-y-auto short:min-h-0">
+      <div class="hidden short:flex short:order-last shrink-0 w-full flex-col items-stretch gap-2">
         {@render aside(true)}
       </div>
 
@@ -889,28 +889,30 @@
         <button onclick={() => (detailFor = detailTarget)} class="btn w-full py-2 border border-dashed border-border-strong text-content-subtle hover:text-primary hover:border-primary/50 gap-1.5">
           <Icon icon="ic:baseline-tune" class="text-base" />
           {step?.kind === 'work' ? 'Set' : 'Last set'} details
-          <span class="font-normal text-caption">({detailTargetKeys.map((k) => PARAMETER_LABELS[k as keyof typeof PARAMETER_LABELS] ?? k).join(', ')})</span>
+          <span class="font-normal text-caption truncate min-w-0">({detailTargetKeys.map((k) => PARAMETER_LABELS[k as keyof typeof PARAMETER_LABELS] ?? k).join(', ')})</span>
         </button>
       {/if}
       {#if !neverStarted}
-      <div class="flex items-center gap-2">
+      <!-- Labels give way to icons (names kept for screen readers and as tooltips) when the row is too narrow for them:
+           a pop-up window, split screen or a small phone. -->
+      <div class="@container"><div class="flex items-center gap-2">
         <button onclick={back} class="btn btn-ghost flex-1 px-1 gap-1.5 whitespace-nowrap text-content-subtle" aria-label="Previous step: restart this step, or go back to the one before">
-          <Icon icon="ic:baseline-skip-previous" class="text-base" /> Previous
+          <Icon icon="ic:baseline-skip-previous" class="text-base" /> <span class="@max-[20rem]:sr-only">Previous</span>
         </button>
-        <button onclick={toggle} class="btn btn-ghost flex-1 px-1 gap-1.5 whitespace-nowrap text-content-subtle">
-          <Icon icon={running ? 'ic:baseline-pause' : 'ic:baseline-play-arrow'} class="text-base" /> {running ? 'Pause' : 'Resume'}
+        <button onclick={toggle} class="btn btn-ghost flex-1 px-1 gap-1.5 whitespace-nowrap text-content-subtle" title={running ? 'Pause' : 'Resume'}>
+          <Icon icon={running ? 'ic:baseline-pause' : 'ic:baseline-play-arrow'} class="text-base" /> <span class="@max-[20rem]:sr-only">{running ? 'Pause' : 'Resume'}</span>
         </button>
         {#if step.kind === 'work' && step.seconds !== undefined}
-          <button onclick={finishStep} class="btn btn-ghost flex-1 px-1 gap-1.5 whitespace-nowrap text-content-subtle">
-            <Icon icon={variant === 'pacer' ? 'ic:baseline-skip-next' : 'ic:baseline-check'} class="text-base" /> {variant === 'pacer' ? 'Next problem' : 'Done early'}
+          <button onclick={finishStep} class="btn btn-ghost flex-1 px-1 gap-1.5 whitespace-nowrap text-content-subtle" title={variant === 'pacer' ? 'Next problem' : 'Done early'}>
+            <Icon icon={variant === 'pacer' ? 'ic:baseline-skip-next' : 'ic:baseline-check'} class="text-base" /> <span class="@max-[20rem]:sr-only">{variant === 'pacer' ? 'Next problem' : 'Done early'}</span>
           </button>
         {/if}
         {#if step.kind !== 'leadIn' && variant !== 'pacer'}
-        <button onclick={skipStep} class="btn btn-ghost flex-1 px-1 gap-1.5 whitespace-nowrap text-content-subtle">
-          <Icon icon="ic:baseline-skip-next" class="text-base" /> {step.kind === 'work' ? 'Skip set' : 'Skip rest'}
+        <button onclick={skipStep} class="btn btn-ghost flex-1 px-1 gap-1.5 whitespace-nowrap text-content-subtle" title={step.kind === 'work' ? 'Skip set' : 'Skip rest'}>
+          <Icon icon="ic:baseline-skip-next" class="text-base" /> <span class="@max-[20rem]:sr-only">{step.kind === 'work' ? 'Skip set' : 'Skip rest'}</span>
         </button>
         {/if}
-      </div>
+      </div></div>
       {/if}
     </div>
    </div>
