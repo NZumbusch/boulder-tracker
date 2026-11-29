@@ -535,3 +535,14 @@ The Java was never compiled or run (no Android SDK in the cloud session); the re
 - 38.6 Same window, start a circuit: the round line doesn't wrap, Start/Done and Previous / Pause / Done early / Skip are at the top of the right-hand column (icons only when narrow, names on long-press), the round chips under them.
 - 38.7 Split screen (both halves, portrait and landscape): Finish exercise sheet shows its fields two per row and the buttons scroll with them in a very low window.
 
+## 39. Compact view in small windows (2026-11-29)
+
+- 39.1 Pop-up window (Samsung: Recents → app icon → Open in pop-up view) over an audiobook app, a session open: the compact view - the clock and "~Xm left" at the top (tap: the Time sheet), the exercise, its own clock, "Next: ...", and Pause / Skip / (Timer) / Done. A wide window has the buttons on the right, Done across the top.
+- 39.2 Done: the exercise is logged as planned, an Undo toast at the top (left half when the window is wide), never over the buttons; Undo reopens it. Skip on a circuit member still asks.
+- 39.3 A circuit member: Start circuit instead of Done. In the circuit: the big clock (or reps with - and +), the bar, and Back / Pause / Done / Skip; Pause is the big one while a set or rest is timed, Done while you count reps, Ready during get-ready, Start before it starts. Mute and End at the top.
+- 39.4 Make the pop-up window as small as it goes (and, if you have one, try the watch-sized size): labels turn into icons, nothing is cut off, every button can still be tapped.
+- 39.5 The expand button: the full session screen (with the list) in the small window, a collapse button beside the notes takes you back. Make the window big: the full view; small again: the compact one.
+- 39.6 End (session and circuit) in a small window: a short sheet without the explanations; Save / Keep going / Discard.
+- 39.7 Settings → Live sessions → Compact view in small windows off: the full screens again in a small window.
+- 39.8 Split screen in portrait (each half about 400 px tall) and a phone on its side keep the full screens.
+
