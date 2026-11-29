@@ -37,6 +37,8 @@
   import type { ExerciseSlot as TestSlotType } from '../../lib/types';
   import SessionExitModal from './SessionExitModal.svelte';
   import SessionNotesSheet from './SessionNotesSheet.svelte';
+  import SessionPaceSheet from './SessionPaceSheet.svelte';
+  import { formatDelta } from '../../lib/session/sessionPace';
   import TimerWidget from './TimerWidget.svelte';
   import { hasRunnableTiming, isPacer, soloRun } from '../../lib/timer/soloRun';
   import { openQuickTimerSheet } from '../../lib/timer/quickTimer.svelte';
@@ -277,6 +279,7 @@
       addToGroupId = null;
       isExiting = false;
       showNotes = false;
+      showPace = false;
     });
   });
   // --- The Android session notification (lib/native/liveNotification) ---
@@ -456,6 +459,9 @@
   }
   const editingSlot = $derived(exercises.find((e) => e.id === editingSlotId) ?? null);
 
+  /** Time left, finish estimate, longer/shorter than planned - the header line and the Time sheet. */
+  const pace = $derived(store.pace);
+  let showPace = $state(false);
   const overrun = $derived(expected > 0 && elapsed > expected);
 
   // --- Handlers ---
@@ -741,29 +747,35 @@
           </button>
         </div>
 
-        <!-- Clock and progress (Pause and End are in the bar at the bottom, in reach of a thumb) -->
-        <div class="flex items-center gap-3 short:w-[42%] short:shrink-0">
+        <!-- Clock and progress (Pause and End are in the bar at the bottom, in reach of a thumb). A tap opens the time
+             against the plan: what is left, when it ends, longer or shorter (SessionPaceSheet). -->
+        <button
+          onclick={() => (showPace = true)}
+          class="w-full flex items-center gap-3 text-left rounded-control -mx-1 px-1 py-0.5 hover:bg-surface-elevated/50 active:bg-surface-elevated short:w-[42%] short:shrink-0 short:mx-0"
+          aria-label="Time against the plan: {formatClock(store.elapsedMs)} so far{pace && pace.pendingCount > 0 ? `, about ${formatMinutes(pace.remainingMin)} left` : ''}"
+        >
           <div class="min-w-0 flex-1 space-y-1.5">
-            <div class="flex items-baseline justify-between gap-2">
-              <span class="text-metric text-content tabular-nums {overrun ? 'text-warning' : ''}">
+            <div class="flex items-baseline justify-between gap-2 min-w-0">
+              <span class="text-metric text-content tabular-nums shrink-0 {overrun ? 'text-warning' : ''}">
                 {formatClock(store.elapsedMs)}
               </span>
-              <span class="text-label text-content-subtle tabular-nums">
+              <span class="min-w-0 text-label text-content-subtle tabular-nums truncate">
                 {#if progress.total === 0}
                   No exercises yet
                 {:else}
-                  {expected > 0 ? `of ~${formatMinutes(expected)} · ` : ''}{progress.settled}/{progress.total} done
+                  {#if pace && pace.pendingCount > 0}~{formatMinutes(pace.remainingMin)} left{#if Math.round(pace.deltaMin) !== 0}&nbsp;<span class={pace.deltaMin > 0 ? 'text-warning' : 'text-success'}>({formatDelta(pace.deltaMin)})</span>{/if}{' · '}{/if}{progress.settled}/{progress.total} done
                 {/if}
               </span>
             </div>
             <div class="h-1.5 bg-surface-elevated rounded-control overflow-hidden">
               <div
                 class="h-full rounded-control transition-all duration-500 {overrun ? 'bg-warning' : 'bg-primary'}"
-                style="width: {expected > 0 && progress.total > 0 ? Math.min(100, (elapsed / expected) * 100) : 0}%"
+                style="width: {pace && pace.projectedMin > 0 && progress.total > 0 ? Math.min(100, (pace.elapsedMin / pace.projectedMin) * 100) : 0}%"
               ></div>
             </div>
           </div>
-        </div>
+          <Icon icon="ic:baseline-chevron-right" class="text-lg text-content-subtle shrink-0" />
+        </button>
       </div>
     </header>
 
@@ -1301,6 +1313,10 @@
 
 {#if showNotes && session}
   <SessionNotesSheet onClose={() => showNotes = false} />
+{/if}
+
+{#if showPace && session && store.isModalOpen}
+  <SessionPaceSheet onClose={() => (showPace = false)} />
 {/if}
 
 {#if isExiting && session}

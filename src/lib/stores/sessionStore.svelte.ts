@@ -28,6 +28,7 @@ import {
   syncSlotClock,
   slotElapsedMs,
 } from '../session/activeSession';
+import { sessionPace, type SessionPace } from '../session/sessionPace';
 import { ACTIVE_SESSION_KEY, serializeSession, parseStoredSession } from '../session/persistSession';
 import { log } from '../log';
 
@@ -108,6 +109,11 @@ export class SessionStore {
   /** What the session was expected to take - the denominator in "50/100 min". */
   get expectedMinutes() {
     return this.session ? expectedMinutes(this.session) : 0;
+  }
+
+  /** Remaining time, finish estimate and running long/short against the plan, live (`lib/session/sessionPace.ts`). */
+  get pace(): SessionPace | null {
+    return this.session ? sessionPace(this.session, this.now) : null;
   }
 
   /** `{ done, skipped, settled, total }` - `settled/total` is the "3/5" readout. */
