@@ -20,6 +20,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    id: "2026-11-29-session-time",
+    title: "Time left in a session",
+    points: [
+      "The live session's header now says how long is left for the exercises still to do, and whether you are running longer or shorter than planned.",
+      "Tap the clock for the details: time left, when you should be done at this pace, the difference to the plan, and each exercise's time against its plan.",
+      "Pop-up windows and split screen: the session, the circuit timer and the finish sheet fit small windows - the timer's buttons stay in view, and fields no longer get squeezed into three columns.",
+    ],
+  },
+  {
     id: "2026-11-26-one-log",
     title: "One log",
     points: [

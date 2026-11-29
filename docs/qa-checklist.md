@@ -524,3 +524,14 @@ The Java was never compiled or run (no Android SDK in the cloud session); the re
 - 37.4 Pop-up setting Nothing / Errors / Warnings too still works (Errors is the default, your old choice kept).
 - 37.5 Report a bug with "Include the latest problems": the mail has the five newest warnings/errors.
 - 37.6 Swipe the app away, reopen: "App closing", then "App started: version …" - nothing lost.
+
+## 38. Session time and small windows (2026-11-29)
+
+- 38.1 Start a planned session: the header reads "~Xm left · 0/N done"; X is the plan's length. Spend longer than planned on the first exercise: X stops falling and a "(+Ym)" in orange appears; finish one quickly: "(−Ym)" in green.
+- 38.2 Tap the clock: the Time sheet - Left, Ends (a time of day; 12-hour if that setting is on), Vs plan, running time, planned, expected in total, and each exercise (a circuit as one row) with its time against the plan. Back closes it.
+- 38.3 Skip an exercise: it drops out of "left" and the session shows shorter. Pause: "Ends" says "if resumed now" and moves on with the clock.
+- 38.4 A session with a planned length (e.g. 90 min) longer than its exercises: at the start it shows on plan (the extra is shared out over the exercises).
+- 38.5 Pop-up window (Samsung: swipe down from a corner, or Recents → app icon → Open in pop-up view) with a session open: one header row (minimise, notes, clock, time left), the list, the footer; the timer is one row.
+- 38.6 Same window, start a circuit: the round line doesn't wrap, Start/Done and Previous / Pause / Done early / Skip are at the top of the right-hand column (icons only when narrow, names on long-press), the round chips under them.
+- 38.7 Split screen (both halves, portrait and landscape): Finish exercise sheet shows its fields two per row and the buttons scroll with them in a very low window.
+
