@@ -35,7 +35,7 @@ stuff/   Nathan's private files - GIT-IGNORED, never commit or publish anything 
 - `.github/workflows/deploy.yml`: every push to `main` builds the web app and a signed Android APK and deploys one Pages site: `/` web app, `/android/` **Testing** channel (every push), `/android/stable/` **Stable** (promote by hand: Actions → this workflow → mode "promote"; copies the live test APK byte-for-byte).
 - The APK is signed with Nathan's own key from repo secrets - **never switch keys** (a different key = Android sees a different app = uninstall = data loss; also the Drive OAuth client's SHA-1). `versionCode` = `git rev-list --count HEAD`; never change that. See `docs/signing.md`, `scripts/app-version.mjs`.
 - The in-app updater (`plugins/app-updater`, `src/lib/update/`) installs APKs after checking SHA-256 and writing a safety backup.
-- Data version `DATA_EXPORT_VERSION` is **3.39** (`src/lib/constants.ts`). A bump means every device must update before Drive sync resumes (devices on an older version refuse to merge with a newer one - `SyncVersionError`; older docs are upgraded forward through the same migrations).
+- Data version `DATA_EXPORT_VERSION` is **3.40** (`src/lib/constants.ts`). A bump means every device must update before Drive sync resumes (devices on an older version refuse to merge with a newer one - `SyncVersionError`; older docs are upgraded forward through the same migrations).
 
 ## Data model facts you will trip over
 
@@ -62,6 +62,7 @@ Everything below is on `main`, pushed to Testing, **not yet tried on a real devi
 | Phases page (the only place phases are edited; was the Block manager) | built | `phase-days-plan.md` |
 | AI coach on the new model (+ exact-day phases) | built | `changeSetPrompt.ts` |
 | Navigation drawer / rail / floating + | built; drawer is the default | `navigation-plan.md`, QA §13 |
+| Bodyweight trend, habits, goals per phase, food notes, meal plans, AI Food mode (data 3.40, 2026-11-30) | built, headless only | `nutrition-habits-plan.md`, QA §41 |
 
 **Run `docs/qa-checklist.md` sections 11-13 on a real phone and a tablet first** (12.1 and 12.15, the update/import of existing data, matter most), then the rest of the checklist. Expect small polish items from that run.
 

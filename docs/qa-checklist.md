@@ -560,3 +560,17 @@ The Java was never compiled or run (no Android SDK in the cloud session); the re
 - 40.10 Live session with circuits: each circuit is one card (collapsed: exercises on one line, rounds, time left); the current one has Skip all / Start circuit; open it: rows inside the card, tap one for notes with Skip / Finish. Numbers count items (circuit = 1).
 - 40.11 Fall 15 minutes behind (e.g. stay long on the first item): one message naming what could be left out; not repeated after reopening the app; again at 30. Setting: Live sessions -> Say when I fall behind.
 
+
+## 41. Bodyweight trend, habits, goals and food (2026-11-30, data 3.40)
+
+- 41.1 Update a phone with data from 3.39: the app migrates (backup first), nothing lost; a second device on 3.39 refuses to sync until it is updated too, then both merge.
+- 41.2 Quick log → Bodyweight: dots and a trend line, 4 w / 3 m / 1 y / All, "+x kg/week over ..."; tap the chart and move along it; with fewer than 4 weigh-ins or under two weeks it says what it needs.
+- 41.3 Home: the Habits card appears after Metrics. Empty: starter chips (one tap adds one), "Set up habits", "Hide habits". With habits: yes/no toggles on one tap; counter opens − n +; amount opens a field ("120,5" works) and "Hit the target"; 1-5 opens five buttons. Stray taps never change a count. Many habits (10+) stay readable: groups, wrapping chips.
+- 41.4 ‹ › step back up to 6 days and log a missed day; the subtitle names the day.
+- 41.5 Food note: write, save, edit; shown on the card. Meal plan line shows the plan for the day's kind (training / rest / trip); a trip day without its own uses the training day's.
+- 41.6 Pencil / + chip: the Habits & food sheet. Add a habit (only the fields its type needs), drag to reorder, edit, delete one with no entries, archive one with entries (history kept), restore it, Quick add. Duplicate names refused.
+- 41.7 Goals: Always and a phase type; rate or target (+ by date). During that phase the card's targets and weight line use the phase's; outside it Always. Bodyweight chart: dashed goal line and "Goal ...: on track (last 4 weeks ...)" - same verdict as the card.
+- 41.8 Settings → Habits & food: the three pages; search "creatine", "bulk", "meal".
+- 41.9 AI Coach → Food: presets, prompt size, copy/share; paste a reply: Habits / Weight & habit goals / Meal plans in the review; unticking a new habit unticks a goal that names it; apply; Plan history → undo restores habits, goals and meal plans but keeps every ticked day and food note.
+- 41.10 Change plan prompt with habits: "My Habits, Goals and Food" and the nutrition contract; Settings → What the AI sees → "Habits, goals and food" off removes both.
+- 41.11 Drive sync with two devices: ticks on both phones on the same day for different habits both arrive; the same habit changed on both: the later one wins.
