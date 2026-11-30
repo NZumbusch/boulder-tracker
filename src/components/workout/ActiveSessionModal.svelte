@@ -798,7 +798,7 @@
     <!-- Header: identity, clock, and the two ways out -->
     <header class="shrink-0 border-b border-border bg-surface/80 backdrop-blur-md">
       <div class="max-w-lg mx-auto w-full px-4 pt-3 pb-2.5 space-y-2 short:max-w-none short:flex short:items-center short:gap-4 short:py-1 short:space-y-0">
-        <div class="flex items-start gap-3 short:flex-1 short:min-w-0 short:items-center cramped:flex-none cramped:gap-1">
+        <div class="flex items-start gap-3 short:flex-1 short:min-w-0 short:items-center cramped:gap-1 {isEditingPlan ? '' : 'cramped:flex-none'}">
           <button
             onclick={() => store.minimize()}
             class="btn-icon -ml-2 shrink-0"
@@ -807,7 +807,8 @@
           >
             <Icon icon="ic:baseline-keyboard-arrow-down" class="text-2xl" />
           </button>
-          <div class="min-w-0 flex-1 cramped:hidden">
+          <!-- In a low window the clock gives way while editing (the list needs the room), and the name comes back. -->
+          <div class="min-w-0 flex-1 {isEditingPlan ? '' : 'cramped:hidden'}">
             <!-- The dot says it runs (green) or is paused (amber, with the word); no separate status line. -->
             <h2 class="text-title text-content truncate flex items-center gap-1.5">
               <span class="shrink-0 w-2 h-2 rounded-full {store.isPaused ? 'bg-warning' : 'bg-success animate-pulse'}" aria-hidden="true"></span>
@@ -841,7 +842,7 @@
              against the plan: what is left, when it ends, longer or shorter (SessionPaceSheet). -->
         <button
           onclick={() => (showPace = true)}
-          class="w-full flex items-center gap-3 text-left rounded-control -mx-1 px-1 py-0.5 hover:bg-surface-elevated/50 active:bg-surface-elevated short:w-[42%] short:shrink-0 short:mx-0 cramped:w-auto cramped:flex-1 cramped:min-w-0"
+          class="w-full flex items-center gap-3 text-left rounded-control -mx-1 px-1 py-0.5 hover:bg-surface-elevated/50 active:bg-surface-elevated short:w-[42%] short:shrink-0 short:mx-0 cramped:w-auto cramped:flex-1 cramped:min-w-0 {isEditingPlan ? 'short:hidden' : ''}"
           aria-label="Time against the plan: {formatClock(store.elapsedMs)} so far{pace && pace.pendingCount > 0 ? `, about ${formatMinutes(pace.remainingMin)} left` : ''}"
         >
           <div class="min-w-0 flex-1 space-y-1.5">
@@ -903,19 +904,22 @@
                 {/if}
               </button>
             {/each}
-            <div class="flex gap-2 pt-1">
-              <button
-                onclick={makeCircuit}
-                disabled={pickedSlotIds.length < 1}
-                class="btn btn-primary flex-1"
-              >Make circuit{pickedSlotIds.length ? ` (${pickedSlotIds.length})` : ''}</button>
-              <button onclick={() => { isPickingCircuit = false; pickedSlotIds = []; }} class="btn btn-secondary">Cancel</button>
+            <!-- Pinned to the bottom of the list: with a long session the buttons sat below every row, out of sight. -->
+            <div class="sticky bottom-0 z-10 -mx-4 px-4 pt-2 pb-2 bg-app-bg space-y-1">
+              {#if pickedSlotIds.length === 0}
+                <p class="px-1 text-caption text-content-subtle">Tick at least one exercise to make a circuit.</p>
+              {:else if pickedSlotIds.length === 1}
+                <p class="px-1 text-caption text-content-subtle">One exercise repeats in rounds on its own; tick more to alternate them.</p>
+              {/if}
+              <div class="flex gap-2">
+                <button
+                  onclick={makeCircuit}
+                  disabled={pickedSlotIds.length < 1}
+                  class="btn btn-primary flex-1"
+                >Make circuit{pickedSlotIds.length ? ` (${pickedSlotIds.length})` : ''}</button>
+                <button onclick={() => { isPickingCircuit = false; pickedSlotIds = []; }} class="btn btn-secondary">Cancel</button>
+              </div>
             </div>
-            {#if pickedSlotIds.length === 0}
-              <p class="px-1 text-caption text-content-subtle">Tick at least one exercise to make a circuit.</p>
-            {:else if pickedSlotIds.length === 1}
-              <p class="px-1 text-caption text-content-subtle">One exercise repeats in rounds on its own; tick more to alternate them.</p>
-            {/if}
           {:else}
           <div class="grid grid-cols-2 gap-2">
             <button
