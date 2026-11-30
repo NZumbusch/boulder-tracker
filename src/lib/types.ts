@@ -261,6 +261,12 @@ export interface ExerciseSlot {
    */
   addedExtra?: true;
   /**
+   * Minutes the live session's per-exercise clock put on this exercise (`slotMs`), kept when the session is saved -
+   * what `lib/planning/learnedDurations` learns how long an exercise takes you from. Not for exercises in a
+   * circuit (the circuit's time lands on its first member).
+   */
+  minutesSpent?: number;
+  /**
    * -> `ExerciseGroup.id` on the same workout/template. Grouped slots sit
    * next to each other; see `lib/exercise/groups.ts` for the rules.
    */

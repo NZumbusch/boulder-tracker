@@ -1,0 +1,54 @@
+import { describe, it, expect, afterEach } from "vitest";
+import { learnedDurationsFrom, learnFromWorkouts, forgetLearnedDurations } from "./learnedDurations.svelte";
+import { countedRepsMinutes, estimateSlotDuration, estimateExerciseDuration } from "./sessionDuration";
+import type { ExerciseSlot, Workout } from "../types";
+
+const done = (date: string, slots: Partial<ExerciseSlot>[]): Workout => ({
+  id: date, status: "completed", date: `${date}T18:00:00.000Z`, weekId: "2026-W10", loadFactor: 0,
+  exercises: slots.map((s, i) => ({ id: `${date}-${i}`, typeId: "drill", ...s })),
+});
+
+afterEach(() => forgetLearnedDurations());
+
+describe("learnedDurationsFrom", () => {
+  it("is the median of the latest times, once there are two", () => {
+    expect(learnedDurationsFrom([done("2026-03-01", [{ minutesSpent: 4 }])]).has("drill")).toBe(false);
+    const m = learnedDurationsFrom([done("2026-03-01", [{ minutesSpent: 4 }]), done("2026-03-03", [{ minutesSpent: 6 }]), done("2026-03-05", [{ minutesSpent: 5 }])]);
+    expect(m.get("drill")).toBe(5);
+  });
+
+  it("leaves out skipped exercises, circuit members and planned sessions", () => {
+    const w = [done("2026-03-01", [{ minutesSpent: 4, skipped: true }, { minutesSpent: 9, groupId: "g" }]), { ...done("2026-03-02", [{ minutesSpent: 3 }]), status: "planned" as const }];
+    expect(learnedDurationsFrom(w).size).toBe(0);
+  });
+
+  it("only the newest eight count", () => {
+    const old = Array.from({ length: 5 }, (_, i) => done(`2026-01-0${i + 1}`, [{ minutesSpent: 30 }]));
+    const recent = Array.from({ length: 8 }, (_, i) => done(`2026-03-0${i + 1}`, [{ minutesSpent: 3 }]));
+    expect(learnedDurationsFrom([...old, ...recent]).get("drill")).toBe(3);
+  });
+});
+
+describe("estimateSlotDuration", () => {
+  it("counted reps: a few seconds a rep, rests between sets, a minute to set up", () => {
+    expect(countedRepsMinutes({ reps: 10 })).toBe(2); // 40 s + 60 s
+    expect(countedRepsMinutes({ sets: 3, reps: 8 })).toBe(5); // 96 s + 2 x 60 s + 60 s = 4.6 min
+    expect(countedRepsMinutes({ sets: 3, reps: 8, timeBetweenSets: 180 })).toBe(9);
+    expect(countedRepsMinutes({ duration: 10 })).toBeUndefined();
+    expect(countedRepsMinutes({ sets: 4, timeBetweenSets: 180 })).toBeUndefined(); // no reps named
+  });
+
+  it("own time first, then a timed structure, then what you took before, then the reps", () => {
+    const slot = (prescribed: ExerciseSlot["prescribed"]): ExerciseSlot => ({ id: "s", typeId: "drill", prescribed });
+    expect(estimateSlotDuration(slot({ duration: 20 }))).toBe(20);
+    expect(estimateSlotDuration(slot({ reps: 10 }))).toBe(2);
+    learnFromWorkouts([done("2026-03-01", [{ minutesSpent: 6 }]), done("2026-03-02", [{ minutesSpent: 6 }])]);
+    expect(estimateSlotDuration(slot({ reps: 10 }))).toBe(6);
+    expect(estimateSlotDuration(slot({ duration: 20 }))).toBe(20);
+    expect(estimateSlotDuration(slot({ sets: 3, reps: 1, timeOn: 10, timeBetweenSets: 60 }))).toBe(3);
+  });
+
+  it("load's estimate is unchanged: counted reps without a time stay undefined there", () => {
+    expect(estimateExerciseDuration({ reps: 10 })).toBeUndefined();
+  });
+});

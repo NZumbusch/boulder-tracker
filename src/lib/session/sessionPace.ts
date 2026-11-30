@@ -1,6 +1,6 @@
 import type { ExerciseSlot } from "../types";
 import { workoutItems, groupMinutes, type GroupMode } from "../exercise/groups";
-import { estimateExerciseDuration, DEFAULT_EXERCISE_MINUTES } from "../planning/sessionDuration";
+import { estimateSlotDuration, DEFAULT_EXERCISE_MINUTES } from "../planning/sessionDuration";
 import { elapsedMs, slotElapsedMs, slotStatus, type ActiveSession } from "./activeSession";
 
 /**
@@ -58,7 +58,7 @@ export interface SessionPace {
 /** A slot's planned length: the prescribed values only - what is logged is not the plan. */
 function plannedSlotMinutes(slot: ExerciseSlot): number {
   if (!slot.prescribed) return 0;
-  return estimateExerciseDuration(slot.prescribed) ?? DEFAULT_EXERCISE_MINUTES;
+  return estimateSlotDuration(slot, slot.prescribed) ?? DEFAULT_EXERCISE_MINUTES;
 }
 
 function rowStatus(slots: ExerciseSlot[]): PaceRow["status"] {

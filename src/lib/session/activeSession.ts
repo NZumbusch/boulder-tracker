@@ -235,8 +235,15 @@ export function toCompletedWorkout(
 ): Workout {
   const minutes = overrides.actualDuration ?? elapsedMinutes(session, now);
   const startedAt = new Date(session.startedAt);
+  const copy = deepCopy(session.workout);
+  // How long each exercise took (its clock), for learning how long it takes you - not a circuit's members (their
+  // time lands on the first one), not a skipped exercise, not under half a minute.
+  copy.exercises = (copy.exercises ?? []).map((slot) => {
+    const ms = slotElapsedMs(session, slot.id, now);
+    return !slot.groupId && !slot.skipped && ms >= 30_000 ? { ...slot, minutesSpent: Math.round(ms / 6_000) / 10 } : slot;
+  });
   return {
-    ...deepCopy(session.workout),
+    ...copy,
     status: "completed",
     date: new Date(now).toISOString(),
     startTime: session.workout.startTime || toHHmm(startedAt),

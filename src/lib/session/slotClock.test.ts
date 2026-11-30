@@ -63,3 +63,16 @@ describe("per-exercise clock", () => {
     expect(slotElapsedMs(restored, "a", T0 + 3 * MIN)).toBe(3 * MIN);
   });
 });
+
+describe("time per exercise kept on save", () => {
+  it("toCompletedWorkout writes minutesSpent for exercises worked on half a minute or more", async () => {
+    const { toCompletedWorkout } = await import("./activeSession");
+    let s = startSession(workout(["a", "b", "c"]), T0);
+    s = apply(s, (x) => logSlot(x, "a", { duration: 20 }), T0 + 12 * MIN);
+    s = apply(s, (x) => logSlot(x, "b", { duration: 20 }), T0 + 12 * MIN + 10_000);
+    const w = toCompletedWorkout(s, T0 + 15 * MIN);
+    expect(w.exercises.find((e) => e.id === "a")?.minutesSpent).toBe(12);
+    expect(w.exercises.find((e) => e.id === "b")?.minutesSpent).toBeUndefined(); // 10 s
+    expect(w.exercises.find((e) => e.id === "c")?.minutesSpent).toBe(2.8); // still running on it: 2 min 50 s
+  });
+});

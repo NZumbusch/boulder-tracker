@@ -8,8 +8,8 @@ const sum = (m: Map<string, number>) => [...m.values()].reduce((a, b) => a + b, 
 
 describe("slotMinutes", () => {
   it("a done session's exercises add up to how long it took, in the proportions of their estimates", () => {
-    // Bouldering 60, two drills with no time (30 each by default): 120 estimated, 90 real.
-    const w = workout([slot("b", { duration: 60 }), slot("d1", { reps: 10 }), slot("d2", { reps: 10 })], { status: "completed", actualDuration: 90 });
+    // Bouldering 60, two drills with nothing to go on (30 each by default): 120 estimated, 90 real.
+    const w = workout([slot("b", { duration: 60 }), slot("d1", { minGrade: "6A" }), slot("d2", { minGrade: "6A" })], { status: "completed", actualDuration: 90 });
     const m = slotMinutes(w);
     expect(sum(m)).toBeCloseTo(90);
     expect(m.get("b")).toBeCloseTo(45);

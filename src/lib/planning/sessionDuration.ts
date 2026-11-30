@@ -3,6 +3,7 @@ import { slotValues } from "../exerciseSlot";
 import { repsPerSet } from "../exercise/reps";
 import { restSeconds } from "../exercise/rest";
 import { groupMinutes, workoutItems, type GroupMode } from "../exercise/groups";
+import { learnedMinutes } from "./learnedDurations.svelte";
 
 /** Re-exported: reps live in `lib/exercise/reps.ts`, the duration maths just uses them. */
 export { repsPerSet };
@@ -83,9 +84,38 @@ export function estimateExerciseDuration(values: ExerciseValues): number | undef
   return Math.max(1, Math.ceil(totalSeconds / 60));
 }
 
-/** `estimateExerciseDuration` against a slot, reading plan or log per `slotValues`. */
-export function estimateSlotDuration(slot: ExerciseSlot): number | undefined {
-  return estimateExerciseDuration(slotValues(slot));
+/** Seconds one counted rep is taken to last, for an exercise that only counts reps. */
+export const REP_SECONDS = 4;
+/** The rest between sets of counted reps when the exercise names none. */
+export const COUNTED_SET_REST_SECONDS = 60;
+/** Getting set up for an exercise and moving on: a drill of ten reps is still a couple of minutes of a session. */
+export const SETUP_SECONDS = 60;
+
+/**
+ * How long counted reps take - an exercise with reps but no time per rep (pull-ups, a prehab drill): each rep
+ * `REP_SECONDS`, the rests between sets (its own, else `COUNTED_SET_REST_SECONDS`), and `SETUP_SECONDS`. Undefined
+ * without reps. For time only: load keeps reading `estimateExerciseDuration` (see `lib/analytics/load.ts`).
+ */
+export function countedRepsMinutes(values: ExerciseValues): number | undefined {
+  // Reps it actually names: `repsPerSet` reads a missing count as one rep a set.
+  if (values.reps === undefined || values.reps === null || (Array.isArray(values.reps) && values.reps.length === 0)) return undefined;
+  const perSet = repsPerSet(values);
+  const reps = perSet.reduce((a, b) => a + b, 0);
+  if (!(reps > 0)) return undefined;
+  const ownRest = nonNegative(values.timeBetweenSets) ?? nonNegative(values.timeOff);
+  const rest = ownRest !== undefined && ownRest > 0 ? ownRest : COUNTED_SET_REST_SECONDS;
+  const seconds = reps * REP_SECONDS + Math.max(0, perSet.length - 1) * rest + SETUP_SECONDS;
+  return Math.max(1, Math.ceil(seconds / 60));
+}
+
+/**
+ * How long an exercise in a session takes, in minutes: its own time or timed structure
+ * (`estimateExerciseDuration`), else how long it has taken you in live sessions (`learnedDurations`), else its
+ * counted reps (`countedRepsMinutes`). Undefined when there is nothing to go on. Reads plan or log per `slotValues`
+ * unless `values` are given.
+ */
+export function estimateSlotDuration(slot: ExerciseSlot, values: ExerciseValues = slotValues(slot)): number | undefined {
+  return estimateExerciseDuration(values) ?? learnedMinutes(slot.typeId) ?? countedRepsMinutes(values);
 }
 
 /**
