@@ -20,6 +20,17 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    id: "2026-11-30-zhabits",
+    title: "Habits, goals and food",
+    points: [
+      "A new Habits card on Home: tick off creatine, count glasses of water, note your protein, rate your energy 1-5. Habits are grouped, a yes/no is one tap, the others open a small editor right there. Step back a few days to fill in one you missed.",
+      "Make your own habits (Settings → Habits & food, or the pencil on the card): yes/no, counter, amount or 1-5, with a target or a limit and a group.",
+      "Goals: where your bodyweight should go (e.g. +0.25 kg a week) and daily targets, for all the time or for one phase type, e.g. more protein during Hypertrophy. The weight chart draws the goal and says whether you are on track.",
+      "A food note per day and simple meal plans for training, rest and trip days - in words, no calorie counting.",
+      "Don't want it? Hide the card from the card itself or under Settings → Home.",
+    ],
+  },
+  {
     id: "2026-11-30-weight-trend",
     title: "Bodyweight trend",
     points: [

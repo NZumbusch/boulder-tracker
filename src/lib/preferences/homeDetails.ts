@@ -52,6 +52,11 @@ export const HOME_SECTION_DETAILS: Record<HomeSectionId, HomeDetailDef[]> = {
     { id: 'metrics.bodyweight', label: 'Bodyweight', hint: 'With its 7-day average and trend', defaultOn: true },
     { id: 'metrics.watch', label: 'From your watch', hint: 'Body Battery, stress and steps from a Garmin import, for the latest day it has', defaultOn: true },
   ],
+  habits: [
+    { id: 'habits.food', label: 'Food note', hint: 'What you ate that day, in a few words', defaultOn: true },
+    { id: 'habits.mealPlan', label: 'Meal plan', hint: 'The plan for this kind of day (training, rest, trip), when there is one', defaultOn: true },
+    { id: 'habits.weight', label: 'Weight goal', hint: 'How the bodyweight trend stands against your goal, when you set one', defaultOn: true },
+  ],
   fatigue: [],
   thisWeek: [
     { id: 'thisWeek.note', label: 'Week note button', hint: 'Opens this week\'s note; filled when there is one', defaultOn: true },

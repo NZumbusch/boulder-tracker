@@ -29,6 +29,7 @@
     today: 'Today',
     timer: 'Timer',
     metrics: 'Metrics',
+    habits: 'Habits & food',
     fatigue: 'Fatigue',
     thisWeek: 'This week',
     weekRecap: 'Week recap',

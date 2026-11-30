@@ -37,6 +37,9 @@
   import AudioLevelSettings from './AudioLevelSettings.svelte';
   import VoiceSettings from './VoiceSettings.svelte';
   import PainCheckInSettings from './PainCheckInSettings.svelte';
+  import HabitsEditor from '../habits/HabitsEditor.svelte';
+  import GoalsEditor from '../habits/GoalsEditor.svelte';
+  import MealPlanEditor from '../habits/MealPlanEditor.svelte';
   import PlacesSettings from './PlacesSettings.svelte';
   import RemindersSettings from './RemindersSettings.svelte';
   import PageReset from './PageReset.svelte';
@@ -391,6 +394,12 @@
       <p class="text-caption text-content-subtle px-1 leading-relaxed">These tune how the app judges your training - readiness, load zones, fatigue and alerts. The defaults are sensible starting points; change them if they don't match how you respond.</p>
       <TunablesSettings topic="model" title="Training model" />
     </div>
+  {:else if page === 'habits'}
+    <div class="card"><HabitsEditor /></div>
+  {:else if page === 'bodyGoals'}
+    <div class="card"><GoalsEditor /></div>
+  {:else if page === 'mealPlans'}
+    <div class="card"><MealPlanEditor /></div>
   {:else if page === 'pain'}
     <PainCheckInSettings />
   {:else if page === 'weather'}

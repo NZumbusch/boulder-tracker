@@ -10,6 +10,7 @@
   import { loggedMetrics } from '../../lib/analytics/metricValues';
   import { weightTrend, weightRate, pointsInWindow, MIN_RATE_POINTS } from '../../lib/analytics/weightTrend';
   import { toUtcDayIndex } from '../../lib/dateUtils';
+  import { weightGoalReading, weightGoalText, WEIGHT_STATUS_WORDS } from '../../lib/habits/standingGoals';
   import { toKg, displayWeight, formatWeight } from '../../lib/units';
   import type { DailyMetricEntry } from '../../lib/types';
   import Icon from '@iconify/svelte';
@@ -61,9 +62,23 @@
     return `${r > 0 ? '+' : r < 0 ? '−' : '±'}${Math.abs(r)} ${unit}`;
   }
 
+  // --- The weight goal (Settings → Habits & food → Goals), drawn as a dashed line ---
+  const weightGoal = $derived(trainingState.goalsOn(todayIso()).weight);
+  /** The goal's line in kg over the shown days: a rate runs from the trend at the start of the range; a target is level. */
+  function goalAt(day: number): number | undefined {
+    if (!weightGoal || shown.length === 0) return undefined;
+    if (weightGoal.kind === 'target') return weightGoal.kg;
+    return shown[0].trend + (weightGoal.kgPerWeek / 7) * (day - shown[0].day);
+  }
+  const goalReading = $derived(weightGoal ? weightGoalReading(weightGoal, rate.ok ? rate.kgPerWeek : undefined, latestTrend?.trend, todayIso()) : null);
+
   const chart = $derived.by(() => {
     if (shown.length < 2) return null;
-    const values = shown.flatMap((p) => [p.raw, p.trend]);
+    const goalEnds = [goalAt(shown[0].day), goalAt(asOfDay)].filter((v): v is number => v !== undefined);
+    // A target far off the data would squash the line flat: only drawn when it is within a few kilos.
+    const near = (v: number) => Math.min(...shown.map((p) => Math.abs(p.trend - v))) < 4;
+    const goalVals = goalEnds.filter(near);
+    const values = [...shown.flatMap((p) => [p.raw, p.trend]), ...goalVals];
     const pad = Math.max((Math.max(...values) - Math.min(...values)) * 0.12, 0.3);
     const min = Math.min(...values) - pad;
     const max = Math.max(...values) + pad;
@@ -78,6 +93,7 @@
       line: 'M ' + shown.map((p) => `${x(p.day)},${y(p.trend)}`).join(' L '),
       dots: shown.map((p) => `M ${x(p.day)},${y(p.raw)} h 0`).join(' '),
       pickedAt: (i: number) => ({ x: x(shown[i].day), y: y(shown[i].trend), yRaw: y(shown[i].raw) }),
+      goal: goalVals.length === goalEnds.length && goalEnds.length === 2 ? `M ${x(shown[0].day)},${y(goalEnds[0])} L ${x(asOfDay)},${y(goalEnds[1])}` : null,
     };
   });
 
@@ -203,6 +219,7 @@
             onkeydown={pickKeys}
           >
             <svg viewBox="0 0 100 100" preserveAspectRatio="none" class="absolute inset-0 w-full h-full overflow-visible" aria-hidden="true">
+              {#if chart.goal}<path d={chart.goal} fill="none" stroke="var(--color-tertiary)" stroke-width="1.5" stroke-dasharray="5 4" vector-effect="non-scaling-stroke" />{/if}
               <path d={chart.dots} fill="none" stroke="var(--color-primary)" stroke-opacity="0.35" stroke-width="6" stroke-linecap="round" vector-effect="non-scaling-stroke" />
               <path d={chart.line} fill="none" stroke="var(--color-primary)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" />
               {#if picked !== null && shown[picked]}
@@ -228,6 +245,12 @@
           The rate shows once the weigh-ins in {range.words} span two weeks.
         {/if}
       </p>
+      {#if weightGoal && goalReading}
+        <p class="text-caption text-content-muted px-1 flex items-center gap-1.5">
+          <span class="inline-block w-4 border-t-2 border-dashed border-tertiary" aria-hidden="true"></span>
+          Goal {weightGoalText(weightGoal, (kg) => formatWeight(kg, unit), (kg) => signedDelta(kg), (d) => formatDate(d))}: {WEIGHT_STATUS_WORDS[goalReading.status]}{goalReading.wantedKgPerWeek !== undefined && weightGoal.kind === 'target' ? ` (needs ${signedDelta(goalReading.wantedKgPerWeek)}/week)` : ''}{goalReading.weeksToGo ? `, ~${goalReading.weeksToGo} weeks to go` : ''}
+        </p>
+      {/if}
     </div>
   {/if}
 

@@ -23,6 +23,7 @@
   import CragsCard from './home/CragsCard.svelte';
   import TodayCard from './home/TodayCard.svelte';
   import MetricsCard from './home/MetricsCard.svelte';
+  import HabitsCard from '../habits/HabitsCard.svelte';
   import TimerCard from './home/TimerCard.svelte';
   import FatigueCard from './home/FatigueCard.svelte';
   import ThisWeekCard from './home/ThisWeekCard.svelte';
@@ -151,6 +152,7 @@
       {:else if section.id === 'today'}<TodayCard {data} />
       {:else if section.id === 'timer'}<TimerCard />
       {:else if section.id === 'metrics'}<MetricsCard {data} />
+      {:else if section.id === 'habits'}<HabitsCard />
       {:else if section.id === 'fatigue'}<FatigueCard {data} />
       {:else if section.id === 'thisWeek'}<ThisWeekCard {data} />
       {:else if section.id === 'weekRecap'}<WeekRecapCard {data} />

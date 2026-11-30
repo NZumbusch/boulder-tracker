@@ -4,13 +4,14 @@
  * names, so the screens, the search and every "Settings → …" mentioned in
  * the app's own text agree - rename a page here and they all follow.
  */
-export type SectionId = "setup" | "display" | "sessions" | "health" | "reminders" | "ai" | "data" | "about";
+export type SectionId = "setup" | "display" | "sessions" | "health" | "habits" | "reminders" | "ai" | "data" | "about";
 
 export type PageId =
   | "exercises" | "circuits" | "phases" | "benchmarks" | "values" | "targets"
   | "general" | "units" | "home" | "planCalendar" | "history"
   | "live" | "timer" | "sounds"
   | "model" | "pain" | "weather"
+  | "habits" | "bodyGoals" | "mealPlans"
   | "reminders"
   | "coach" | "aiSharing" | "aiDirect"
   | "sync" | "activityImport" | "healthConnect" | "deviceCalendar" | "exports" | "widgets"
@@ -95,6 +96,17 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
       { id: "model", label: "Training model", hint: "Readiness, ACWR zones, fatigue recovery, rest-day alert", icon: "ic:baseline-tune" },
       { id: "pain", label: "Pain check-ins", hint: "Home, after sessions, reminder, when to ask to close", icon: "ic:baseline-healing" },
       { id: "weather", label: "Places, weather & outdoor", hint: "Home, crags, gyms, conditions, trips", icon: "ic:baseline-cloud" },
+    ],
+  },
+  {
+    id: "habits",
+    label: "Habits & food",
+    hint: "Daily habits, weight and habit goals, meal plans",
+    icon: "ic:baseline-restaurant",
+    pages: [
+      { id: "habits", label: "Habits", hint: "What you track each day - creatine, protein, water, energy - and how", icon: "ic:baseline-checklist" },
+      { id: "bodyGoals", label: "Goals", hint: "Where your bodyweight should go and your daily habit targets, for all the time or one phase", icon: "ic:baseline-flag" },
+      { id: "mealPlans", label: "Meal plans", hint: "A simple plan of meals for training, rest and trip days", icon: "ic:baseline-restaurant-menu" },
     ],
   },
   {
@@ -210,6 +222,10 @@ const SEARCH_ENTRIES: SearchEntry[] = [
   { label: "Motion", page: "general", words: "animations reduced" },
   { label: "Weight, temperature and grade units", page: "units", words: "kg lb celsius fahrenheit font v-scale" },
   { label: "Home cards and order", page: "home", words: "sections reorder hide simple" },
+  { label: "Daily habits", page: "habits", words: "creatine supplements protein water vitamins tracker checklist routine" },
+  { label: "Bodyweight goal", page: "bodyGoals", words: "gain lose bulk cut weight rate target hypertrophy" },
+  { label: "Habit targets per phase", page: "bodyGoals", words: "protein water goal phase override" },
+  { label: "Meal plans", page: "mealPlans", words: "food diet nutrition breakfast lunch dinner eating" },
   { label: "Weekly targets", page: "targets", words: "sessions load finger days split category share goal aim" },
   { label: "Quick log (+) actions", page: "home", words: "pain bodyweight send benchmark test result" },
   { label: "Recent activity and test list lengths", page: "home" },

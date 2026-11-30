@@ -317,6 +317,7 @@ export const HOME_SECTION_IDS = [
   'today',
   'timer',
   'metrics',
+  'habits',
   'fatigue',
   'thisWeek',
   'weekRecap',

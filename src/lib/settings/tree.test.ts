@@ -8,14 +8,14 @@ describe("the settings tree", () => {
   it("has unique pages, each in exactly one section", () => {
     const ids = SETTINGS_SECTIONS.flatMap((s) => s.pages.map((p) => p.id));
     expect(new Set(ids).size).toBe(ids.length);
-    expect(SETTINGS_SECTIONS.map((s) => s.id)).toEqual(["setup", "display", "sessions", "health", "reminders", "ai", "data", "about"]);
+    expect(SETTINGS_SECTIONS.map((s) => s.id)).toEqual(["setup", "display", "sessions", "health", "habits", "reminders", "ai", "data", "about"]);
   });
 
   it("leaves out what the device cannot do", () => {
     const data = SETTINGS_SECTIONS.find((s) => s.id === "data")!;
     expect(visiblePages(data, phone).map((p) => p.id)).toEqual(["sync", "activityImport", "healthConnect", "deviceCalendar", "exports", "widgets"]);
     expect(visiblePages(data, browser).map((p) => p.id)).toEqual(["sync", "activityImport", "exports"]);
-    expect(visibleSections(browser)).toHaveLength(8);
+    expect(visibleSections(browser)).toHaveLength(9);
   });
 
   it("writes the path to a page the way the app's text does", () => {
