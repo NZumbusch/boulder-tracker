@@ -28,7 +28,7 @@ export const RELEASE_NOTES: ReleaseNote[] = [
       "Goals: where your bodyweight should go (e.g. +0.25 kg a week) and daily targets, for all the time or for one phase type, e.g. more protein during Hypertrophy. The weight chart draws the goal and says whether you are on track.",
       "A food note per day and simple meal plans for training, rest and trip days - in words, no calorie counting.",
       "The AI coach can set habits, goals per phase and meal plans - in a plan change, or in its new Food mode, which looks only at your habits, weight trend, food notes and phases. You tick what to keep, and Undo takes it back.",
-      "Don't want it? Hide the card from the card itself or under Settings → Home.",
+      "Don't want it? Hide it from the card itself (Hide habits) or under Settings → Home.",
     ],
   },
   {

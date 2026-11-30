@@ -63,7 +63,8 @@
     if (t !== undefined && !Number.isFinite(t)) { error = 'The target must be a number.'; return; }
     const r = cleanHabit({ id, name, kind, unit, target: t, direction: cap ? 'atMost' : undefined, group }, items.length);
     if ('error' in r) { error = r.error; return; }
-    if (all.some((d) => d.id !== id && !d.archived && sameHabitName(d.name, r.name))) { error = `There is a habit called ${r.name} already.`; return; }
+    const clash = all.find((d) => d.id !== id && !d.archived && sameHabitName(d.name, r.name));
+    if (clash) { error = `There is a habit called ${clash.name} already.`; return; }
     if (isNew && items.length >= MAX_HABITS) { error = `Up to ${MAX_HABITS} habits - archive one first.`; return; }
     const next = isNew ? [...items, r, ...archived] : all.map((d) => (d.id === id ? { ...r, order: d.order, ...(d.archived ? { archived: true } : {}) } : d));
     await saveAll(isNew ? next : [...activeHabits(next), ...next.filter((d) => d.archived)]);

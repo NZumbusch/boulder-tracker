@@ -70,7 +70,9 @@
     if (weightGoal.kind === 'target') return weightGoal.kg;
     return shown[0].trend + (weightGoal.kgPerWeek / 7) * (day - shown[0].day);
   }
-  const goalReading = $derived(weightGoal ? weightGoalReading(weightGoal, rate.ok ? rate.kgPerWeek : undefined, latestTrend?.trend, todayIso()) : null);
+  /** The goal is judged on the last 4 weeks whatever range is shown - the same verdict as the Home card's. */
+  const rate4w = $derived(weightRate(pointsInWindow(trendAll, asOfDay, 28)));
+  const goalReading = $derived(weightGoal ? weightGoalReading(weightGoal, rate4w.ok ? rate4w.kgPerWeek : undefined, latestTrend?.trend, todayIso()) : null);
 
   const chart = $derived.by(() => {
     if (shown.length < 2) return null;
@@ -248,7 +250,7 @@
       {#if weightGoal && goalReading}
         <p class="text-caption text-content-muted px-1 flex items-center gap-1.5">
           <span class="inline-block w-4 border-t-2 border-dashed border-tertiary" aria-hidden="true"></span>
-          Goal {weightGoalText(weightGoal, (kg) => formatWeight(kg, unit), (kg) => signedDelta(kg), (d) => formatDate(d))}: {WEIGHT_STATUS_WORDS[goalReading.status]}{goalReading.wantedKgPerWeek !== undefined && weightGoal.kind === 'target' ? ` (needs ${signedDelta(goalReading.wantedKgPerWeek)}/week)` : ''}{goalReading.weeksToGo ? `, ~${goalReading.weeksToGo} weeks to go` : ''}
+          Goal {weightGoalText(weightGoal, (kg) => formatWeight(kg, unit), (kg) => signedDelta(kg), (d) => formatDate(d))}: {WEIGHT_STATUS_WORDS[goalReading.status]}{rate4w.ok && goalReading.status !== 'reached' ? ` (last 4 weeks ${signedDelta(rate4w.kgPerWeek)}/week)` : ''}{goalReading.wantedKgPerWeek !== undefined && weightGoal.kind === 'target' ? ` (needs ${signedDelta(goalReading.wantedKgPerWeek)}/week)` : ''}{goalReading.weeksToGo ? `, ~${goalReading.weeksToGo} weeks to go` : ''}
         </p>
       {/if}
     </div>

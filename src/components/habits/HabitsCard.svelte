@@ -104,15 +104,14 @@
 </script>
 
 <div class="card space-y-3">
-  <SectionHeader label="Habits" subtitle={habits.length ? `${score.done} of ${score.total} done${back ? ` · ${dayLabel}` : ''}` : 'What you do each day, at a tap'}>
+  <SectionHeader label="Habits" subtitle={habits.length ? `${back ? `${dayLabel}: ` : ''}${score.done} of ${score.total} done` : 'What you do each day, at a tap'}>
     {#snippet action()}
       {#if habits.length}
         <div class="flex items-center -my-2">
-          <button type="button" class="btn-icon" disabled={back >= MAX_BACK} onclick={() => back++} aria-label="The day before">
+          <button type="button" class="btn-icon disabled:opacity-30" disabled={back >= MAX_BACK} onclick={() => back++} aria-label="The day before">
             <Icon icon="ic:baseline-chevron-left" class="text-xl" />
           </button>
-          <button type="button" class="text-caption text-content-muted tabular-nums min-w-[4.5rem] min-h-10" onclick={() => (back = 0)} aria-label="Back to today" disabled={back === 0}>{dayLabel}</button>
-          <button type="button" class="btn-icon" disabled={back === 0} onclick={() => back--} aria-label="The day after">
+          <button type="button" class="btn-icon disabled:opacity-30" disabled={back === 0} onclick={() => back--} aria-label="The day after">
             <Icon icon="ic:baseline-chevron-right" class="text-xl" />
           </button>
           <button type="button" class="btn-icon" onclick={() => (editing = true)} aria-label="Edit habits and goals">
@@ -135,7 +134,7 @@
       </div>
       <div class="flex items-center gap-2">
         <button type="button" class="btn btn-secondary" onclick={() => (editing = true)}>Set up habits</button>
-        <button type="button" class="btn btn-ghost text-content-subtle" onclick={() => trainingState.setHomeSectionVisible('habits', false)}>Hide this card</button>
+        <button type="button" class="btn btn-ghost text-content-subtle" onclick={() => trainingState.setHomeSectionVisible('habits', false)}>Hide habits</button>
       </div>
     </div>
   {:else}
@@ -175,6 +174,11 @@
                 {/if}
               </button>
             {/each}
+            {#if g === groups[groups.length - 1]}
+              <button type="button" onclick={() => (editing = true)} aria-label="Add or edit habits" class="inline-flex items-center justify-center min-h-10 min-w-10 rounded-full text-content-subtle border border-dashed border-content-subtle/40 hover:text-content transition-colors">
+                <Icon icon="ic:baseline-add" class="text-lg" />
+              </button>
+            {/if}
           </div>
 
           {#if openHabit && g.habits.some((h) => h.id === openHabit.id)}
