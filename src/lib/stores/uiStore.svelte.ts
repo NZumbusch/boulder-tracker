@@ -21,6 +21,8 @@ export class UiStore {
   selectedWeekId = $state<string | null>(null);
   weekOffset = $state(0);
   showFatigue = $state(false);
+  /** After a session is saved: the missed sessions of its week it may also have covered (`lib/planning/coveredSessions`). */
+  coverAsk = $state<{ by: Workout; candidates: Workout[] } | null>(null);
   /** A completed workout History should open expanded and scroll to - set by Home's Recent Activity, consumed (cleared) by History. */
   historyFocusId = $state<string | null>(null);
   /** Which half of History is showing - kept across visits so a trip to Sends stays on Sends. */

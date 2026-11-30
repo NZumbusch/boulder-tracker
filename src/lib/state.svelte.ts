@@ -16,7 +16,7 @@ import { TEST_VIEWS_ADOPTED_KEY } from './releaseNotes';
 import { bodyweightFromBenchmark, withoutWeighInSlotsInAlternatives, withoutWeighInSlotsInTemplates } from './benchmarks/bodyweight';
 import type { Workout, Benchmark, ExerciseTypeDef, ViewType, TrainingBlock, GoalEvent, PainLog, PainIssue, PainTrend, DailyMetricEntry, MetricDef, OutdoorAscent, ExternalActivity, PlanAlternative, PlanSide, DayOfWeek, GarminRecord, AthleteProfile, CoachNote, Circuit, ValueDef, WorkoutTemplate, BenchmarkView } from './types';
 import { MAX_COACH_NOTES, MAX_COACH_NOTE_LENGTH, newCoachNoteId } from './ai/coachNotes';
-import { getWeekId, localIsoDate, trainingDayDate, formatWeekWithDates, weekIdOfIso } from './dateUtils';
+import { getWeekId, localIsoDate, trainingDayDate, formatWeekWithDates, weekIdOfIso, toUtcDayIndex } from './dateUtils';
 import { sessionIsoDay } from './activity/overlap';
 import { EFFORT_KINDS, externalAsWorkouts, type ExternalLoadConfig } from './activity/externalLoad';
 import { ReadingsModel } from './analytics/daily/readingsModel';
@@ -93,6 +93,7 @@ import { buildInsights } from './analytics/insights';
 import { cancelRemindersOfType } from './notifications/shared';
 import { syncPlanBReminders, type PlanBReminderInput } from './notifications/planBReminder';
 import { outdoorDayHints, hintText } from './weather/planBHint';
+import { coverCandidates, markCovered } from './planning/coveredSessions';
 
 /**
  * Global reactive state for the application, composed from the domain
@@ -1150,6 +1151,7 @@ class TrainingState {
    */
   async confirmFatigue(fatigueData: Partial<Workout>) {
     if (!this.activeWorkout) return;
+    const firstTime = this.getWorkoutById(this.activeWorkout.id)?.status !== 'completed';
 
     const completedWorkout: Workout = {
       ...this.activeWorkout,
@@ -1174,6 +1176,20 @@ class TrainingState {
     // were - from a live session, "Log as planned", or a re-rate.
     this.uiStore.closeFatigueModal();
     openWorkout(completedWorkout, 'view');
+
+    // A catch-up: did it also cover a session of its week that was missed? Asked once, when it is first logged.
+    if (saved && firstTime && completedWorkout.weekId) {
+      const candidates = coverCandidates(this.getWorkoutsForWeek(completedWorkout.weekId), completedWorkout, toUtcDayIndex(this.todayIso));
+      if (candidates.length > 0) this.uiStore.coverAsk = { by: completedWorkout, candidates };
+    }
+  }
+
+  /** Marks a missed session as done within another one (`markCovered`): skipped, with a note where - it no longer counts as missed. */
+  async markSessionCovered(missedId: string, by: Workout) {
+    const missed = this.getWorkoutsForWeek(by.weekId).find((w) => w.id === missedId);
+    if (!missed) return;
+    await logOp('mark a missed session as covered', () => this.saveWorkout(markCovered(missed, by)));
+    toast.show(`${missed.notes?.trim() || 'Session'} counted as done in this one`);
   }
 
   // --- Live sessions (lib/session/) ---

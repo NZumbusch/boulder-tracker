@@ -5,6 +5,8 @@
   $effect(() => { hapticsConfig.enabled = trainingState.hapticsEnabled; });
   
   import FatigueModal from './components/common/FatigueModal.svelte';
+  import ChoiceSheet from './components/workout/ChoiceSheet.svelte';
+  import { coverLabel } from './lib/planning/coveredSessions';
   import ActiveSessionModal from './components/workout/ActiveSessionModal.svelte';
   import QuickTimerHost from './components/workout/QuickTimerHost.svelte';
   import WorkoutModal from './components/workout/WorkoutModal.svelte';
@@ -353,6 +355,19 @@
       initialData={trainingState.activeWorkout}
       duration={sessionDuration(trainingState.activeWorkout)}
       onConfirm={(data) => trainingState.confirmFatigue(data)} 
+    />
+  {/if}
+
+  {#if trainingState.uiStore.coverAsk}
+    {@const ask = trainingState.uiStore.coverAsk}
+    <!-- A catch-up: did the session just saved also cover one of its week's missed sessions? (lib/planning/coveredSessions) -->
+    <ChoiceSheet
+      title="Did this also cover a missed session?"
+      message="Pick one done here, e.g. a catch-up: it counts as done elsewhere, not as missed."
+      choices={ask.candidates.map((w) => ({ id: w.id, label: w.notes?.trim() || 'Session', description: coverLabel(w, trainingState.clock12), icon: 'ic:baseline-check', tone: 'neutral' as const }))}
+      cancelLabel="No"
+      onChoose={(id) => { trainingState.uiStore.coverAsk = null; void trainingState.markSessionCovered(id, ask.by); }}
+      onCancel={() => (trainingState.uiStore.coverAsk = null)}
     />
   {/if}
 </main>

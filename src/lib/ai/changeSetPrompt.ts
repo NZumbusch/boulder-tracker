@@ -148,6 +148,7 @@ SESSION CHANGE (in "sessionChanges"):
   { "action": "edit", "match": { "dayOfWeek": "Thursday" }, "set": { "name": ..., "dayOfWeek": ..., "startTime": ..., "plannedDuration": ..., "place": ..., "notes": ... }, "exerciseChanges": [ EXERCISE CHANGE, ... ] }
   { "action": "edit", "match": { "name": "Board" }, "exercises": [ EXERCISE, ... ] }   (replaces all of that session's exercises)
   - "match" picks exactly one existing session by "name" and/or "dayOfWeek" as shown above; give both if one alone is ambiguous. "set" holds only what changes. "exercises" and "exerciseChanges" can't both be in one edit.
+  - To move a session to another day, "edit" its "dayOfWeek" (and "startTime"). To fold a session into another one (a catch-up, two days merged), add its exercises there AND "remove" the original. Never leave the original planned next to what replaces it: it would count as a missed session.
 
 EXERCISE CHANGE (in "exerciseChanges"):
   { "action": "add", "exercise": EXERCISE, "position": 1 }   ("position" 1-based, optional - default the end)
