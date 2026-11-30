@@ -26,14 +26,14 @@ describe("other training when the imports have stopped", () => {
   const window = { fullWeeks: 2, summaryWeeks: 8 };
 
   it("says where they stop, and leaves the weeks after out instead of reporting them empty", () => {
-    const ctx = buildOtherTrainingContext([run("2026-10-27"), run("2026-10-31")], new Date("2026-11-30T12:00:00Z"), "weekly", window)!;
+    const ctx = buildOtherTrainingContext([run("2026-10-27"), run("2026-10-31")], new Date("2026-11-30T12:00:00Z"), "summary", window)!;
     expect(ctx.importedUpTo).toBe("2026-10-31");
     expect(ctx.note).toMatch(/Nothing imported after 2026-10-31/);
     expect(ctx.weekly.every((w) => w.week <= "2026-W44")).toBe(true);
   });
 
   it("says nothing while they are current", () => {
-    const ctx = buildOtherTrainingContext([run("2026-11-27")], new Date("2026-11-30T12:00:00Z"), "weekly", window)!;
+    const ctx = buildOtherTrainingContext([run("2026-11-27")], new Date("2026-11-30T12:00:00Z"), "summary", window)!;
     expect(ctx.importedUpTo).toBeUndefined();
     expect(ctx.note).toBeUndefined();
   });
