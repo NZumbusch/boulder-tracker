@@ -533,7 +533,7 @@ export function buildReadinessSnapshot(
   const todaysMetric = (metricId: string): number | undefined =>
     dailyMetrics.find((m) => m.metricId === metricId && m.date === todayIso)?.value;
   const readiness = computeReadiness({
-    fatigue: { fingers: fatigueDecay.fingers, core: fatigueDecay.core, systemic: fatigueDecay.systemic },
+    fatigue: { fingers: fatigueDecay.fingers, arms: fatigueDecay.arms, core: fatigueDecay.core, systemic: fatigueDecay.systemic },
     acwr,
     sleep: todaysMetric("sleep-score"),
     sleepHours: todaysMetric("sleep-duration"),

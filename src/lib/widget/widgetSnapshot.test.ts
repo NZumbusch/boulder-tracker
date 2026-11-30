@@ -65,7 +65,7 @@ describe("widget snapshot", () => {
 
   it("lists the factors that fed the score with their cost, leaving out inputs without data", () => {
     const rows = readinessFactorRows({
-      penalties: { fatigue: 12.4, acwr: 0, sleep: 0, hrv: 3, pain: 0 },
+      penalties: { fatigue: 12.4, acwr: 0, sleep: 0, hrv: 3, pain: 0, area: 0 },
       inputsUsed: { fatigue: true, acwr: true, sleep: false, hrv: true, pain: false },
     });
     expect(rows).toEqual([{ l: "Fatigue", v: "\u221212" }, { l: "Load", v: "\u2713" }, { l: "HRV", v: "\u22123" }]);

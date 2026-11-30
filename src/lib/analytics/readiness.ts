@@ -176,7 +176,7 @@ export function hrvBaselineAt(readings: { day: number; value: number }[], asOfDa
 export type ReadinessStatus = "good" | "caution" | "risk" | "neutral";
 
 export interface ReadinessInputs {
-  fatigue: { fingers?: number; core?: number; systemic?: number };
+  fatigue: { fingers?: number; arms?: number; core?: number; systemic?: number };
   acwr: RollingAcwrResult;
   /** Today's `sleep-score` DailyMetricEntry value, assumed 0-100 ("pts") - see SLEEP_SCORE_LOW_THRESHOLD's doc comment for why that range is this stage's own assumption. */
   sleep?: number;
@@ -217,7 +217,7 @@ export interface ReadinessResult {
    * the breakdown Home shows when the ring is tapped. 0 for an input that
    * was missing or cost nothing.
    */
-  penalties: { fatigue: number; acwr: number; sleep: number; hrv: number; pain: number };
+  penalties: { fatigue: number; acwr: number; sleep: number; hrv: number; pain: number; area: number };
 }
 
 // Tunable weights/thresholds - named rules of thumb documented at their
@@ -238,6 +238,10 @@ export const SLEEP_SHORT_RANGE_HOURS = 3;
 export const MAX_HRV_PENALTY = 15;
 /** An open pain issue at 10/10 costs this much; at 1/10, nothing. */
 export const MAX_PAIN_PENALTY = 15;
+/** One area this tired or more (any of fingers, arms, core, systemic, 0-10) is named in the advice. */
+export const TIRED_AREA = 7;
+/** What the most tired area can cost when "Lower the score for one tired area" is on (`ReadinessConfig.tiredArea`). */
+export const MAX_AREA_PENALTY = 15;
 export const HRV_DIP_THRESHOLD_PCT = 0.1;
 export const READINESS_GOOD_THRESHOLD = 70;
 
@@ -256,6 +260,11 @@ export interface ReadinessConfig {
   hrvDip: number;
   /** The ACWR ratio at which the load penalty reaches its maximum. */
   acwrHighRisk: number;
+  /**
+   * One tired area lowers the score too, not just the advice: the most tired area from `TIRED_AREA` up costs up to
+   * `MAX_AREA_PENALTY` (arms are not in the weighted fatigue at all, so without this a 9/10 arm costs nothing).
+   */
+  tiredArea?: boolean;
 }
 
 export const DEFAULT_READINESS_CONFIG: ReadinessConfig = {
@@ -276,6 +285,20 @@ const FATIGUE_WEIGHTS: Record<"fingers" | "core" | "systemic", number> = { finge
 
 function clamp(n: number, min: number, max: number): number {
   return Math.min(max, Math.max(min, n));
+}
+
+type FatigueAxisKey = "fingers" | "arms" | "core" | "systemic";
+const AREA_LABEL: Record<FatigueAxisKey, string> = { fingers: "fingers", arms: "arms", core: "core", systemic: "whole body" };
+const AREA_HINT: Record<FatigueAxisKey, string> = { fingers: "go easy on hangs and crimps", arms: "go easy on pulling", core: "go easy on core and steep work", systemic: "keep it short and easy" };
+
+export interface TiredArea { axis: FatigueAxisKey; label: string; value: number }
+
+/** The areas at `TIRED_AREA` or more, most tired first. */
+export function tiredAreas(fatigue: ReadinessInputs["fatigue"]): TiredArea[] {
+  return (Object.keys(AREA_LABEL) as FatigueAxisKey[])
+    .map((axis) => ({ axis, label: AREA_LABEL[axis], value: (fatigue as Partial<Record<FatigueAxisKey, number>>)[axis] }))
+    .filter((t): t is TiredArea => typeof t.value === "number" && t.value >= TIRED_AREA)
+    .sort((a, b) => b.value - a.value);
 }
 
 function compositeFatigue(fatigue: ReadinessInputs["fatigue"]): number | undefined {
@@ -309,8 +332,16 @@ function buildAdvice(config: ReadinessConfig, args: {
   hrvDipPct: number;
   painUsed?: boolean;
   pain?: { level: number; label: string };
+  tired?: TiredArea[];
 }): string {
   const clauses: string[] = [];
+
+  // One area still tired is worth saying even when the whole reads fine: "arms are still tired (7.1): go easy on pulling".
+  if (args.tired && args.tired.length > 0) {
+    const names = args.tired.map((t) => `${t.label} (${t.value.toFixed(1)})`);
+    const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+    clauses.push(`${list} ${args.tired.length === 1 && (args.tired[0].axis === "core" || args.tired[0].axis === "systemic") ? "is" : "are"} still tired: ${args.tired.map((t) => AREA_HINT[t.axis]).join(", ")}`);
+  }
 
   if (args.fatigueUsed && args.fatigueComposite! >= 7) {
     clauses.push(args.fatigueFingers === false ? "whole-body fatigue is elevated" : "fingers and systemic fatigue are elevated");
@@ -431,8 +462,11 @@ export function computeReadiness(inputs: ReadinessInputs, config: ReadinessConfi
   const painUsed = use.pain !== false && !!inputs.pain && inputs.pain.level > 0;
   const painPenalty = painUsed ? clamp((inputs.pain!.level - 1) / 9, 0, 1) * MAX_PAIN_PENALTY : 0;
 
+  const tired = use.fatigue ? tiredAreas(fatigue) : [];
+  const areaPenalty = config.tiredArea && tired.length > 0 ? clamp((tired[0].value - 5) / 5, 0, 1) * MAX_AREA_PENALTY : 0;
+
   const inputsUsed = { fatigue: fatigueUsed, acwr: acwrUsed, sleep: sleepUsed, hrv: hrvUsed, pain: painUsed };
-  const penalties = { fatigue: fatiguePenalty, acwr: acwrPenalty, sleep: sleepPenalty, hrv: hrvPenalty, pain: painPenalty };
+  const penalties = { fatigue: fatiguePenalty, acwr: acwrPenalty, sleep: sleepPenalty, hrv: hrvPenalty, pain: painPenalty, area: areaPenalty };
   const anyInputUsed = fatigueUsed || acwrUsed || sleepUsed || hrvUsed || painUsed;
 
   if (!anyInputUsed) {
@@ -446,12 +480,12 @@ export function computeReadiness(inputs: ReadinessInputs, config: ReadinessConfi
     };
   }
 
-  const score = clamp(READINESS_BASE_SCORE - fatiguePenalty - acwrPenalty - sleepPenalty - hrvPenalty - painPenalty, 0, 100);
+  const score = clamp(READINESS_BASE_SCORE - fatiguePenalty - acwrPenalty - sleepPenalty - hrvPenalty - painPenalty - areaPenalty, 0, 100);
 
   return {
     score,
     status: readinessStatus(score),
-    advice: buildAdvice({ ...config, sleepShortHours }, { fatigueUsed, fatigueComposite, fatigueFingers: fatigue.fingers !== undefined, acwrUsed, acwr, sleepUsed, sleep, sleepHours, napHours, hrvUsed, hrvDipPct, painUsed, pain: inputs.pain }),
+    advice: buildAdvice({ ...config, sleepShortHours }, { tired, fatigueUsed, fatigueComposite, fatigueFingers: fatigue.fingers !== undefined, acwrUsed, acwr, sleepUsed, sleep, sleepHours, napHours, hrvUsed, hrvDipPct, painUsed, pain: inputs.pain }),
     inputsUsed,
     confidence: buildConfidence(inputsUsed, acwr, use),
     penalties,

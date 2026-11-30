@@ -473,6 +473,7 @@ class TrainingState {
       sleepShortHours: num(t, 'readiness.sleepShortHours'),
       hrvDip: num(t, 'readiness.hrvDip'),
       acwrHighRisk: num(t, 'acwr.highRisk'),
+      tiredArea: flag(t, 'readiness.tiredArea'),
     };
   }
   get acwrZones() {

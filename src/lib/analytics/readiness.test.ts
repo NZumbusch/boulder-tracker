@@ -365,7 +365,7 @@ describe("computeReadiness penalties (the breakdown behind the score)", () => {
 
   it("is zero for inputs that were missing or cost nothing", () => {
     const r = computeReadiness({ fatigue: {}, acwr: acwr(0.9), sleep: 85 });
-    expect(r.penalties).toEqual({ fatigue: 0, acwr: 0, sleep: 0, hrv: 0, pain: 0 });
+    expect(r.penalties).toEqual({ fatigue: 0, acwr: 0, sleep: 0, hrv: 0, pain: 0, area: 0 });
   });
 });
 
@@ -489,5 +489,35 @@ describe("computeFatigueDecay coverage", () => {
     const onlyImported = computeFatigueDecay([w("ext:1", { systemic: 3 })], asOf);
     expect(onlyImported.systemic).toBeGreaterThan(0);
     expect(onlyImported.coverage.total).toBe(0);
+  });
+});
+
+describe("one tired area", () => {
+  const base = { acwr: { acuteLoad: 0, chronicLoad: 0, ratio: undefined, daysCovered: 0, sufficient: false, activeWeeks: 0 } };
+  it("is named in the advice while the score stays, by default", async () => {
+    const { computeReadiness, DEFAULT_READINESS_CONFIG } = await import("./readiness");
+    const calm = computeReadiness({ ...base, fatigue: { fingers: 4.9, arms: 5, core: 3.8, systemic: 5.8 } }, DEFAULT_READINESS_CONFIG);
+    const tired = computeReadiness({ ...base, fatigue: { fingers: 4.9, arms: 7.1, core: 3.8, systemic: 5.8 } }, DEFAULT_READINESS_CONFIG);
+    expect(tired.advice).toBe("Arms (7.1) are still tired: go easy on pulling.");
+    expect(computeReadiness({ ...base, fatigue: { core: 8 } }, DEFAULT_READINESS_CONFIG).advice).toMatch(/^Core \(8\.0\) is still tired/);
+    expect(tired.score).toBe(calm.score);
+    expect(tired.penalties.area).toBe(0);
+  });
+
+  it("names several, most tired first", async () => {
+    const { computeReadiness, DEFAULT_READINESS_CONFIG } = await import("./readiness");
+    const r = computeReadiness({ ...base, fatigue: { fingers: 7.5, arms: 8.2, core: 1, systemic: 2 } }, DEFAULT_READINESS_CONFIG);
+    expect(r.advice).toMatch(/^Arms \(8\.2\) and fingers \(7\.5\) are still tired: go easy on pulling, go easy on hangs and crimps/);
+  });
+
+  it("lowers the score too when the setting is on", async () => {
+    const { computeReadiness, DEFAULT_READINESS_CONFIG, MAX_AREA_PENALTY } = await import("./readiness");
+    const fatigue = { fingers: 4.9, arms: 7.1, core: 3.8, systemic: 5.8 };
+    const off = computeReadiness({ ...base, fatigue }, DEFAULT_READINESS_CONFIG);
+    const on = computeReadiness({ ...base, fatigue }, { ...DEFAULT_READINESS_CONFIG, tiredArea: true });
+    expect(on.penalties.area).toBeCloseTo(((7.1 - 5) / 5) * MAX_AREA_PENALTY);
+    expect(on.score!).toBeCloseTo(off.score! - on.penalties.area);
+    const maxed = computeReadiness({ ...base, fatigue: { ...fatigue, arms: 10 } }, { ...DEFAULT_READINESS_CONFIG, tiredArea: true });
+    expect(maxed.penalties.area).toBe(MAX_AREA_PENALTY);
   });
 });

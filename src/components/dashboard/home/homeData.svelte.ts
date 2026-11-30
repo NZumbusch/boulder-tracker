@@ -46,7 +46,7 @@ export class HomeData {
   hrvBaseline = $derived(computeHrvBaseline(trainingState.dailyMetrics, this.asOf));
   readiness = $derived(
     computeReadiness({
-      fatigue: { fingers: this.fatigueDecay.fingers, core: this.fatigueDecay.core, systemic: this.fatigueDecay.systemic },
+      fatigue: { fingers: this.fatigueDecay.fingers, arms: this.fatigueDecay.arms, core: this.fatigueDecay.core, systemic: this.fatigueDecay.systemic },
       acwr: this.acwr,
       sleep: this.todaysMetric('sleep-score')?.value,
       sleepHours: this.todaysMetric('sleep-duration')?.value,

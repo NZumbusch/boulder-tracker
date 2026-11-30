@@ -161,7 +161,7 @@ export class ReadinessModel implements Warmable {
     const fatigue = computeFatigueDecay(seen, asOf, this.#halfLife);
     const result = computeReadiness(
       {
-        fatigue: { fingers: fatigue.fingers, core: fatigue.core, systemic: fatigue.systemic },
+        fatigue: { fingers: fatigue.fingers, arms: fatigue.arms, core: fatigue.core, systemic: fatigue.systemic },
         acwr: calculateRollingAcwr(seen, asOf),
         sleep: this.readings.readings("sleep-score").get(day),
         sleepHours: this.readings.readings("sleep-duration").get(day),
