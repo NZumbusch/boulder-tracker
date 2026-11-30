@@ -94,6 +94,7 @@ import { cancelRemindersOfType } from './notifications/shared';
 import { syncPlanBReminders, type PlanBReminderInput } from './notifications/planBReminder';
 import { outdoorDayHints, hintText } from './weather/planBHint';
 import { coverCandidates, markCovered } from './planning/coveredSessions';
+import { importedOnCalendar } from './planning/calendarActivities';
 
 /**
  * Global reactive state for the application, composed from the domain
@@ -838,6 +839,22 @@ class TrainingState {
   /** What a session says it is, for matching it to an imported run or ride: its name, notes and exercises. */
   sessionText(w: Workout): string {
     return [w.notes, w.description, w.logNotes, ...w.exercises.map((e) => slotTypeName(e, this.exerciseTypes))].filter(Boolean).join(' ');
+  }
+
+  /**
+   * Planned sessions an imported activity took the place of, up to today (the Plan calendar's matching, over all
+   * activities) - counted as done everywhere through `lib/planning/doneByImport` (App sets it from this).
+   */
+  get doneByImportIds(): Set<string> {
+    if (this.externalActivities.length === 0) return new Set();
+    return importedOnCalendar({
+      activities: this.externalActivities,
+      from: -Infinity,
+      to: toUtcDayIndex(this.todayIso),
+      workoutsOnDays: (days) => this.workoutsOnDays(days),
+      label: (w) => w.notes || 'Session',
+      text: (w) => this.sessionText(w),
+    }).replaced;
   }
 
   getPlannedWorkoutsForWeek(weekId: string) {

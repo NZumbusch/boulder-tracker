@@ -2,6 +2,7 @@ import type { AnalyticsCategory, DayOfWeek, ExerciseTypeDef, OutdoorAscent, Pain
 import { decrementWeekId, getWeekDates, getWeekId } from "../dateUtils";
 import { buildWeeklyHistory } from "../analytics/weekSummary";
 import { isSkippedWorkout, missedWorkouts } from "./weekStatus";
+import { isDoneByImport } from "./doneByImport.svelte";
 import { parseFontGrade } from "../analytics/grades";
 import { workoutPlannedLoad, workoutActualLoad } from "../analytics/load";
 
@@ -70,7 +71,9 @@ export function buildWeekRecap(input: {
   const [prev] = buildWeeklyHistory(prevWorkouts, exerciseTypes, analyticsCategories, [decrementWeekId(weekId)]);
   const isCurrentWeek = getWeekId(asOf) === weekId;
 
-  const stillPlanned = workouts.filter((w) => w.status === "planned");
+  // A planned session an imported activity took the place of counts as done (lib/planning/doneByImport).
+  const byImport = workouts.filter((w) => w.status === "planned" && isDoneByImport(w.id)).length;
+  const stillPlanned = workouts.filter((w) => w.status === "planned" && !isDoneByImport(w.id));
   const skipped = stillPlanned.filter(isSkippedWorkout).length;
   // A finished week's leftover sessions were all missed; a running week's
   // only the ones on days already past.
@@ -91,7 +94,7 @@ export function buildWeekRecap(input: {
   return {
     weekId,
     isCurrentWeek,
-    done: summary.sessions,
+    done: summary.sessions + byImport,
     planned: workouts.length,
     missed,
     skipped,

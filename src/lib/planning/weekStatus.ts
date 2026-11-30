@@ -2,6 +2,7 @@ import type { DayOfWeek, Workout } from "../types";
 
 /** ISO week order - Monday first, matching how week ids are counted. */
 import { WEEK_DAYS } from "../constants";
+import { isDoneByImport } from "./doneByImport.svelte";
 export { WEEK_DAYS };
 
 /** 0 (Monday) - 6 (Sunday). */
@@ -26,7 +27,7 @@ export function isSkippedWorkout(workout: Workout): boolean {
 export function missedWorkouts(weekWorkouts: Workout[], today: DayOfWeek): Workout[] {
   const todayIndex = isoDayIndex(today);
   return weekWorkouts.filter((w) => {
-    if (w.status !== "planned" || isSkippedWorkout(w)) return false;
+    if (w.status !== "planned" || isSkippedWorkout(w) || isDoneByImport(w.id)) return false;
     const day = workoutDay(w);
     return day !== undefined && isoDayIndex(day) < todayIndex;
   });
@@ -52,8 +53,8 @@ export function weekDayStrip(weekWorkouts: Workout[], today: DayOfWeek): WeekDay
   const todayIndex = isoDayIndex(today);
   return WEEK_DAYS.map((day, index) => {
     const onDay = weekWorkouts.filter((w) => workoutDay(w) === day);
-    const done = onDay.filter((w) => w.status === "completed");
-    const planned = onDay.filter((w) => w.status === "planned");
+    const done = onDay.filter((w) => w.status === "completed" || isDoneByImport(w.id));
+    const planned = onDay.filter((w) => w.status === "planned" && !isDoneByImport(w.id));
     let status: DayStatus = "rest";
     if (done.length > 0) status = "done";
     else if (planned.length > 0) {
@@ -75,7 +76,7 @@ export function weekDayStrip(weekWorkouts: Workout[], today: DayOfWeek): WeekDay
  * Plan list marks these instead of offering a plain "Start".
  */
 export function isMissedSession(workout: Workout, currentWeekId: string, today: DayOfWeek): boolean {
-  if (workout.status !== "planned" || isSkippedWorkout(workout)) return false;
+  if (workout.status !== "planned" || isSkippedWorkout(workout) || isDoneByImport(workout.id)) return false;
   if (workout.weekId < currentWeekId) return true;
   if (workout.weekId > currentWeekId) return false;
   const day = workoutDay(workout);

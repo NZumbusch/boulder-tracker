@@ -15,13 +15,14 @@
 import type { DayOfWeek, Workout } from "../types";
 import { sessionDay } from "../planning/calendarEvents";
 import { isSkippedWorkout } from "../planning/weekStatus";
+import { isDoneByImport } from "../planning/doneByImport.svelte";
 import { weekStartDay } from "./range";
 
 export type SessionOutcome = "done" | "skipped" | "missed" | "upcoming";
 
 /** What became of a session as of `today` (a day index). A planned session without a day is missed once its week is over. */
 export function sessionOutcome(w: Workout, today: number): SessionOutcome {
-  if (w.status === "completed") return "done";
+  if (w.status === "completed" || isDoneByImport(w.id)) return "done";
   if (isSkippedWorkout(w)) return "skipped";
   const day = sessionDay(w);
   if (day !== null) return day < today ? "missed" : "upcoming";

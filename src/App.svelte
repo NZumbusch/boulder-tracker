@@ -31,6 +31,7 @@
   import { onMount } from 'svelte';
   import { startWarming } from './lib/analytics/daily';
   import { learnFromWorkouts } from './lib/planning/learnedDurations.svelte';
+  import { setDoneByImport } from './lib/planning/doneByImport.svelte';
   import { Capacitor } from '@capacitor/core';
   import { shouldAskForNotifications } from './lib/notifications/promptRule';
   import { installAndroidBack } from './lib/navigation/backStack.svelte';
@@ -62,6 +63,8 @@
   $effect(() => { document.documentElement.dataset.nav = trainingState.navStyle; });
   // How long each exercise takes you, from your live sessions (lib/planning/learnedDurations) - read by every time estimate.
   $effect(() => { learnFromWorkouts(trainingState.workouts); });
+  // Planned sessions an imported run or ride took the place of count as done (lib/planning/doneByImport).
+  $effect(() => { setDoneByImport(trainingState.doneByImportIds); });
   // Fill the analytics models in the background once the app has loaded, and again (from the new models) whenever the data
   // or a setting changes - the returned function stops the previous pass. See lib/analytics/daily.
   $effect(() => {
