@@ -118,3 +118,28 @@ export function formatDelta(minutes: number): string {
   const text = abs < 60 ? `${abs}m` : `${Math.floor(abs / 60)}h${abs % 60 ? ` ${abs % 60}m` : ""}`;
   return `${m > 0 ? "+" : "−"}${text}`;
 }
+
+/** How far behind the plan (minutes) the pace alert first speaks up, and again at every further multiple. */
+export const PACE_ALERT_MINUTES = 15;
+
+/**
+ * What could be left out to catch up `behindMin`: pending items from the end of the session (the accessories and
+ * cool-down usually sit there), never the one in progress (`currentKey`), until their remaining time covers it.
+ * Empty when nothing is left to cut.
+ */
+export function cutSuggestion(pace: SessionPace, behindMin: number, currentKey?: string): PaceRow[] {
+  const out: PaceRow[] = [];
+  let saved = 0;
+  for (const row of [...pace.rows].reverse()) {
+    if (saved >= behindMin) break;
+    if (row.status !== "pending" || row.key === currentKey || row.remainingMin <= 0) continue;
+    out.push(row);
+    saved += row.remainingMin;
+  }
+  return out.reverse();
+}
+
+/** Which alert step the session is at: 0 under `PACE_ALERT_MINUTES` behind, 1 from there, 2 from twice that... */
+export function paceAlertStep(deltaMin: number): number {
+  return deltaMin >= PACE_ALERT_MINUTES ? Math.floor(deltaMin / PACE_ALERT_MINUTES) : 0;
+}

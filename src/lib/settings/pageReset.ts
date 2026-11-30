@@ -26,7 +26,7 @@ export const PAGE_TUNABLES: Partial<Record<PageId, string[]>> = {
   history: ["analytics.plannedOutline"],
   // The import page has imported data, so it has no page reset; the Maps card's own reset covers this.
   activityImport: ["activities.mapDefault"],
-  live: ["session.miniView", "circuit.askSkip"],
+  live: ["session.paceAlert", "session.miniView", "circuit.askSkip"],
   timer: ["timer.leadIn", "timer.setRest", "timer.openNext"],
   model: TUNABLES.filter((t) => t.topic === "model").map((t) => t.id),
   // The places page has a data list, so it has no page reset; its own card still resets these.

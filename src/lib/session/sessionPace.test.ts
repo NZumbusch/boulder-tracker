@@ -100,3 +100,22 @@ describe("formatDelta", () => {
     expect(formatDelta(-120)).toBe("−2h");
   });
 });
+
+describe("the pace alert", () => {
+  it("steps every 15 minutes behind", async () => {
+    const { paceAlertStep } = await import("./sessionPace");
+    expect(paceAlertStep(-5)).toBe(0);
+    expect(paceAlertStep(14.9)).toBe(0);
+    expect(paceAlertStep(15)).toBe(1);
+    expect(paceAlertStep(31)).toBe(2);
+  });
+
+  it("suggests cutting pending items from the end, not the current one, until it covers the gap", async () => {
+    const { cutSuggestion } = await import("./sessionPace");
+    const s = startSession(workout([slot("a", 30), slot("b", 10), slot("c", 8), slot("d", 6)]), T0);
+    const pace = sessionPace(s, T0 + 40 * MIN); // 10 min over on "a"
+    expect(cutSuggestion(pace, 10, "a").map((r) => r.key)).toEqual(["c", "d"]);
+    expect(cutSuggestion(pace, 3, "a").map((r) => r.key)).toEqual(["d"]);
+    expect(cutSuggestion(pace, 100, "a").map((r) => r.key)).toEqual(["b", "c", "d"]);
+  });
+});

@@ -40,7 +40,7 @@
   import SessionPaceSheet from './SessionPaceSheet.svelte';
   import MiniSession from './MiniSession.svelte';
   import { miniWindow, miniViewOn } from '../../lib/ui/miniWindow.svelte';
-  import { formatDelta } from '../../lib/session/sessionPace';
+  import { formatDelta, cutSuggestion, paceAlertStep, PACE_ALERT_MINUTES } from '../../lib/session/sessionPace';
   import TimerWidget from './TimerWidget.svelte';
   import { hasRunnableTiming, isPacer, soloRun } from '../../lib/timer/soloRun';
   import { openQuickTimerSheet } from '../../lib/timer/quickTimer.svelte';
@@ -282,6 +282,8 @@
       isExiting = false;
       showNotes = false;
       showPace = false;
+      openCircuits = new Set();
+      memberShown = null;
     });
   });
   // --- The Android session notification (lib/native/liveNotification) ---
@@ -371,6 +373,49 @@
 
   /** The session timer, so the exercise card's Timer button can open it. */
   let timer = $state<ReturnType<typeof TimerWidget> | undefined>(undefined);
+  // --- The pace alert: one quiet message at 15 minutes behind the plan, again at 30, 45... (Settings -> Live sessions).
+  // The step reached is kept per session, so reopening the app doesn't repeat it; catching up re-arms it.
+  const PACE_KEY = 'boulder_tracker_pace_alert';
+  function alertedStep(key: string): number {
+    try { const v = JSON.parse(localStorage.getItem(PACE_KEY) ?? 'null'); return v?.session === key ? v.step : 0; } catch { return 0; }
+  }
+  function rememberStep(key: string, step: number) {
+    try { localStorage.setItem(PACE_KEY, JSON.stringify({ session: key, step })); } catch { /* storage unavailable */ }
+  }
+  $effect(() => {
+    if (!session || !pace || store.isPaused || !trainingState.tunableOn('session.paceAlert')) return;
+    const step = paceAlertStep(pace.deltaMin);
+    const key = session.startedAt;
+    untrack(() => {
+      const last = alertedStep(key);
+      if (step < last) { rememberStep(key, step); return; }
+      if (step === 0 || step === last) return;
+      rememberStep(key, step);
+      const cur = store.currentSlot;
+      const curKey = cur ? (cur.groupId ? `group:${cur.groupId}` : cur.id) : undefined;
+      const cut = cutSuggestion(pace, pace.deltaMin, curKey);
+      const name = (key: string) => {
+        if (key.startsWith('group:')) return store.workout?.groups?.find((g) => `group:${g.id}` === key)?.name || 'a circuit';
+        const s = store.exercises.find((e) => e.id === key);
+        return s ? slotTypeName(s, trainingState.exerciseTypes) : 'an exercise';
+      };
+      const saving = cut.reduce((t, r) => t + r.remainingMin, 0);
+      haptic('tap');
+      toast.show(`${step * PACE_ALERT_MINUTES} min behind plan.${cut.length ? ` Leaving out ${cut.map((r) => name(r.key)).join(', ')} saves ~${formatMinutes(saving)}.` : ''}`);
+    });
+  });
+
+  /** Circuits opened to show their exercises (collapsed by default: a circuit is one item in the list). */
+  let openCircuits = $state<Set<string>>(new Set());
+  /** The circuit exercise whose details are shown in its opened card. */
+  let memberShown = $state<string | null>(null);
+  function toggleCircuit(id: string) {
+    const next = new Set(openCircuits);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    openCircuits = next;
+  }
+
   /** The tucked timer (it keeps running out of sight) and whether it is. */
   const tucked = $derived(timer && trainingState.timerPillHidden && !circuitRun ? timer.tucked() : undefined);
   const tuckedTimerRunning = $derived(!!tucked?.running);
@@ -397,6 +442,15 @@
       if (item.kind === 'group') starts.set(item.members[0].slot.id, item.group);
     }
     return starts;
+  });
+  /** The number on each row: items in order (a circuit counts once), a circuit's exercises 1, 2, 3 within it. */
+  const rowNumber = $derived.by(() => {
+    const out = new Map<string, number>();
+    workoutItems({ exercises, groups: store.workout?.groups }).forEach((item, i) => {
+      if (item.kind === 'slot') out.set(item.slot.id, i + 1);
+      else item.members.forEach((m, j) => out.set(m.slot.id, j + 1));
+    });
+    return out;
   });
   /** Each circuit's estimated length in minutes, for its card. */
   const groupMins = $derived(groupMinutes({ exercises, groups: store.workout?.groups }, 'estimate'));
@@ -743,7 +797,7 @@
   <div class="fixed inset-0 z-[110] safe-y bg-app-bg flex flex-col animate-in fade-in duration-200">
     <!-- Header: identity, clock, and the two ways out -->
     <header class="shrink-0 border-b border-border bg-surface/80 backdrop-blur-md">
-      <div class="max-w-lg mx-auto w-full px-4 pt-4 pb-3 space-y-3 short:max-w-none short:flex short:items-center short:gap-4 short:py-1 short:space-y-0">
+      <div class="max-w-lg mx-auto w-full px-4 pt-3 pb-2.5 space-y-2 short:max-w-none short:flex short:items-center short:gap-4 short:py-1 short:space-y-0">
         <div class="flex items-start gap-3 short:flex-1 short:min-w-0 short:items-center cramped:flex-none cramped:gap-1">
           <button
             onclick={() => store.minimize()}
@@ -754,18 +808,17 @@
             <Icon icon="ic:baseline-keyboard-arrow-down" class="text-2xl" />
           </button>
           <div class="min-w-0 flex-1 cramped:hidden">
-            <p class="text-caption uppercase text-content-subtle flex items-center gap-1.5 short:hidden">
-              <span class="w-1.5 h-1.5 rounded-full {store.isPaused ? 'bg-warning' : 'bg-success animate-pulse'}"></span>
-              {store.isPaused ? 'Paused' : 'Session running'}
-            </p>
+            <!-- The dot says it runs (green) or is paused (amber, with the word); no separate status line. -->
             <h2 class="text-title text-content truncate flex items-center gap-1.5">
-              <span class="hidden short:inline-block shrink-0 w-1.5 h-1.5 rounded-full {store.isPaused ? 'bg-warning' : 'bg-success animate-pulse'}" aria-hidden="true"></span>
+              <span class="shrink-0 w-2 h-2 rounded-full {store.isPaused ? 'bg-warning' : 'bg-success animate-pulse'}" aria-hidden="true"></span>
+              {#if store.isPaused}<span class="shrink-0 text-label font-bold text-warning">Paused</span>{/if}
               <span class="truncate">{session.workout.notes || 'Session'}</span>
+              <span class="sr-only">{store.isPaused ? '' : '(running)'}</span>
             </h2>
             {#if session.workout.description}
               <!-- The clamp sits on a span: a button's own display overrides line-clamp, which let long notes fill half the screen. -->
               <button onclick={() => showNotes = true} class="short:hidden block w-full text-left mt-0.5 text-caption text-content-subtle hover:text-content" title="Read all notes">
-                <span class="line-clamp-2 leading-snug break-words">{session.workout.description}</span>
+                <span class="line-clamp-1 leading-snug break-words">{session.workout.description}</span>
               </button>
             {/if}
           </div>
@@ -963,29 +1016,101 @@
             {@const isCurrent = index === store.currentIndex}
             {@const groupStart = groupStarts.get(slot.id)}
             {#if groupStart}
-              <!-- A circuit is one thing to start: its card heads its members, which carry the same bar down the side. -->
-              <div class="mt-1 p-3 rounded-card bg-primary/5 flex items-center gap-3 min-w-0">
-                <Icon icon="ic:baseline-repeat" class="text-xl text-primary shrink-0" />
-                <div class="min-w-0 flex-1">
-                  <p class="text-body font-bold text-content truncate">{groupStart.name || 'Circuit'}</p>
-                  <p class="text-caption text-content-subtle truncate">{groupSummary(groupStart)}{groupMins.get(groupStart.id) ? ` · ~${formatMinutes(Math.ceil(groupMins.get(groupStart.id)!))}` : ''}</p>
-                </div>
-                {#if pendingMembers(exercises, groupStart.id).length === 0}
-                  <!-- Nothing left in it to run: every member is logged or skipped. -->
-                  <span class="shrink-0 px-2 text-caption font-bold text-content-subtle flex items-center gap-1">
-                    <Icon icon={exercises.some((e) => e.groupId === groupStart.id && slotStatus(e) === 'done') ? 'ic:baseline-check' : 'ic:baseline-remove'} class="text-base" />
-                    {exercises.some((e) => e.groupId === groupStart.id && slotStatus(e) === 'done') ? 'Done' : 'Skipped'}
-                  </span>
-                {:else if !store.isComplete}
-                  <button
-                    onclick={() => openCircuit(groupStart.id)}
-                    class="btn btn-primary shrink-0 px-3.5 gap-1"
-                  >
-                    <Icon icon="ic:baseline-play-arrow" class="text-base" /> {circuitGroupId === groupStart.id ? 'Resume' : 'Start circuit'}
+              {@const gid = groupStart.id}
+              {@const members = exercises.filter((e) => e.groupId === gid)}
+              {@const left = pendingMembers(exercises, gid)}
+              {@const anyDone = members.some((e) => slotStatus(e) === 'done')}
+              {@const isHere = !!current && current.groupId === gid && slotStatus(current) === 'pending'}
+              {@const open = openCircuits.has(gid)}
+              {@const paceRow = pace?.rows.find((r) => r.key === `group:${gid}`)}
+              {@const mins = left.length === 0 && !anyDone ? undefined : paceRow ? (left.length > 0 ? paceRow.remainingMin : paceRow.spentMin) : groupMins.get(gid)}
+              <!-- A circuit is one item: its name, what is in it and its time, collapsed. Open it for its exercises. -->
+              <div class="rounded-card border border-l-4 border-l-primary/60 transition-all {isHere ? 'bg-surface border-primary/50 shadow-card' : left.length > 0 ? 'bg-surface/40 border-border' : 'bg-surface/20 border-border/60'}">
+                <div class="flex items-center gap-1 pr-1.5">
+                  <button onclick={() => toggleCircuit(gid)} class="min-w-0 flex-1 p-3.5 pr-1 min-h-11 flex items-center gap-3 text-left" aria-expanded={open} aria-label="{groupStart.name || 'Circuit'}: {open ? 'hide' : 'show'} its exercises">
+                    <span class="shrink-0 w-8 h-8 rounded-full grid place-items-center {left.length === 0 ? (anyDone ? 'bg-success/15 text-success' : 'bg-surface-elevated text-content-subtle') : isHere ? 'bg-primary text-on-primary' : 'bg-primary/10 text-primary'}" aria-hidden="true">
+                      <Icon icon={left.length === 0 ? (anyDone ? 'ic:baseline-check' : 'ic:baseline-remove') : 'ic:baseline-repeat'} class="text-base" />
+                    </span>
+                    <span class="min-w-0 flex-1">
+                      <span class="block text-body font-bold truncate {left.length > 0 ? 'text-content' : 'text-content-muted'}">{groupStart.name || 'Circuit'}</span>
+                      <span class="block text-caption text-content-subtle truncate tabular-nums">
+                        {members.length} {members.length === 1 ? 'exercise' : 'exercises'} · {groupStart.rounds} {groupStart.rounds === 1 ? 'round' : 'rounds'}{left.length > 0 && paceRow && paceRow.remainingMin < 1 && paceRow.spentMin >= 1 ? ` · ${formatMinutes(Math.round(paceRow.spentMin))} so far` : mins ? ` · ${left.length > 0 ? '~' : ''}${formatMinutes(Math.max(1, Math.round(mins)))}${left.length > 0 && paceRow ? ' left' : ''}` : ''}{left.length > 0 && left.length < members.length ? ` · ${members.length - left.length}/${members.length} done` : left.length === 0 ? (anyDone ? ' · done' : ' · skipped') : ''}
+                      </span>
+                      {#if !open}<span class="block text-caption text-content-muted truncate">{members.map((m) => slotTypeName(m, trainingState.exerciseTypes)).join(' · ')}</span>{/if}
+                    </span>
+                    <Icon icon={open ? 'ic:baseline-expand-less' : 'ic:baseline-expand-more'} class="text-xl text-content-subtle shrink-0" />
                   </button>
+                  {#if left.length > 0 && !isHere && !store.isComplete}
+                    <!-- Out of order: start it from here too (the current circuit has the full buttons below). -->
+                    <button onclick={() => openCircuit(gid)} class="btn-icon shrink-0 text-primary" aria-label="{circuitGroupId === gid ? 'Resume' : 'Start'} {groupStart.name || 'the circuit'}" title={circuitGroupId === gid ? 'Resume' : 'Start circuit'}>
+                      <Icon icon="ic:baseline-play-arrow" class="text-2xl" />
+                    </button>
+                  {/if}
+                </div>
+                {#if open}
+                  <!-- Its exercises, inside the card as plain rows - not cards of their own, so they can't be mistaken for
+                       the session's other items. A tap shows one's details (notes, how-to) with a quiet Skip and Finish:
+                       the circuit run is the usual way through them. -->
+                  <ul class="mx-3.5 mb-2 border-t border-border/70 divide-y divide-border/70" aria-label="Exercises in {groupStart.name || 'the circuit'}">
+                    {#each members as m (m.id)}
+                      {@const ms = slotStatus(m)}
+                      {@const shown = memberShown === m.id}
+                      <li>
+                        <div class="flex items-center gap-1">
+                          <button
+                            onclick={() => { memberShown = shown ? null : m.id; if (ms === 'pending') store.focusExercise(exercises.indexOf(m)); }}
+                            class="min-w-0 flex-1 min-h-11 py-1.5 flex items-center gap-2.5 text-left"
+                            aria-expanded={shown}
+                            aria-label="{slotTypeName(m, trainingState.exerciseTypes)}: {shown ? 'hide' : 'show'} details"
+                          >
+                            <span class="shrink-0 w-6 h-6 rounded-full grid place-items-center text-caption font-bold {ms === 'done' ? 'bg-success/15 text-success' : 'bg-surface-elevated text-content-subtle'}" aria-hidden="true">
+                              {#if ms === 'done'}<Icon icon="ic:baseline-check" class="text-sm" />{:else if ms === 'skipped'}<Icon icon="ic:baseline-remove" class="text-sm" />{:else}{rowNumber.get(m.id)}{/if}
+                            </span>
+                            <span class="min-w-0 flex-1">
+                              <span class="block text-label font-semibold truncate {ms === 'pending' ? 'text-content' : 'text-content-muted'}">{slotTypeName(m, trainingState.exerciseTypes)}</span>
+                              <span class="block text-caption text-content-subtle truncate">{ms === 'skipped' ? 'Skipped' : slotSummary(m) || '—'}</span>
+                            </span>
+                            <Icon icon={shown ? 'ic:baseline-expand-less' : 'ic:baseline-expand-more'} class="text-base text-content-subtle shrink-0" />
+                          </button>
+                          {#if ms !== 'pending'}
+                            <button onclick={() => store.unfinishExercise(m.id)} disabled={lockedByRun(m)} class="btn-icon shrink-0 hover:text-primary disabled:opacity-40" aria-label="Reopen {slotTypeName(m, trainingState.exerciseTypes)}" title="Reopen — correct what you logged">
+                              <Icon icon="ic:baseline-undo" class="text-lg" />
+                            </button>
+                          {/if}
+                        </div>
+                        {#if shown}
+                          <div class="pb-3 space-y-2">
+                            <ExerciseDetails slot={m} showHowTo lastTime={lastTimeFor(m)} />
+                            {#if ms === 'pending'}
+                              <div class="flex justify-end gap-1">
+                                <button onclick={() => swipeSkip(m)} disabled={lockedByRun(m)} class="btn-quiet px-3 text-label font-bold text-content-subtle hover:text-content disabled:opacity-40">Skip</button>
+                                <button onclick={() => openFinish(m)} disabled={lockedByRun(m)} class="btn-quiet px-3 text-label font-bold text-primary disabled:opacity-40 gap-1"><Icon icon="ic:baseline-check" class="text-base" /> Finish</button>
+                              </div>
+                            {/if}
+                          </div>
+                        {/if}
+                      </li>
+                    {/each}
+                  </ul>
+                {/if}
+                {#if isHere && !store.isComplete}
+                  <div class="px-3.5 pb-3.5 flex gap-2">
+                    <button
+                      onclick={() => skipSlots(left, groupStart.name || 'Circuit')}
+                      disabled={circuitGroupId === gid}
+                      class="btn shrink-0 py-3 bg-surface-elevated/50 hover:bg-surface-elevated text-content-subtle hover:text-content border border-border-strong/50 active:scale-[0.98]"
+                      aria-label="Skip the whole circuit"
+                    >Skip all</button>
+                    <button onclick={() => openCircuit(gid)} class="btn btn-primary flex-1 min-w-0 py-3 active:scale-[0.98]">
+                      <Icon icon="ic:baseline-play-arrow" class="text-lg" />
+                      {circuitGroupId === gid ? 'Resume circuit' : 'Start circuit'}
+                    </button>
+                  </div>
                 {/if}
               </div>
             {/if}
+            <!-- A circuit's exercises are rows inside its card (above), never cards of their own. -->
+            {#if !slot.groupId || !groupIdOf(slot)}
             <!-- Swipe a pending exercise: right = done as prescribed,
                  left = skip (both with Undo). The solid backing hides
                  the coloured layer until the row slides off it. -->
@@ -1019,7 +1144,7 @@
                         {:else if status === 'skipped'}
                           <Icon icon="ic:baseline-remove" class="text-base" />
                         {:else}
-                          {index + 1}
+                          {rowNumber.get(slot.id) ?? index + 1}
                         {/if}
                       </span>
                       <span class="min-w-0 flex-1">
@@ -1040,8 +1165,7 @@
                     </button>
 
                     {#if isCurrent && status === 'pending' && groupIdOf(slot) && circuitGroupId !== slot.groupId}
-                      <!-- A circuit member waits for the circuit to start: no clock running yet. -->
-                      <span class="shrink-0 px-2 py-1 rounded-control text-caption font-bold bg-surface-elevated text-content-subtle">Circuit</span>
+                      <!-- A circuit member waits for the circuit to start: no clock running yet (it sits under its circuit's card). -->
                     {:else if isCurrent && status === 'pending'}
                       <!-- This exercise's own clock: stops with the session pause,
                            and carries on from here if you come back to it. -->
@@ -1082,17 +1206,8 @@
                         >
                           Skip
                         </button>
-                        {#if groupIdOf(slot)}
-                          <!-- The circuit is the way through these: it leads, "Finish exercise" is the fallback. -->
-                          <button
-                            onclick={() => openCircuit(groupIdOf(slot)!)}
-                            class="btn btn-primary flex-1 min-w-0 py-3 active:scale-[0.98]"
-                            aria-label={circuitGroupId === slot.groupId ? 'Resume the circuit' : 'Start the circuit'}
-                          >
-                            <Icon icon="ic:baseline-play-arrow" class="text-lg" />
-                            {circuitGroupId === slot.groupId ? 'Resume circuit' : 'Start circuit'}
-                          </button>
-                        {:else if hasRunnableTiming(slotValues(slot))}
+                        <!-- A circuit's exercise: the circuit card above starts the circuit; here it can only be finished on its own. -->
+                        {#if !groupIdOf(slot) && hasRunnableTiming(slotValues(slot))}
                           <!-- The exercise's own timer - a repeater, rest-timed sets or a pacer - the same
                                runner as a circuit's. It waits for Start. The floating pill also offers a
                                stopwatch and countdown for anything else. -->
@@ -1109,7 +1224,7 @@
                           onclick={() => openFinish(slot)}
                           disabled={lockedByRun(slot)}
                           class={groupIdOf(slot)
-                            ? 'btn shrink-0 py-3 bg-surface-elevated/50 hover:bg-surface-elevated text-content-subtle hover:text-content border border-border-strong/50 active:scale-[0.98]'
+                            ? 'btn flex-1 min-w-0 py-3 bg-surface-elevated/50 hover:bg-surface-elevated text-content hover:text-content border border-border-strong/50 active:scale-[0.98]'
                             : 'btn btn-primary flex-1 min-w-0 py-3 active:scale-[0.98]'}
                         >
                           <Icon icon="ic:baseline-check" class="text-base" />
@@ -1129,6 +1244,7 @@
                 </div>
               {/if}
             </div>
+            {/if}
           {/each}
           <!-- Next to each other: an exercise, or a circuit. -->
           <div class="grid grid-cols-2 gap-2 pt-1">
