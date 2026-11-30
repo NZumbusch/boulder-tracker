@@ -252,6 +252,11 @@ export async function initDB() {
       outdoorAscents: await localforage.getItem("outdoorAscents"),
       externalActivities: await localforage.getItem("externalActivities"),
       garminArchive: await localforage.getItem("garminArchive"),
+      habitDefs: await localforage.getItem("habitDefs"),
+      habitEntries: await localforage.getItem("habitEntries"),
+      goalSets: await localforage.getItem("goalSets"),
+      foodNotes: await localforage.getItem("foodNotes"),
+      mealPlans: await localforage.getItem("mealPlans"),
       settings: await localforage.getItem("settings"),
       valueDefs: await localforage.getItem("valueDefs"),
       exportVersion: await localforage.getItem("database_version"),
@@ -288,6 +293,11 @@ export async function initDB() {
     outdoorAscents: rawData.outdoorAscents || [],
     externalActivities: rawData.externalActivities || [],
     garminArchive: rawData.garminArchive || [],
+    habitDefs: rawData.habitDefs || [],
+    habitEntries: rawData.habitEntries || [],
+    goalSets: rawData.goalSets || [],
+    foodNotes: rawData.foodNotes || [],
+    mealPlans: rawData.mealPlans || [],
     settings: rawData.settings || [],
     valueDefs: rawData.valueDefs || structuredClone(DEFAULT_VALUE_DEFS),
     exportVersion: resolveInitialExportVersion(rawData),
@@ -367,6 +377,7 @@ export const TABLES = [
   "workouts", "trainingBlocks", "dismissedSessions", "weekNotes", "planAlternatives", "athleteProfile", "coachNotes", "circuits", "goals", "places", "templates", "phaseDefs",
   "exerciseTypes", "benchmarks", "benchmarkTypes", "analyticsCategories", "metricDefs",
   "dailyMetrics", "painLogs", "painIssues", "outdoorAscents", "externalActivities", "garminArchive", "settings", "valueDefs",
+  "habitDefs", "habitEntries", "goalSets", "foodNotes", "mealPlans",
 ] as const;
 export type TableName = (typeof TABLES)[number];
 

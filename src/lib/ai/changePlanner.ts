@@ -42,6 +42,9 @@ import type {
   DismissedSession,
   Workout,
   WorkoutTemplate,
+  HabitDef,
+  GoalSet,
+  MealPlan,
 } from "../types";
 import { workoutPlannedLoad } from "../analytics/load";
 import { generateId } from "../utils";
@@ -141,6 +144,10 @@ export interface PlanWrites {
   /** The whole list of places, when it changed; `placeRenames` are the renames in it, for the sessions that name them. */
   places?: Place[];
   placeRenames?: { from: string; to: string }[];
+  /** The whole habit list / goal sets / meal plans, when they changed (data 3.40). */
+  habitDefs?: HabitDef[];
+  goalSets?: GoalSet[];
+  mealPlans?: MealPlan[];
   weeks: WeekWrite[];
   weekNotes: WeekNote[];
 }

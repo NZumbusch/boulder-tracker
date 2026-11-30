@@ -22,6 +22,11 @@ import type {
   ExternalActivity,
   GarminRecord,
   ValueDef,
+  HabitDef,
+  HabitEntry,
+  GoalSet,
+  FoodNote,
+  MealPlan,
 } from "../types";
 import { DEFAULT_TEMPLATES, DATA_EXPORT_VERSION } from "../constants";
 import { statsNewer } from "../activity/stats";
@@ -41,7 +46,7 @@ import type { ShareOutcome } from "../share/imageShare";
 import { initDB, flushDB, setDbState, writeMigrationBackup, toPlain, _dbState, writePlanUndo, readPlanUndo, writeRestoreSnapshot, readRestoreSnapshot } from "./persistence";
 
 /** The tables a bulk plan change (AI change set, copied week) can touch - what its undo snapshot holds. */
-const PLAN_TABLE_NAMES = ["exerciseTypes", "phaseDefs", "templates", "trainingBlocks", "workouts", "dismissedSessions", "weekNotes", "planAlternatives", "coachNotes", "circuits", "analyticsCategories", "valueDefs", "benchmarkTypes", "goals", "painIssues", "places"] as const;
+const PLAN_TABLE_NAMES = ["exerciseTypes", "phaseDefs", "templates", "trainingBlocks", "workouts", "dismissedSessions", "weekNotes", "planAlternatives", "coachNotes", "circuits", "analyticsCategories", "valueDefs", "benchmarkTypes", "goals", "painIssues", "places", "habitDefs", "goalSets", "mealPlans"] as const;
 type PlanTables = Record<(typeof PLAN_TABLE_NAMES)[number], unknown>;
 interface PlanUndoRecord {
   /** What made the change: an AI change set, or copying a week in the planner. */
@@ -155,6 +160,8 @@ async function replaceDatabase(data: any): Promise<void> {
   if (!(excluded.includes("garminArchive") && SAFETY_EXCLUDED.includes("garminArchive"))) _dbState.garminArchive = data.garminArchive ?? [];
   if (data.settings) _dbState.settings = data.settings;
   if (data.valueDefs) _dbState.valueDefs = data.valueDefs;
+  // Always set (a backup from before 3.40 has none, and migrations gave it empty tables): the replaced data's habits must not outlive it.
+  for (const t of ["habitDefs", "habitEntries", "goalSets", "foodNotes", "mealPlans"] as const) _dbState[t] = data[t] ?? [];
   _dbState.exportVersion = data.exportVersion || "1.0";
 
   log.info("data", `Replacing the data with a backup: ${(data.workouts ?? []).length} sessions, data ${_dbState.exportVersion}${data.safetyBackup ? ` (safety backup ${data.safetyBackup.reason}, ${data.safetyBackup.at})` : ""}`);
@@ -431,6 +438,9 @@ const storageFunctions = {
     if (writes.goals) db.goals = toPlain(writes.goals);
     if (writes.painIssues) db.painIssues = toPlain(writes.painIssues);
     if (writes.places) db.places = toPlain(writes.places);
+    if (writes.habitDefs) db.habitDefs = toPlain(writes.habitDefs);
+    if (writes.goalSets) db.goalSets = toPlain(writes.goalSets);
+    if (writes.mealPlans) db.mealPlans = toPlain(writes.mealPlans);
     if (writes.weeks.length) {
       const touched = new Set(writes.weeks.map((w) => w.weekId));
       const kept = (db.workouts as Workout[]).filter((w) => !(touched.has(w.weekId) && w.status === "planned"));
@@ -857,6 +867,58 @@ const storageFunctions = {
 
   async clearGarminArchive(): Promise<void> {
     await this._saveGarminArchive([]);
+  },
+
+  // --- Habits, goals and food (data 3.40) ---
+
+  async getHabitDefs(): Promise<HabitDef[]> { await initDB(); return _dbState.habitDefs ?? []; },
+  async getHabitEntries(): Promise<HabitEntry[]> { await initDB(); return _dbState.habitEntries ?? []; },
+  async getGoalSets(): Promise<GoalSet[]> { await initDB(); return _dbState.goalSets ?? []; },
+  async getFoodNotes(): Promise<FoodNote[]> { await initDB(); return _dbState.foodNotes ?? []; },
+  async getMealPlans(): Promise<MealPlan[]> { await initDB(); return _dbState.mealPlans ?? []; },
+
+  /** Replaces the habit list (the editor saves order, groups and archiving together). */
+  async saveHabitDefs(defs: HabitDef[]): Promise<void> { await initDB(); _dbState.habitDefs = toPlain(defs); await flushDB(["habitDefs"]); },
+
+  /** Sets one habit's value on one day; `undefined` clears the day. */
+  async setHabitEntry(habitId: string, date: string, value: number | undefined): Promise<void> {
+    await initDB();
+    const id = `${habitId}:${date}`;
+    const rest = (_dbState.habitEntries as HabitEntry[] ?? []).filter((e) => e.id !== id);
+    _dbState.habitEntries = toPlain(value === undefined ? rest : [...rest, { id, habitId, date, value }]);
+    await flushDB(["habitEntries"]);
+  },
+
+  /** Puts a goal set in place of the one with its id; `null` goals (nothing set) removes it. */
+  async saveGoalSet(set: GoalSet): Promise<void> {
+    await initDB();
+    _dbState.goalSets = toPlain([...(_dbState.goalSets as GoalSet[] ?? []).filter((g) => g.id !== set.id), set]);
+    await flushDB(["goalSets"]);
+  },
+  async deleteGoalSet(id: string): Promise<void> {
+    await initDB();
+    _dbState.goalSets = toPlain((_dbState.goalSets as GoalSet[] ?? []).filter((g) => g.id !== id));
+    await flushDB(["goalSets"]);
+  },
+
+  /** A day's food note; blank text removes it. */
+  async saveFoodNote(date: string, text: string): Promise<void> {
+    await initDB();
+    const rest = (_dbState.foodNotes as FoodNote[] ?? []).filter((n) => n.id !== date);
+    const t = text.trim();
+    _dbState.foodNotes = toPlain(t ? [...rest, { id: date, date, text: t }] : rest);
+    await flushDB(["foodNotes"]);
+  },
+
+  async saveMealPlan(plan: MealPlan): Promise<void> {
+    await initDB();
+    _dbState.mealPlans = toPlain([...(_dbState.mealPlans as MealPlan[] ?? []).filter((m) => m.id !== plan.id), plan]);
+    await flushDB(["mealPlans"]);
+  },
+  async deleteMealPlan(id: string): Promise<void> {
+    await initDB();
+    _dbState.mealPlans = toPlain((_dbState.mealPlans as MealPlan[] ?? []).filter((m) => m.id !== id));
+    await flushDB(["mealPlans"]);
   },
 
   async deleteExternalActivities(ids: string[]): Promise<void> {

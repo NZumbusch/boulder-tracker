@@ -1005,6 +1005,89 @@ export interface GarminRecord {
   data: unknown;
 }
 
+// --- Habits, goals and food (data 3.40, `lib/habits/`) ----------------------
+
+/**
+ * What a habit records each day:
+ * - `check`: done or not (creatine, stretched) - value 1 or absent;
+ * - `count`: taps of +1 towards a target (water glasses, meals);
+ * - `amount`: a typed number towards a target (protein g, kcal);
+ * - `scale`: 1-5 (energy, appetite, digestion).
+ */
+export type HabitKind = "check" | "count" | "amount" | "scale";
+
+/** One daily habit the athlete tracks. Never hard-deleted once it has entries - archived instead. */
+export interface HabitDef {
+  id: string;
+  name: string;
+  kind: HabitKind;
+  /** count / amount: what is counted ("g", "glasses"). */
+  unit?: string;
+  /** count / amount: the daily target, unless a goal set overrides it. */
+  target?: number;
+  /** count / amount: whether the target is a minimum (default) or a cap (drinks). */
+  direction?: "atLeast" | "atMost";
+  /** A heading the Home card groups by ("Supplements", "Food"); none = "Other". */
+  group?: string;
+  order: number;
+  archived?: boolean;
+}
+
+/** A habit's value on one day. `id` is `${habitId}:${date}`, so one day is one record on every device. */
+export interface HabitEntry {
+  id: string;
+  habitId: string;
+  /** YYYY-MM-DD */
+  date: string;
+  value: number;
+}
+
+/** Where bodyweight should go: a rate (+0.25 kg/week while gaining) or a weight to reach, optionally by a day. */
+export type WeightGoal =
+  | { kind: "rate"; kgPerWeek: number }
+  | { kind: "target"; kg: number; by?: string };
+
+/**
+ * Standing goals. One global set (id "global") and optionally one per phase
+ * type (id `phase:${PhaseDef.id}`) that overrides it while a phase of that
+ * type is running: its weight goal replaces the global one, its habit targets
+ * replace the global ones habit by habit (`goalsOnDay`).
+ */
+export interface GoalSet {
+  id: string;
+  /** -> PhaseDef.id; absent for the global set. */
+  phaseId?: string;
+  weight?: WeightGoal;
+  /** habit id -> daily target (a check habit: 1 = every day). */
+  habitTargets?: Record<string, number>;
+  /** Free text, e.g. "eat in a ~300 kcal surplus". */
+  note?: string;
+}
+
+/** What was eaten on a day, in the athlete's words. `id` is the date. */
+export interface FoodNote {
+  id: string;
+  /** YYYY-MM-DD */
+  date: string;
+  text: string;
+}
+
+export type MealDayType = "training" | "rest" | "trip";
+
+/**
+ * A simple meal plan for one kind of day - no food database, just named meals
+ * in words. `id` is `${phaseId ?? "global"}:${dayType}`; a phase type's plan
+ * overrides the global one while it runs.
+ */
+export interface MealPlan {
+  id: string;
+  dayType: MealDayType;
+  /** -> PhaseDef.id; absent for the global plan. */
+  phaseId?: string;
+  meals: { name: string; text: string }[];
+  note?: string;
+}
+
 /**
  * The complete schema for all local user data.
  * Used for exporting and importing full database backups.
@@ -1045,4 +1128,11 @@ export interface TrainingData {
   settings?: SettingsRecord[];
   /** The athlete's own value types; backups from before them get the built-in four (`DEFAULT_VALUE_DEFS`). */
   valueDefs?: ValueDef[];
+  /** Daily habits (data 3.40). */
+  habitDefs: HabitDef[];
+  habitEntries: HabitEntry[];
+  /** Standing goals: global and per phase type. */
+  goalSets: GoalSet[];
+  foodNotes: FoodNote[];
+  mealPlans: MealPlan[];
 }

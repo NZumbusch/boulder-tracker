@@ -1215,6 +1215,14 @@ const MIGRATIONS: MigrationStep[] = [
       data.garminArchive = Array.isArray(data.garminArchive) ? data.garminArchive : [];
     },
   },
+  {
+    from: "3.39",
+    to: "3.40",
+    describe: "Add habits, goals and food: habitDefs, habitEntries, goalSets, foodNotes, mealPlans (empty by default)",
+    migrate: (data: any) => {
+      for (const t of ["habitDefs", "habitEntries", "goalSets", "foodNotes", "mealPlans"]) data[t] = Array.isArray(data[t]) ? data[t] : [];
+    },
+  },
 ];
 
 /**

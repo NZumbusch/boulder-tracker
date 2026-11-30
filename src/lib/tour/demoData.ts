@@ -299,6 +299,11 @@ export function buildDemoData(today: Date = new Date()): TrainingData & { export
     outdoorAscents,
     externalActivities: [],
     garminArchive: [],
+    habitDefs: [],
+    habitEntries: [],
+    goalSets: [],
+    foodNotes: [],
+    mealPlans: [],
     exportVersion: DATA_EXPORT_VERSION,
   };
 }

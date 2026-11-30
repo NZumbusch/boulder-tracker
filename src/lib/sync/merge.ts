@@ -418,6 +418,11 @@ const TABLE_NOUN: Record<string, string> = {
   outdoorAscents: "Send",
   externalActivities: "Activity",
   garminArchive: "Garmin data",
+  habitDefs: "Habit",
+  habitEntries: "Habit entry",
+  goalSets: "Goals",
+  foodNotes: "Food note",
+  mealPlans: "Meal plan",
   settings: "Settings group",
   valueDefs: "Value type",
 };

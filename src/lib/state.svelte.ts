@@ -14,7 +14,7 @@ import { adoptTotalBasis } from './benchmarks/basis';
 import { adoptWayViews } from './benchmarks/ways';
 import { TEST_VIEWS_ADOPTED_KEY } from './releaseNotes';
 import { bodyweightFromBenchmark, withoutWeighInSlotsInAlternatives, withoutWeighInSlotsInTemplates } from './benchmarks/bodyweight';
-import type { Workout, Benchmark, ExerciseTypeDef, ViewType, TrainingBlock, GoalEvent, PainLog, PainIssue, PainTrend, DailyMetricEntry, MetricDef, OutdoorAscent, ExternalActivity, PlanAlternative, PlanSide, DayOfWeek, GarminRecord, AthleteProfile, CoachNote, Circuit, ValueDef, WorkoutTemplate, BenchmarkView } from './types';
+import type { Workout, Benchmark, ExerciseTypeDef, ViewType, TrainingBlock, GoalEvent, PainLog, PainIssue, PainTrend, DailyMetricEntry, MetricDef, OutdoorAscent, ExternalActivity, PlanAlternative, PlanSide, DayOfWeek, GarminRecord, AthleteProfile, CoachNote, Circuit, ValueDef, WorkoutTemplate, BenchmarkView, HabitDef, GoalSet, MealPlan } from './types';
 import { MAX_COACH_NOTES, MAX_COACH_NOTE_LENGTH, newCoachNoteId } from './ai/coachNotes';
 import { getWeekId, localIsoDate, trainingDayDate, formatWeekWithDates, weekIdOfIso, toUtcDayIndex } from './dateUtils';
 import { sessionIsoDay } from './activity/overlap';
@@ -69,6 +69,8 @@ import { PlanningStore } from './stores/planningStore.svelte';
 import { CatalogStore } from './stores/catalogStore.svelte';
 import { BenchmarkStore } from './stores/benchmarkStore.svelte';
 import { MetricsStore } from './stores/metricsStore.svelte';
+import { HabitsStore } from './stores/habitsStore.svelte';
+import { goalsOnDay, type EffectiveGoals } from './habits/standingGoals';
 import { OutdoorAscentStore } from './stores/outdoorAscentStore.svelte';
 import { ExternalActivityStore } from './stores/externalActivityStore.svelte';
 import { UiStore } from './stores/uiStore.svelte';
@@ -110,6 +112,7 @@ class TrainingState {
   catalogStore = new CatalogStore();
   benchmarkStore = new BenchmarkStore();
   metricsStore = new MetricsStore();
+  habitsStore = new HabitsStore();
   outdoorAscentStore = new OutdoorAscentStore();
   externalActivityStore = new ExternalActivityStore();
   uiStore = new UiStore();
@@ -160,6 +163,12 @@ class TrainingState {
   get painIssues() { return this.metricsStore.painIssues; }
   get outdoorAscents() { return this.outdoorAscentStore.outdoorAscents; }
   get externalActivities() { return this.externalActivityStore.externalActivities; }
+  /** Daily habits, standing goals, food notes and meal plans - see `lib/habits/`. */
+  get habitDefs() { return this.habitsStore.habitDefs; }
+  get habitEntries() { return this.habitsStore.habitEntries; }
+  get goalSets() { return this.habitsStore.goalSets; }
+  get foodNotes() { return this.habitsStore.foodNotes; }
+  get mealPlans() { return this.habitsStore.mealPlans; }
 
   // --- Delegated UI state ---
 
@@ -689,6 +698,7 @@ class TrainingState {
         this.catalogStore.load(),
         this.benchmarkStore.load(),
         this.metricsStore.load(),
+        this.habitsStore.load(),
         this.outdoorAscentStore.load(),
         this.externalActivityStore.load(),
       ]);
@@ -1977,6 +1987,19 @@ class TrainingState {
     await this.externalActivityStore.load();
     return changed;
   }
+
+  // --- Habits, goals and food (lib/habits) ---
+
+  /** One habit's value on a day; undefined clears it. */
+  setHabitValue = (habitId: string, date: string, value: number | undefined) => this.habitsStore.setEntry(habitId, date, value);
+  saveHabitDefs = (defs: HabitDef[]) => this.habitsStore.saveHabitDefs($state.snapshot(defs) as HabitDef[]);
+  saveGoalSet = (set: GoalSet) => this.habitsStore.saveGoalSet($state.snapshot(set) as GoalSet);
+  deleteGoalSet = (id: string) => this.habitsStore.deleteGoalSet(id);
+  saveFoodNote = (date: string, text: string) => this.habitsStore.saveFoodNote(date, text);
+  saveMealPlan = (plan: MealPlan) => this.habitsStore.saveMealPlan($state.snapshot(plan) as MealPlan);
+  deleteMealPlan = (id: string) => this.habitsStore.deleteMealPlan(id);
+  /** The standing goals that hold on a day (the running phase type's over the global ones). */
+  goalsOn = (isoDate: string): EffectiveGoals => goalsOnDay(this.habitsStore.goalSets, this.planningStore.trainingBlocks, isoDate);
 
   planGarminArchive = (records: GarminRecord[]) => this.externalActivityStore.planArchive(records);
   mergeGarminArchive = (records: GarminRecord[]) => this.externalActivityStore.mergeArchive(records);
