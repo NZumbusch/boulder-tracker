@@ -788,7 +788,12 @@
     onEnd={() => (isExiting = true)}
     onPace={() => (showPace = true)}
     onDone={swipeDone}
-    onSkip={swipeSkip}
+    onSkip={(slot) => {
+      // A circuit is one item here, as on its card: Skip skips all of it that is still to do (with Undo).
+      const gid = groupIdOf(slot);
+      if (gid) skipSlots(pendingMembers(exercises, gid), circuitOf(slot)?.name || 'Circuit');
+      else swipeSkip(slot);
+    }}
     onTimer={(slot) => openSolo(slot.id)}
     onCircuit={(slot) => { const gid = groupIdOf(slot); if (gid) openCircuit(gid); }}
     onFinishSession={handleSaveAndFinish}
@@ -941,10 +946,14 @@
             onconsider={handleDnd}
             onfinalize={handleDndFinalize}
           >
-            {#each editItems as slot (slot.id)}
+            {#each editItems as slot, i (slot.id)}
               {@const group = circuitOf(slot)}
               {@const first = !!group && groupStarts.get(slot.id)?.id === group.id}
-              <div animate:flip={{ duration: motionMs(200) }} class="p-3 bg-surface/60 border border-border rounded-card space-y-2 {group ? 'border-l-4 border-l-primary/60' : ''}">
+              <!-- A circuit's exercises join into one card, as in the session list: its header on top, the rows below it
+                   with a line between them (each row still drags by its own handle). -->
+              {@const joinedAbove = !!group && editItems[i - 1]?.groupId === slot.groupId}
+              {@const joinedBelow = !!group && editItems[i + 1]?.groupId === slot.groupId}
+              <div animate:flip={{ duration: motionMs(200) }} class="p-3 bg-surface/60 border border-border rounded-card space-y-2 {group ? 'border-l-4 border-l-primary/60' : ''} {joinedAbove ? 'rounded-t-none border-t-border/60' : ''} {joinedBelow ? 'rounded-b-none border-b-0 !mb-0' : ''}">
                 {#if group && first}
                   <div class="flex items-center gap-1.5 text-caption text-content-subtle min-w-0">
                     <button

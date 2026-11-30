@@ -17,6 +17,7 @@
   import { formatDelta } from '../../lib/session/sessionPace';
   import { slotStatus } from '../../lib/session/activeSession';
   import type { ExerciseSlot } from '../../lib/types';
+  import { workoutItems } from '../../lib/exercise/groups';
 
   let {
     timerLabel,
@@ -53,9 +54,25 @@
   const pending = $derived(!!current && slotStatus(current) === 'pending');
   const name = (s: ExerciseSlot) => slotTypeName(s, trainingState.exerciseTypes);
   /** The next exercise still to do after this one, for the "Next" line. */
+  /** The session as its items, as the list shows it: an exercise, or a circuit as one. */
+  const items = $derived(workoutItems({ exercises: store.exercises, groups: store.workout?.groups }));
+  const itemIndex = $derived(current ? items.findIndex((it) => (it.kind === 'slot' ? it.slot.id === current.id : it.members.some((m) => m.slot.id === current.id))) : -1);
+  /** The circuit the current exercise is in: it is shown as the circuit, like its card in the list. */
+  const group = $derived.by(() => {
+    const it = itemIndex >= 0 ? items[itemIndex] : undefined;
+    return it?.kind === 'group' ? it : null;
+  });
+  const itemName = (i: number) => {
+    const it = items[i];
+    return it.kind === 'slot' ? name(it.slot) : it.group.name || 'Circuit';
+  };
+  /** The next item with something still to do. */
   const next = $derived.by(() => {
-    const list = store.exercises;
-    for (let i = store.currentIndex + 1; i < list.length; i++) if (slotStatus(list[i]) === 'pending') return list[i];
+    for (let i = itemIndex + 1; i < items.length; i++) {
+      const it = items[i];
+      const pend = it.kind === 'slot' ? slotStatus(it.slot) === 'pending' : it.members.some((m) => slotStatus(m.slot) === 'pending');
+      if (pend) return itemName(i);
+    }
     return null;
   });
   const timer = $derived(current && pending ? timerLabel(current) : null);
@@ -86,16 +103,22 @@
         <p class="name">{progress.done} of {progress.total} done</p>
       {:else if current}
         <p class="state {store.isPaused ? 'text-warning' : 'text-content-subtle'}">
-          {store.isPaused ? 'Paused' : `${store.currentIndex + 1} of ${progress.total}`}
+          {store.isPaused ? 'Paused' : `${itemIndex + 1} of ${items.length}`}
         </p>
-        <p class="name" title={name(current)}>{name(current)}</p>
-        {#if slotSummary(current)}<p class="summary text-content-subtle tabular-nums">{slotSummary(current)}</p>{/if}
+        {#if group}
+          <p class="name" title={group.group.name || 'Circuit'}><Icon icon="ic:baseline-repeat" class="inline-block align-[-0.1em] mr-1 text-[0.8em] text-primary" />{group.group.name || 'Circuit'}</p>
+          <p class="summary text-content-subtle tabular-nums">{group.members.length} {group.members.length === 1 ? 'exercise' : 'exercises'} · {group.group.rounds} {group.group.rounds === 1 ? 'round' : 'rounds'}</p>
+          <p class="next text-content-muted">{group.members.map((m) => name(m.slot)).join(' · ')}</p>
+        {:else}
+          <p class="name" title={name(current)}>{name(current)}</p>
+          {#if slotSummary(current)}<p class="summary text-content-subtle tabular-nums">{slotSummary(current)}</p>{/if}
+        {/if}
         {#if pending && !circuit}
           <p class="clock tabular-nums flex items-center gap-1 {store.isPaused ? 'text-content-subtle' : 'text-primary'}" aria-label="Time on this exercise: {formatClock(store.slotElapsedMs(current.id))}" title="Time on this exercise">
             <Icon icon={store.isPaused ? 'ic:baseline-pause' : 'ic:baseline-timer'} class="text-[0.7em] shrink-0" />{formatClock(store.slotElapsedMs(current.id))}
           </p>
         {/if}
-        {#if next}<p class="next text-content-subtle">Next: <span class="text-content-muted">{name(next)}</span></p>{/if}
+        {#if next}<p class="next text-content-subtle">Next: <span class="text-content-muted">{next}</span></p>{/if}
       {:else}
         <p class="name">Nothing in this session yet</p>
       {/if}
@@ -113,7 +136,7 @@
         <button onclick={() => store.togglePause()} class="act {store.isPaused ? 'bg-success text-on-primary' : 'btn-secondary'}" aria-label={store.isPaused ? 'Resume session' : 'Pause session'}>
           <Icon icon={store.isPaused ? 'ic:baseline-play-arrow' : 'ic:baseline-pause'} class="text-2xl" /><span class="lbl">{store.isPaused ? 'Resume' : 'Pause'}</span>
         </button>
-        <button onclick={() => onSkip(current)} class="act btn-secondary" aria-label="Skip {name(current)}">
+        <button onclick={() => onSkip(current)} class="act btn-secondary" aria-label="Skip {group ? (group.group.name || 'the circuit') : name(current)}">
           <Icon icon="ic:baseline-skip-next" class="text-2xl" /><span class="lbl">Skip</span>
         </button>
         {#if circuit}
