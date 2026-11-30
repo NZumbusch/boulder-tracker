@@ -17,14 +17,15 @@ export class WorkoutStore {
   async load() {
     const workouts = await storage.getWorkouts();
 
-    // Data Cleanup: Fix workouts with 0 plannedLoad that have exercises (Legacy bug).
+    // The stored planned load follows the load formula: a session saved with 0 (a legacy bug), or under an older
+    // formula (counted reps were 60 minutes each until 2026-11-30), gets the value the charts compute live.
     // Only counts as a change when the recomputed value actually differs -
     // a session whose slots carry no `prescribed` (a spontaneous one, say)
     // legitimately *has* zero planned load, and re-"fixing" it to zero on
     // every load would rewrite the whole workout table on every app start.
     let changed = false;
     workouts.forEach(workout => {
-      if ((!workout.plannedLoad || workout.plannedLoad === 0) && workout.exercises.length > 0) {
+      if (workout.exercises.length > 0) {
         const recomputed = workoutPlannedLoad(workout.exercises, workout.groups);
         if (recomputed !== (workout.plannedLoad ?? 0)) {
           workout.plannedLoad = recomputed;

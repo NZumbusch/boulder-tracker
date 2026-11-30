@@ -157,3 +157,16 @@ describe("weight moves an exercise's load", () => {
     expect(slotPlannedLoad(heavy as never)).toBe(slotPlannedLoad(slot(10, 10) as never));
   });
 });
+
+describe("counted reps in the load", () => {
+  it("count as the minutes they take, not as a 60-minute exercise", async () => {
+    const { workoutPlannedLoad, calculatePlannedLoad } = await import("./load");
+    const drill = { id: "d", typeId: "t", prescribed: { reps: 12, plannedLoad: 3 } };
+    const hour = calculatePlannedLoad({ duration: 60, plannedLoad: 3 });
+    const twoMin = calculatePlannedLoad({ duration: 2, plannedLoad: 3 }); // 12 reps x 4 s + 60 s setup = 108 s -> 2 min
+    expect(workoutPlannedLoad([drill])).toBeCloseTo(twoMin);
+    expect(workoutPlannedLoad([drill])).toBeLessThan(hour / 10);
+    // An exercise with nothing to go on keeps the default.
+    expect(workoutPlannedLoad([{ id: "x", typeId: "t", prescribed: { plannedLoad: 3 } }])).toBeCloseTo(hour);
+  });
+});

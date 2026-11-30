@@ -1,6 +1,6 @@
 import type { ExerciseGroup, ExerciseSlot, ExerciseValues } from "../types";
 import { groupMemberMinutes } from "../exercise/groups";
-import { estimateExerciseDuration } from "../planning/sessionDuration";
+import { estimateExerciseDuration, countedRepsMinutes } from "../planning/sessionDuration";
 
 /**
  * The load formulas: a completed session's load from its length and
@@ -127,12 +127,14 @@ export function slotActualLoads(exercises: ExerciseSlot[], groups?: ExerciseGrou
  * circuit, otherwise the exercise's own duration - estimated from its
  * sets/reps/rest when it has none, so 4x6 pull-ups
  * count as the minutes they take rather than `calculatePlannedLoad`'s
- * 60-minute default. Only an exercise with nothing to go on still gets
- * that default.
+ * 60-minute default. Counted reps with no time per rep (a prehab drill of
+ * 12 reps) count as the minutes they take too (`countedRepsMinutes`) -
+ * they were 60 minutes each, which made a session of drills read as a
+ * heavy one. Only an exercise with nothing to go on still gets that default.
  */
 function withMinutes<T extends ExerciseValues>(values: T, minutes: number | undefined): T {
   if (minutes !== undefined) return { ...values, duration: minutes };
   if (values.duration !== undefined && values.duration !== null) return values;
-  const estimate = estimateExerciseDuration(values);
+  const estimate = estimateExerciseDuration(values) ?? countedRepsMinutes(values);
   return estimate === undefined ? values : { ...values, duration: estimate };
 }
