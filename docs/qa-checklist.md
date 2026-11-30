@@ -546,3 +546,17 @@ The Java was never compiled or run (no Android SDK in the cloud session); the re
 - 39.7 Settings → Live sessions → Compact view in small windows off: the full screens again in a small window.
 - 39.8 Split screen in portrait (each half about 400 px tall) and a phone on its side keep the full screens.
 
+## 40. Review of real data: analytics, catch-ups, sessions (2026-11-30)
+
+- 40.1 Analytics -> Recovery -> Fatigue: the latest column's values equal Home's fatigue card. Overview's load table: this week's ratio equals Home's "Load ratio", no "-100%" for this week, no ratio for weeks ahead.
+- 40.2 Training mix total about equals Overview's "Hours"; skipped exercises add nothing.
+- 40.3 Home fatigue card: "Arms rated on X of Y" counts only your own sessions.
+- 40.4 A test done on its own while a planned session with that test was missed: Home shows the next planned date or "Due", not the old date.
+- 40.5 After a week ends, change a phase's templates: the finished week keeps exactly the sessions it had. Undo of an AI change right after it doesn't say "you edited the plan since".
+- 40.6 Run a live session, save it: the next estimate of an untimed exercise (e.g. a prehab drill) follows the time you spent on it (after two sessions).
+- 40.7 Log a session in a week with a missed one: "Did this also cover a missed session?" lists it; pick it - it shows as skipped with "Done in ...". "No" changes nothing. Re-rating a session doesn't ask again.
+- 40.8 An imported run on the day of a planned run: the planned one shows "Done (imported)" in the Plan list and counts as done in Done vs Missed.
+- 40.9 Arms at 7+: Home's readiness line names them; Settings -> Training model -> "Lower the score for one tired area" on: Why this score has a "Tired area" row.
+- 40.10 Live session with circuits: each circuit is one card (collapsed: exercises on one line, rounds, time left); the current one has Skip all / Start circuit; open it: rows inside the card, tap one for notes with Skip / Finish. Numbers count items (circuit = 1).
+- 40.11 Fall 15 minutes behind (e.g. stay long on the first item): one message naming what could be left out; not repeated after reopening the app; again at 30. Setting: Live sessions -> Say when I fall behind.
+

@@ -20,6 +20,18 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    id: "2026-11-30-review",
+    title: "Analytics fixes, catch-ups, calmer sessions",
+    points: [
+      "Analytics: this week's fatigue and load ratio are read as of today (they read days ahead), the training mix counts real minutes (it counted every untimed exercise as 30), and a planned run your imported run took the place of counts as done.",
+      "After logging a session you can say it also covered a missed one that week (a catch-up): that one then counts as done elsewhere, not missed.",
+      "Changing a phase no longer adds sessions to weeks that are already over.",
+      "Exercise times learn from your live sessions: the time on each exercise is kept and used for the next estimate.",
+      "Readiness names an area that is still tired (\"Arms (7.1) are still tired: go easy on pulling\"); a setting lets it lower the score too.",
+      "In a live session each circuit is one card, its exercises inside it; a message says when you fall 15 minutes behind and what could be left out.",
+    ],
+  },
+  {
     id: "2026-11-29-session-time",
     title: "Time left in a session",
     points: [
