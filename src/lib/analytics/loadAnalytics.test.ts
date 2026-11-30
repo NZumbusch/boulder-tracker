@@ -219,6 +219,28 @@ describe("calculateAcwrForBuckets", () => {
     expect(mar.spike).toBe(true);
     expect(mar.acuteLoad).toBe(500);
   });
+  it("reads a week still running as of today, without a load change, and gives a future week no ratio", () => {
+    const day = (iso: string) => Math.floor(Date.parse(iso) / 86400000);
+    // Steady weeks, then the running week: done Monday and Tuesday so far, today is Wednesday.
+    const workouts = ["2026-03-02", "2026-03-09", "2026-03-16", "2026-03-23", "2026-03-30", "2026-03-31"].map((d, i) =>
+      makeWorkout({ id: `w${i}`, status: "completed", date: `${d}T10:00:00.000Z`, weekId: getWeekId(new Date(`${d}T10:00:00.000Z`)), loadFactor: 100 }),
+    );
+    const week = (monday: string) => ({ id: getWeekId(new Date(`${monday}T12:00:00.000Z`)), weekIds: [getWeekId(new Date(`${monday}T12:00:00.000Z`))], startDay: day(monday), endDay: day(monday) + 6 });
+    const today = day("2026-04-01");
+    const [prev, now, next] = calculateAcwrForBuckets(workouts, [week("2026-03-23"), week("2026-03-30"), week("2026-04-06")], today);
+    const atToday = calculateRollingAcwr(workouts, new Date(today * 86400000));
+    expect(now.ratio).toBeCloseTo(atToday.ratio!);
+    expect(now.acuteLoad).toBe(200);
+    expect(now.rampRate).toBe(0);
+    expect(now.spike).toBe(false);
+    expect(prev.rampRate).toBe(0); // 100 vs 100
+    expect(next.ratio).toBeUndefined();
+    expect(next.sufficient).toBe(false);
+    // Without today (the old behaviour) the running week was read at Sunday.
+    const [, sunday] = calculateAcwrForBuckets(workouts, [week("2026-03-23"), week("2026-03-30")]);
+    expect(sunday.acuteLoad).toBe(200);
+    expect(sunday.rampRate).toBe(1);
+  });
 });
 
 describe("calculateWorkoutAdherence", () => {

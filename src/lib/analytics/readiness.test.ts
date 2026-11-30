@@ -476,3 +476,18 @@ describe("hrvBaselineAt (the indexed baseline the recovery chart uses)", () => {
     }
   });
 });
+
+describe("computeFatigueDecay coverage", () => {
+  it("counts only your own sessions in the coverage note, while imported activities still add fatigue", async () => {
+    const { computeFatigueDecay } = await import("./readiness");
+    const asOf = new Date("2026-03-10T12:00:00.000Z");
+    const w = (id: string, extra: object) => ({ id, status: "completed", date: "2026-03-09T10:00:00.000Z", weekId: "2026-W11", loadFactor: 100, exercises: [], ...extra }) as never;
+    const r = computeFatigueDecay([w("a", { arms: 6, systemic: 5 }), w("b", { systemic: 4 }), w("ext:1", { systemic: 3 }), w("ext:2", { systemic: 3 })], asOf);
+    expect(r.coverage.total).toBe(2);
+    expect(r.coverage.arms).toBe(1);
+    expect(r.coverage.systemic).toBe(2);
+    const onlyImported = computeFatigueDecay([w("ext:1", { systemic: 3 })], asOf);
+    expect(onlyImported.systemic).toBeGreaterThan(0);
+    expect(onlyImported.coverage.total).toBe(0);
+  });
+});

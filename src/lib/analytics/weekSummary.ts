@@ -1,5 +1,6 @@
 import type { AnalyticsCategory, ExerciseTypeDef, Workout } from "../types";
-import { estimateSlotDuration, sessionDuration } from "../planning/sessionDuration";
+import { sessionDuration } from "../planning/sessionDuration";
+import { slotMinutes } from "./slotMinutes";
 import { RATING_AXES } from "../constants";
 import { isSkippedWorkout } from "../planning/weekStatus";
 
@@ -56,9 +57,11 @@ export function buildWeeklyHistory(
     const done = workouts.filter((w) => w.status === "completed" && w.weekId === week);
     const minutesByCategory: Record<string, number> = {};
     for (const w of done) {
+      // Each exercise's share of the session's real length (lib/analytics/slotMinutes), only what was logged.
+      const share = slotMinutes(w);
       for (const slot of w.exercises) {
         if (!slot.logged) continue;
-        const mins = slot.logged.duration ?? estimateSlotDuration(slot);
+        const mins = share.get(slot.id);
         if (!mins) continue;
         const cat = categoryName(slot.categoryId ?? exerciseTypes.find((t) => t.id === slot.typeId)?.category);
         minutesByCategory[cat] = (minutesByCategory[cat] ?? 0) + Math.round(mins);

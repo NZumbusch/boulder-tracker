@@ -227,13 +227,23 @@ export function calculateAcwrForWeeks(workouts: Workout[], orderedWeekIds: strin
  */
 export function calculateAcwrForBuckets(
   workouts: Workout[],
-  buckets: { id: string; weekIds: string[]; endDay: number }[],
+  buckets: { id: string; weekIds: string[]; startDay?: number; endDay: number }[],
+  /**
+   * Today's day index. A column still running is read as of today, not its last day - read at Sunday, this week's
+   * ratio decayed through days that haven't happened and came out "low". Its load change is left out (a part of a
+   * week against a whole one reads as a drop), and a column that hasn't started has no ratio at all.
+   */
+  todayDay?: number,
 ): AcwrResult[] {
   const loads = buckets.map((b) => b.weekIds.reduce((sum, weekId) => sum + calculateWeeklyLoad(workouts, weekId), 0));
   return buckets.map((b, i) => {
-    const rolling = calculateRollingAcwr(workouts, new Date(b.endDay * 86400000));
+    if (todayDay !== undefined && b.startDay !== undefined && b.startDay > todayDay) {
+      return { weekId: b.id, acuteLoad: 0, chronicLoad: 0, ratio: undefined, sufficient: false, rampRate: 0, spike: false };
+    }
+    const running = todayDay !== undefined && b.endDay > todayDay;
+    const rolling = calculateRollingAcwr(workouts, new Date((running ? todayDay! : b.endDay) * 86400000));
     const prevLoad = i > 0 ? loads[i - 1] : undefined;
-    const rampRate = prevLoad ? (loads[i] - prevLoad) / prevLoad : 0;
+    const rampRate = prevLoad && !running ? (loads[i] - prevLoad) / prevLoad : 0;
     return {
       weekId: b.id,
       acuteLoad: rolling.acuteLoad,

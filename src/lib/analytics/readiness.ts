@@ -3,6 +3,7 @@ import type { Workout, DailyMetricEntry } from "../types";
 import { toUtcDayIndex } from "../dateUtils";
 import { loggedMetrics } from "./metricValues";
 import { ACWR_HIGH_RISK_RATIO, type RollingAcwrResult } from "./loadAnalytics";
+import { EXTERNAL_WORKOUT_PREFIX } from "../activity/externalLoad";
 
 /**
  * Pure, independently-testable readiness/fatigue engine. Home's readiness hero and fatigue bars, and later the Analytics
@@ -79,9 +80,11 @@ export function fatigueReading(sum: number, model: Pick<FatigueModel, "soften" |
  * axis with zero workouts carrying it anywhere in `workouts` comes back
  * `undefined`, not 0 - "never rated" is not "fresh".
  *
- * `coverage` reports, out of the workouts actually passed in, how many
- * carried each axis - callers use this for a coverage note (e.g. "arms: 4
- * of 27 sessions"). A plain number for `model` is the half-life, with the
+ * `coverage` reports, out of your own sessions passed in, how many carried
+ * each axis - callers use this for a coverage note (e.g. "arms: 4 of 27
+ * sessions"). Imported activities (`ext:` ids) count toward fatigue but not
+ * here: they are never rated by hand, so "43 of 374" read as if you had
+ * skipped rating 330 sessions. A plain number for `model` is the half-life, with the
  * default softening.
  */
 export function computeFatigueDecay(workouts: Workout[], asOf: Date, model: number | Partial<FatigueModel> = DEFAULT_FATIGUE_MODEL): FatigueDecayResult {
@@ -91,7 +94,10 @@ export function computeFatigueDecay(workouts: Workout[], asOf: Date, model: numb
   const completed = workouts.filter((w) => w.status === "completed" && w.date);
   const asOfDay = toUtcDayIndex(asOf.toISOString());
 
-  const coverage: FatigueCoverage = { total: completed.length, fingers: 0, arms: 0, core: 0, systemic: 0 };
+  const own = (w: Workout) => !w.id.startsWith(EXTERNAL_WORKOUT_PREFIX);
+  const coverage: FatigueCoverage = { total: completed.filter(own).length, fingers: 0, arms: 0, core: 0, systemic: 0 };
+  /** Values seen per axis, imported ones included: an axis with none has no reading. */
+  const seen: Record<FatigueAxis, number> = { fingers: 0, arms: 0, core: 0, systemic: 0 };
   const sum: Record<FatigueAxis, number> = { fingers: 0, arms: 0, core: 0, systemic: 0 };
   /** Capacity not yet used on each axis, 0-1: every session leaves (1 - its share) of what was free. */
   const free: Record<FatigueAxis, number> = { fingers: 1, arms: 1, core: 1, systemic: 1 };
@@ -102,14 +108,15 @@ export function computeFatigueDecay(workouts: Workout[], asOf: Date, model: numb
     for (const axis of FATIGUE_AXES) {
       const value = w[axis];
       if (value === undefined) continue;
-      coverage[axis]++;
+      seen[axis]++;
+      if (own(w)) coverage[axis]++;
       sum[axis] += weight * value;
       free[axis] *= 1 - Math.min(1, Math.max(0, (weight * value) / FATIGUE_MAX));
     }
   }
 
   const axisValue = (axis: FatigueAxis): number | undefined =>
-    coverage[axis] === 0 ? undefined : m.stacking === "sum" ? fatigueReading(sum[axis], m) : FATIGUE_MAX * (1 - free[axis]);
+    seen[axis] === 0 ? undefined : m.stacking === "sum" ? fatigueReading(sum[axis], m) : FATIGUE_MAX * (1 - free[axis]);
 
   return {
     fingers: axisValue("fingers"),

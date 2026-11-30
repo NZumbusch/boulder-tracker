@@ -803,7 +803,8 @@ export function buildTestSummaries(source: AIContextSource, asOf: Date, retestWe
   // A weigh-in is the Bodyweight metric, not a test: the AI is never offered one to schedule.
   const types = (source.benchmarkTypes ?? []).filter((t) => !isWeighInType(t, defs));
   if (types.length === 0) return [];
-  const planned = plannedTestsByType(source.workouts, source.benchmarks);
+  const today = toUtcDayIndex(localIsoDate(asOf));
+  const planned = plannedTestsByType(source.workouts, source.benchmarks, (w) => sessionOutcome(w, today) === "missed");
   return testStatuses(types, source.benchmarks, asOf, new Set(planned.keys()), retestWeeks).map(({ type, last, weeksSince, due, never }) => {
     const fields = resolveFields(type, defs);
     const primary = fields.find((f) => f.role === "result");

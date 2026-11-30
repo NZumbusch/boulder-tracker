@@ -26,7 +26,7 @@
   import { motionReduced } from '../../lib/motion';
   import { trainingState } from '../../lib/state.svelte';
   import type { Workout, ExerciseTypeDef, ExerciseCategory } from '../../lib/types';
-  import { estimateSlotDuration, DEFAULT_EXERCISE_MINUTES } from '../../lib/planning/sessionDuration';
+  import { slotMinutes } from '../../lib/analytics/slotMinutes';
   import { ChartTips } from '../../lib/analytics/chartTips.svelte';
   import {
     calculateAcwrForBuckets,
@@ -324,8 +324,11 @@
         column.workouts.push(w);
         if (w.status === 'completed') column.load += (w.loadFactor || 0);
 
-        // Count exercises for both planned and completed to show Training Mix
+        // Count exercises for both planned and completed to show Training Mix: each exercise's share of the session's
+        // real length (lib/analytics/slotMinutes), skipped ones left out.
+        const minutes = slotMinutes(w);
         w.exercises?.forEach((slot) => {
+          if (!minutes.has(slot.id)) return;
           let categoryName = slot.categoryId
             ? categories.find((c) => c.id === slot.categoryId)?.name
             : typeToCategory.get(slot.typeId);
@@ -341,11 +344,7 @@
             categoryName = categories.length > 0 ? categories[0].name : 'Other';
           }
 
-          // Weight the ratio by duration. An exercise with no explicit
-          // duration is derived from its set/rep/rest structure before
-          // falling back to the flat default, so a hangboard block stops
-          // being weighted the same as a two-hour bouldering session.
-          const durationWeight = estimateSlotDuration(slot) ?? DEFAULT_EXERCISE_MINUTES;
+          const durationWeight = minutes.get(slot.id)!;
           column.categories[categoryName] = (column.categories[categoryName] ?? 0) + durationWeight;
           if (w.status === 'completed') {
             column.completedCategories[categoryName] = (column.completedCategories[categoryName] ?? 0) + durationWeight;
@@ -377,7 +376,7 @@
   // correlation) - scoped to the same window as the charts.
   const allWeekIds = $derived(buckets.flatMap((b) => b.weekIds));
   const weekLabels = $derived(Object.fromEntries(buckets.map((b) => [b.id, b.label])));
-  const acwrResults = $derived(calculateAcwrForBuckets(trainingState.workoutsForLoad, buckets));
+  const acwrResults = $derived(calculateAcwrForBuckets(trainingState.workoutsForLoad, buckets, today));
   // How much of the plan is done, per column and over the window so far -
   // logged vs planned work, both from the exercises (see `planProgress`),
   // the same measure as Home's This Week. Weeks still ahead are left out of
@@ -417,11 +416,13 @@
     if (b.startDay > today) return { weekId: b.id };
     // Only what had happened by the column's end: a later session would count as 'that day' and make every column before the first one read max fatigue.
     const sofar = trainingState.completedForLoad.filter((w) => w.date && toUtcDayIndex(w.date) <= b.endDay);
-    const decay = computeFatigueDecay(sofar, new Date(b.endDay * 86400000), trainingState.fatigueModel);
+    // The running column is read now, as Home reads it: at its last day it showed fatigue already faded for days to come.
+    const decay = computeFatigueDecay(sofar, b.endDay >= today ? new Date() : new Date(b.endDay * 86400000), trainingState.fatigueModel);
     return { weekId: b.id, fingers: decay.fingers, arms: decay.arms, core: decay.core, systemic: decay.systemic };
   }));
   const fatigueCoverage = $derived.by(() => {
-    const inWindow = trainingState.completedForLoad.filter((w) => w.weekId && allWeekIds.includes(w.weekId));
+    // Only your own sessions: imported activities are never rated by hand, so they'd read as sessions left unrated.
+    const inWindow = trainingState.completedWorkouts.filter((w) => w.weekId && allWeekIds.includes(w.weekId));
     const c = { total: inWindow.length, fingers: 0, arms: 0, core: 0, systemic: 0 };
     inWindow.forEach((w) => {
       if (w.fingers !== undefined) c.fingers++;

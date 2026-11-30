@@ -23,6 +23,7 @@ import { bestOfSlot } from "./exerciseProgress";
 import { blockReviewLines, blockToReview, buildBlockReview } from "./blockReview";
 import { baseLoad, taperPlan } from "../goals/taper";
 import { localIsoDate } from "../dateUtils";
+import { sessionOutcome } from "./adherence";
 import { buildWeeklyHistory } from "./weekSummary";
 
 /**
@@ -329,7 +330,8 @@ function benchmarkInsights(i: InsightInputs): Insight[] {
 }
 
 function retestInsight(i: InsightInputs): Insight | undefined {
-  const planned = plannedTestsByType(i.workouts, i.benchmarks);
+  const today = toUtcDayIndex(localIsoDate(i.asOf));
+  const planned = plannedTestsByType(i.workouts, i.benchmarks, (w) => sessionOutcome(w, today) === "missed");
   const status = testStatuses(i.benchmarkTypes, i.benchmarks, i.asOf, new Set(planned.keys()), i.config.retestWeeks);
   const due = status.filter((s) => s.due).sort((a, b) => (b.weeksSince ?? 0) - (a.weeksSince ?? 0));
   const link: InsightLink = { kind: "panel", tab: "progress", section: "section-benchmarks" };

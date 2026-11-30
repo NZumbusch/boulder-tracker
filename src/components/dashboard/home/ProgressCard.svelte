@@ -2,7 +2,8 @@
   /** Progress: consistency, latest benchmarks and retests, sends, and the last trip. */
   import { trainingState } from '../../../lib/state.svelte';
   import type { HomeData } from './homeData.svelte';
-  import { formatDay, formatWeek, getWeekDates } from '../../../lib/dateUtils';
+  import { formatDay, formatWeek, getWeekDates, toUtcDayIndex } from '../../../lib/dateUtils';
+  import { sessionOutcome } from '../../../lib/analytics/adherence';
   import { WEEK_DAYS } from '../../../lib/constants';
   import { latestBenchmarks, sendsSummary, consistency } from '../../../lib/analytics/progress';
   import { plannedTestsByType, testStatuses } from '../../../lib/benchmarks/testSlot';
@@ -17,7 +18,8 @@
 
   const benchmarkProgress = $derived(latestBenchmarks(trainingState.benchmarks, trainingState.benchmarkTypes, trainingState.valueDefs, trainingState.units.weight));
   // Tests worth a look: overdue for a retest, or already planned into a session.
-  const planned = $derived(plannedTestsByType(trainingState.workouts, trainingState.benchmarks));
+  // A test in a session whose day is over (missed) isn't planned any more.
+  const planned = $derived(plannedTestsByType(trainingState.workouts, trainingState.benchmarks, (w) => sessionOutcome(w, toUtcDayIndex(trainingState.todayIso)) === 'missed'));
   const statuses = $derived(testStatuses(trainingState.benchmarkTypes, trainingState.benchmarks, data.asOf, new Set(planned.keys()), trainingState.retestWeeks));
   const watch = $derived(statuses.filter((s) => s.due || s.scheduled).sort((a, b) => Number(b.due) - Number(a.due) || (b.weeksSince ?? 0) - (a.weeksSince ?? 0)).slice(0, 3));
   let scheduling = $state(false);

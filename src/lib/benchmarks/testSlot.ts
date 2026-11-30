@@ -81,11 +81,20 @@ export function resultText(b: Benchmark, type: BenchmarkTypeDef | undefined, def
 
 export interface PlannedTest { week: string; session?: string; day?: string }
 
-/** Where each test is already scheduled: planned slots that have no result yet, by test id. */
-export function plannedTestsByType(workouts: readonly { status: string; weekId: string; notes?: string; dayOfWeek?: string; exercises: readonly ExerciseSlot[] }[], benchmarks: readonly Benchmark[]): Map<string, PlannedTest[]> {
+/**
+ * Where each test is already scheduled: planned slots that have no result yet, by test id. `isPast` leaves out
+ * sessions whose day is over (missed): a test planned there is not "planned" any more - with the test done on its
+ * own that day, Home still said "Planned Fri, Nov 20" a week later.
+ */
+export function plannedTestsByType<W extends { status: string; weekId: string; notes?: string; dayOfWeek?: string; exercises: readonly ExerciseSlot[] }>(
+  workouts: readonly W[],
+  benchmarks: readonly Benchmark[],
+  isPast?: (w: W) => boolean,
+): Map<string, PlannedTest[]> {
   const out = new Map<string, PlannedTest[]>();
   for (const w of workouts) {
     if (w.status !== "planned") continue;
+    if (isPast?.(w)) continue;
     for (const slot of w.exercises) {
       if (!slot.test || slot.skipped || resultForSlot(benchmarks, slot.id)) continue;
       const list = out.get(slot.test.typeId) ?? [];

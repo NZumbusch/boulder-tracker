@@ -68,3 +68,15 @@ describe("test slots", () => {
     expect(testStatuses([hang], [result("a", "2026-10-01T10:00:00Z")], asOf)[0].due).toBe(false);
   });
 });
+
+describe("plannedTestsByType and missed sessions", () => {
+  it("leaves out a test planned in a session whose day is over", async () => {
+    const { plannedTestsByType } = await import("./testSlot");
+    const slot = { id: "s1", typeId: "t", test: { typeId: "pushups" } } as never;
+    const past = { id: "a", status: "planned", weekId: "2026-W47", dayOfWeek: "Friday", exercises: [slot] };
+    const ahead = { id: "b", status: "planned", weekId: "2026-W50", dayOfWeek: "Friday", exercises: [{ ...(slot as object), id: "s2" } as never] };
+    expect(plannedTestsByType([past], [], (w) => w.id === "a").size).toBe(0);
+    expect(plannedTestsByType([past, ahead], [], (w) => w.id === "a").get("pushups")).toEqual([{ week: "2026-W50", day: "Friday" }]);
+    expect(plannedTestsByType([past], []).get("pushups")?.length).toBe(1); // without the filter, as before
+  });
+});
