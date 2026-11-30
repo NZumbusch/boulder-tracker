@@ -52,3 +52,13 @@ describe("estimateSlotDuration", () => {
     expect(estimateExerciseDuration({ reps: 10 })).toBeUndefined();
   });
 });
+
+describe("a done exercise's measured time", () => {
+  it("is used for that exercise once it is logged; a named duration still wins, the plan never reads it", () => {
+    const done: ExerciseSlot = { id: "s", typeId: "drill", prescribed: { reps: 10 }, logged: { reps: 10 }, minutesSpent: 4.5 };
+    expect(estimateSlotDuration(done)).toBe(4.5);
+    expect(estimateSlotDuration(done, done.prescribed)).toBe(2);
+    expect(estimateSlotDuration({ ...done, logged: { duration: 6 } })).toBe(6);
+    expect(estimateSlotDuration({ ...done, logged: undefined })).toBe(2);
+  });
+});

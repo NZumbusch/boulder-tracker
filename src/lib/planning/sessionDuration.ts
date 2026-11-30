@@ -109,12 +109,17 @@ export function countedRepsMinutes(values: ExerciseValues): number | undefined {
 }
 
 /**
- * How long an exercise in a session takes, in minutes: its own time or timed structure
- * (`estimateExerciseDuration`), else how long it has taken you in live sessions (`learnedDurations`), else its
- * counted reps (`countedRepsMinutes`). Undefined when there is nothing to go on. Reads plan or log per `slotValues`
- * unless `values` are given.
+ * How long an exercise in a session takes, in minutes: the duration it names; for one that was done, the time its
+ * clock measured in the live session (`minutesSpent`); else its timed structure (`estimateExerciseDuration`), how
+ * long it has taken you before (`learnedDurations`), its counted reps (`countedRepsMinutes`). Undefined when there
+ * is nothing to go on. Reads plan or log per `slotValues` unless `values` are given (the plan's own values never
+ * read the measured time).
  */
 export function estimateSlotDuration(slot: ExerciseSlot, values: ExerciseValues = slotValues(slot)): number | undefined {
+  const named = positive(values.duration);
+  if (named !== undefined) return named;
+  const measured = values === slot.logged && !slot.skipped ? positive(slot.minutesSpent) : undefined;
+  if (measured !== undefined) return measured;
   return estimateExerciseDuration(values) ?? learnedMinutes(slot.typeId) ?? countedRepsMinutes(values);
 }
 
