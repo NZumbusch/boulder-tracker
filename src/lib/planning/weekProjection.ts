@@ -158,6 +158,18 @@ export function coveredWeekIds(blocks: TrainingBlock[]): string[] {
  * sessions all count (a floating one too); in the current week only those
  * on an earlier day. `todayIso` is the app's "today" (see the day-start hour).
  */
+/**
+ * Finished weeks still open to their phase, to close (`weekDismissalId`) once their sessions are saved. Saving keeps
+ * what was planned, but an open week still took the templates that replaced those later: phase templates changed by
+ * hand or by the AI planner went into weeks already over, next to what was planned there, and every one of them
+ * counted as missed (a real week had two plans, eleven sessions). A closed week shows what it held; reset to the
+ * phase still opens it on purpose.
+ */
+export function finishedWeeksToClose(ctx: WeekProjectionContext, todayIso: string): string[] {
+  const currentWeek = weekIdOfIso(todayIso);
+  return coveredWeekIds(ctx.trainingBlocks).filter((weekId) => weekId < currentWeek && !isWeekDismissed(ctx, weekId));
+}
+
 export function projectedSessionsInThePast(ctx: WeekProjectionContext, todayIso: string): Workout[] {
   const currentWeek = weekIdOfIso(todayIso);
   const todayIndex = (new Date(`${todayIso}T00:00:00Z`).getUTCDay() + 6) % 7;

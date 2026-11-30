@@ -37,6 +37,7 @@ import {
   projectWeekWorkouts,
   effectiveWorkoutsForWeek,
   projectedSessionsInThePast,
+  finishedWeeksToClose,
   coveredWeekIds,
   isProvisionalId,
   type WeekProjectionContext,
@@ -885,9 +886,11 @@ class TrainingState {
    */
   private async savePastProjectedSessions() {
     const past = projectedSessionsInThePast(this.projectionContext, this.todayIso);
-    if (past.length === 0) return;
-    await this.workoutStore.saveProjectedSessions(past);
+    const close = finishedWeeksToClose(this.projectionContext, this.todayIso);
+    if (past.length === 0 && close.length === 0) return;
+    await this.workoutStore.saveProjectedSessions(past, close);
     await this.workoutStore.load();
+    if (close.length > 0) this.planningStore.dismissedSessions = await storage.getDismissedSessions();
   }
 
   getDominantBlockForWeek(weekId: string) {

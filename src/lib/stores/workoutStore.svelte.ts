@@ -45,8 +45,8 @@ export class WorkoutStore {
   }
 
   /** Saves projected sessions as real rows - see `storage.saveProjectedSessions`. */
-  async saveProjectedSessions(projected: Workout[]) {
-    await storage.saveProjectedSessions(projected);
+  async saveProjectedSessions(projected: Workout[], closeWeeks: string[] = []) {
+    await storage.saveProjectedSessions(projected, closeWeeks);
   }
 
   /** Remembers a projected session as deleted - see `storage.dismissSession`. */

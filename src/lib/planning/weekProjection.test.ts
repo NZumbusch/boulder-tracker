@@ -3,6 +3,7 @@ import {
   projectWeekWorkouts,
   effectiveWorkoutsForWeek,
   projectedSessionsInThePast,
+  finishedWeeksToClose,
   weekDiffersFromPhase,
   weekDismissalId,
   provisionalWorkoutId,
@@ -268,3 +269,28 @@ describe("projectedSessionsInThePast", () => {
     expect(projectedSessionsInThePast(ctx({ trainingBlocks: [] }), "2026-07-01")).toEqual([]);
   });
 });
+
+describe("finishedWeeksToClose", () => {
+  it("lists the finished weeks still open to their phase, not this week or later", () => {
+    const weeks = finishedWeeksToClose(ctx(), "2026-05-27");
+    expect(weeks).toContain("2026-W21");
+    expect(weeks).not.toContain("2026-W22");
+    expect(finishedWeeksToClose(ctx({ dismissed: [{ id: weekDismissalId("2026-W21"), weekId: "2026-W21" }] }), "2026-05-27")).not.toContain("2026-W21");
+  });
+
+  it("once closed, a finished week keeps its saved sessions and takes no templates that replace them", () => {
+    const today = "2026-05-27";
+    // Load: the finished week's sessions are saved and the week is closed.
+    const saved = projectedSessionsInThePast(ctx(), today).filter((w) => w.weekId === "2026-W21").map((w) => ({ ...w, provisional: undefined }));
+    const closed = finishedWeeksToClose(ctx(), today).map((weekId) => ({ id: weekDismissalId(weekId), weekId }));
+    // Later the phase's templates are replaced (by hand or by the AI planner).
+    const replaced = { phase1: [{ id: "tpl-new", name: "New plan", dayOfWeek: "Tuesday" as const, exercises: [] }] };
+    const after = ctx({ workouts: saved as Workout[], dismissed: closed, templates: replaced });
+    const week = effectiveWorkoutsForWeek(after, "2026-W21").map((w) => w.notes);
+    expect(week).toEqual(["Board Power", "Endurance"]);
+    // Without closing, the new template went into the finished week too - two plans in one week.
+    const open = ctx({ workouts: saved as Workout[], templates: replaced });
+    expect(effectiveWorkoutsForWeek(open, "2026-W21").map((w) => w.notes)).toEqual(["Board Power", "Endurance", "New plan"]);
+  });
+});
+

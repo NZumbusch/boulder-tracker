@@ -308,15 +308,28 @@ const storageFunctions = {
   /**
    * Stores projected sessions as real rows (past days: history must record
    * what was planned at the time, not what a later template says). Skips
-   * any already stored, so a repeat can never duplicate. Returns how many
-   * were stored.
+   * any already stored, so a repeat can never duplicate. `closeWeeks` are
+   * then closed to their phase. Returns how many sessions were stored.
    */
-  async saveProjectedSessions(sessions: Workout[]): Promise<number> {
+  async saveProjectedSessions(sessions: Workout[], closeWeeks: string[] = []): Promise<number> {
     const workouts = await this._getWorkouts();
     const have = new Set(workouts.map((w) => w.id));
     const fresh = sessions.filter((w) => !have.has(w.id)).map(toStoredWorkout);
-    if (fresh.length === 0) return 0;
-    await this._saveWorkouts([...workouts, ...fresh]);
+    // Finished weeks, their sessions saved first: closed to their phase (`finishedWeeksToClose`).
+    const dismissed = await this._getDismissedSessions();
+    const closed = new Set(dismissed.map((d) => d.id));
+    const add = closeWeeks.map((weekId) => ({ id: weekDismissalId(weekId), weekId })).filter((d) => !closed.has(d.id));
+    if (fresh.length === 0 && add.length === 0) return 0;
+    // Housekeeping, not an edit: when the plan was untouched since the last bulk change (AI, copied week), its undo
+    // record moves on with it - else Undo asked "you edited the plan since" right after the change it undoes.
+    const untouched = (await this.getPlanUndo())?.changedSince === false;
+    if (fresh.length > 0) await this._saveWorkouts([...workouts, ...fresh]);
+    if (add.length > 0) await this._saveDismissedSessions([...dismissed, ...add]);
+    if (untouched) {
+      const history = asHistory(await readPlanUndo<PlanUndoRecord | PlanUndoRecord[]>());
+      const last = history.at(-1);
+      if (last?.after) await writePlanUndo([...history.slice(0, -1), { ...last, after: planTables(_dbState) }]);
+    }
     return fresh.length;
   },
 

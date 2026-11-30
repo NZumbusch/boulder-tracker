@@ -84,6 +84,24 @@ describe("undoing the last AI plan change", () => {
   });
 });
 
+describe("saving past sessions and closing finished weeks", () => {
+  it("is not an edit: undo still sees the plan as untouched, and an edit after it still counts", async () => {
+    await storage.applyPlanWrites(plan);
+    await storage.saveProjectedSessions([w("prov:2026-W39:t", "2026-W39")], ["2026-W39"]);
+    expect(await storage.getPlanUndo()).toMatchObject({ changedSince: false });
+    expect((await storage.getDismissedSessions()).map((d) => d.id)).toContain("prov:2026-W39:*");
+    await storage.saveWorkout(w("mine", "2026-W41"));
+    expect(await storage.getPlanUndo()).toMatchObject({ changedSince: true });
+  });
+
+  it("after an edit, still leaves the undo saying the plan changed", async () => {
+    await storage.applyPlanWrites(plan);
+    await storage.saveWorkout(w("mine", "2026-W41"));
+    await storage.saveProjectedSessions([], ["2026-W38"]);
+    expect(await storage.getPlanUndo()).toMatchObject({ changedSince: true });
+  });
+});
+
 describe("Plan Bs from an AI change", () => {
   it("are written with it and taken back by its undo", async () => {
     const alt = { id: "pb", startWeekId: "2026-W40", startDay: "Saturday" as const, days: 1, changes: [{ id: "c", offset: 0, replaces: { name: "Board" } }] };
