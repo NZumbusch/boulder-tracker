@@ -8,6 +8,8 @@
   import { generateId } from '../../lib/utils';
   import { formatDate } from '../../lib/dateUtils';
   import { loggedMetrics } from '../../lib/analytics/metricValues';
+  import { weightTrend, weightRate, pointsInWindow, MIN_RATE_POINTS } from '../../lib/analytics/weightTrend';
+  import { toUtcDayIndex } from '../../lib/dateUtils';
   import { toKg, displayWeight, formatWeight } from '../../lib/units';
   import type { DailyMetricEntry } from '../../lib/types';
   import Icon from '@iconify/svelte';
@@ -19,7 +21,7 @@
 
   let date = $state(todayIso());
   let weight = $state<number | undefined>(undefined);
-  /** The chart bar last tapped: its date and weight are read out below the chart. */
+  /** The weigh-in last tapped on the chart (an index into `shown`): its date, weight and trend are read out below. */
   let picked = $state<number | null>(null);
 
   const entries = $derived(
@@ -34,18 +36,68 @@
   const readings = $derived(loggedMetrics(entries));
   const latest = $derived(readings[0]);
 
-  const chartEntries = $derived(readings.slice(0, 12).slice().reverse());
-  const chartRange = $derived.by(() => {
-    if (chartEntries.length === 0) return { min: 0, max: 0 };
-    const values = chartEntries.map((e) => e.value);
-    return { min: Math.min(...values), max: Math.max(...values) };
+  // --- Trend chart: raw weigh-ins as faint dots, the smoothed trend as a line, over a chosen range ---
+  const RANGES = [
+    { id: '4w', label: '4 w', days: 28, words: 'the last 4 weeks' },
+    { id: '3m', label: '3 m', days: 91, words: 'the last 3 months' },
+    { id: '1y', label: '1 y', days: 365, words: 'the last year' },
+    { id: 'all', label: 'All', days: undefined, words: 'all weigh-ins' },
+  ] as const;
+  type RangeId = (typeof RANGES)[number]['id'];
+  let rangeId = $state<RangeId>('3m');
+  const range = $derived(RANGES.find((r) => r.id === rangeId)!);
+
+  const trendAll = $derived(weightTrend(readings));
+  const asOfDay = $derived(toUtcDayIndex(todayIso()));
+  const shown = $derived(pointsInWindow(trendAll, asOfDay, range.days));
+  const rate = $derived(weightRate(shown));
+  const latestTrend = $derived(trendAll.length > 0 ? trendAll[trendAll.length - 1] : undefined);
+
+  const unit = $derived(trainingState.units.weight);
+  /** A weight change in the chosen unit, signed, one or two decimals. */
+  function signedDelta(kg: number): string {
+    const v = displayWeight(kg, unit);
+    const r = Math.abs(v) < 0.1 ? Math.round(v * 100) / 100 : Math.round(v * 10) / 10;
+    return `${r > 0 ? '+' : r < 0 ? '−' : '±'}${Math.abs(r)} ${unit}`;
+  }
+
+  const chart = $derived.by(() => {
+    if (shown.length < 2) return null;
+    const values = shown.flatMap((p) => [p.raw, p.trend]);
+    const pad = Math.max((Math.max(...values) - Math.min(...values)) * 0.12, 0.3);
+    const min = Math.min(...values) - pad;
+    const max = Math.max(...values) + pad;
+    const first = range.days === undefined ? shown[0].day : asOfDay - range.days + 1;
+    const span = Math.max(asOfDay - first, 1);
+    const x = (day: number) => ((day - first) / span) * 100;
+    const y = (v: number) => 100 - ((v - min) / (max - min)) * 100;
+    return {
+      min: min + pad,
+      max: max - pad,
+      x,
+      line: 'M ' + shown.map((p) => `${x(p.day)},${y(p.trend)}`).join(' L '),
+      dots: shown.map((p) => `M ${x(p.day)},${y(p.raw)} h 0`).join(' '),
+      pickedAt: (i: number) => ({ x: x(shown[i].day), y: y(shown[i].trend), yRaw: y(shown[i].raw) }),
+    };
   });
 
-  function barHeightPercent(value: number): number {
-    const { min, max } = chartRange;
-    if (max === min) return 50;
-    // Bars start from a baseline a bit below the lowest weight, so the lightest weigh-in is never a sliver.
-    return 28 + ((value - min) / (max - min)) * 62;
+  /** A tap on the chart reads the weigh-in nearest to it. */
+  function pickAt(e: MouseEvent) {
+    if (!chart) return;
+    const box = (e.currentTarget as HTMLElement).getBoundingClientRect();
+    const at = ((e.clientX - box.left) / box.width) * 100;
+    let best = 0;
+    shown.forEach((p, i) => {
+      if (Math.abs(chart.x(p.day) - at) < Math.abs(chart.x(shown[best].day) - at)) best = i;
+    });
+    picked = picked === best ? null : best;
+  }
+  /** Arrow keys step through the weigh-ins for keyboard users. */
+  function pickKeys(e: KeyboardEvent) {
+    if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
+    e.preventDefault();
+    const step = e.key === 'ArrowRight' ? 1 : -1;
+    picked = Math.min(Math.max((picked ?? (step > 0 ? -1 : shown.length)) + step, 0), shown.length - 1);
   }
 
   /** What the field can hold, in kg - anything else is a typo, and says so. */
@@ -118,35 +170,62 @@
     </div>
   </form>
 
-  {#if chartEntries.length > 1}
-    <div class="space-y-1.5">
-      <div class="flex gap-2">
-        <div class="flex flex-col justify-between text-caption text-content-subtle tabular-nums py-1 shrink-0" aria-hidden="true">
-          <span>{formatWeight(chartRange.max, trainingState.units.weight)}</span>
-          <span>{formatWeight(chartRange.min, trainingState.units.weight)}</span>
-        </div>
-        <div class="h-28 flex-1 flex items-end justify-between" role="group" aria-label="Last {chartEntries.length} weigh-ins - tap a bar to read it">
-          {#each chartEntries as e, i (e.id)}
-            <button
-              type="button"
-              onclick={() => (picked = picked === i ? null : i)}
-              aria-pressed={picked === i}
-              aria-label="{formatDate(e.date)}: {formatWeight(e.value, trainingState.units.weight)}"
-              class="flex-1 h-full flex flex-col items-center justify-end px-[3px]"
-            >
-              <span
-                class="w-full rounded-t-lg transition-colors {picked === null || picked === i ? 'bg-primary' : 'bg-primary/35'}"
-                style="height: {barHeightPercent(e.value)}%"
-              ></span>
-            </button>
-          {/each}
-        </div>
+  {#if readings.length > 1}
+    <div class="space-y-2">
+      <div class="seg grid grid-cols-4 gap-0.5" role="radiogroup" aria-label="Chart range">
+        {#each RANGES as r}
+          <button
+            type="button"
+            role="radio"
+            aria-checked={rangeId === r.id}
+            onclick={() => { rangeId = r.id; picked = null; }}
+            class="seg-item min-w-0 text-label {rangeId === r.id ? 'seg-on' : 'hover:text-content'}"
+          >{r.label}</button>
+        {/each}
       </div>
-      <p class="text-caption tabular-nums min-h-4 {picked !== null ? 'text-content' : 'text-content-subtle'}" aria-live="polite">
-        {#if picked !== null && chartEntries[picked]}
-          {formatDate(chartEntries[picked].date)} · {formatWeight(chartEntries[picked].value, trainingState.units.weight)}
+
+      {#if chart}
+        <div class="flex gap-2">
+          <div class="flex flex-col justify-between text-caption text-content-subtle tabular-nums py-1 shrink-0" aria-hidden="true">
+            <span>{formatWeight(chart.max, unit)}</span>
+            <span>{formatWeight(chart.min, unit)}</span>
+          </div>
+          <div
+            class="relative h-32 flex-1 cursor-pointer rounded-lg focus-visible:outline-2 focus-visible:outline-primary"
+            role="slider"
+            tabindex="0"
+            aria-label="Bodyweight over {range.words}: dots are weigh-ins, the line is the trend. Tap or use the arrow keys to read one."
+            aria-valuemin={0}
+            aria-valuemax={shown.length - 1}
+            aria-valuenow={picked ?? shown.length - 1}
+            aria-valuetext={picked !== null && shown[picked] ? `${formatDate(shown[picked].date)}: ${formatWeight(shown[picked].raw, unit)}` : 'none picked'}
+            onclick={pickAt}
+            onkeydown={pickKeys}
+          >
+            <svg viewBox="0 0 100 100" preserveAspectRatio="none" class="absolute inset-0 w-full h-full overflow-visible" aria-hidden="true">
+              <path d={chart.dots} fill="none" stroke="var(--color-primary)" stroke-opacity="0.35" stroke-width="6" stroke-linecap="round" vector-effect="non-scaling-stroke" />
+              <path d={chart.line} fill="none" stroke="var(--color-primary)" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round" vector-effect="non-scaling-stroke" />
+              {#if picked !== null && shown[picked]}
+                {@const at = chart.pickedAt(picked)}
+                <path d="M {at.x},0 V 100" stroke="var(--color-content-subtle)" stroke-width="1" stroke-dasharray="3 3" vector-effect="non-scaling-stroke" />
+                <path d="M {at.x},{at.yRaw} h 0" stroke="var(--color-primary)" stroke-width="10" stroke-linecap="round" vector-effect="non-scaling-stroke" />
+              {/if}
+            </svg>
+          </div>
+        </div>
+      {:else}
+        <p class="text-caption text-content-subtle px-1">Only one weigh-in in {range.words} - pick a longer range.</p>
+      {/if}
+
+      <p class="text-caption tabular-nums min-h-4 px-1 {picked !== null ? 'text-content' : 'text-content-muted'}" aria-live="polite">
+        {#if picked !== null && shown[picked]}
+          {formatDate(shown[picked].date)} · {formatWeight(shown[picked].raw, unit)} · trend {formatWeight(shown[picked].trend, unit)}
+        {:else if rate.ok}
+          <span class="text-content font-medium">{signedDelta(rate.kgPerWeek)}/week</span> over {range.words}{latestTrend ? ` · trend ${formatWeight(latestTrend.trend, unit)}` : ''}
+        {:else if rate.reason === 'points'}
+          The rate shows after {MIN_RATE_POINTS} weigh-ins in {range.words} ({rate.points} so far).
         {:else}
-          Tap a bar to read it.
+          The rate shows once the weigh-ins in {range.words} span two weeks.
         {/if}
       </p>
     </div>

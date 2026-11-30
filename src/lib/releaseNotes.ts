@@ -20,6 +20,14 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    id: "2026-11-30-weight-trend",
+    title: "Bodyweight trend",
+    points: [
+      "Quick log → Bodyweight shows a trend line through your weigh-ins (a single heavy day barely moves it) over 4 weeks, 3 months, a year or everything.",
+      "Under the chart: how fast the trend is moving, e.g. \"+0.3 kg/week over the last 3 months\". Tap the chart to read a single weigh-in.",
+    ],
+  },
+  {
     id: "2026-11-30-review",
     title: "Analytics fixes, catch-ups, calmer sessions",
     points: [
