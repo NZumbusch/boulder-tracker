@@ -47,3 +47,25 @@ describe("importing a backup", () => {
     expect(await storage.getDismissedSessions()).toEqual([]);
   });
 });
+
+describe("importing a backup: habits, goals and food (3.40)", () => {
+  const habits = {
+    habitDefs: [{ id: "cr", name: "Creatine", kind: "check", order: 0 }],
+    habitEntries: [{ id: "cr:2026-11-30", habitId: "cr", date: "2026-11-30", value: 1 }],
+    goalSets: [{ id: "global", weight: { kind: "rate", kgPerWeek: 0.25 } }],
+    foodNotes: [{ id: "2026-11-30", date: "2026-11-30", text: "oats" }],
+    mealPlans: [{ id: "global:rest", dayType: "rest", meals: [{ name: "Lunch", text: "Lentils" }] }],
+  };
+
+  it("takes a current backup's habits, goals, food notes and meal plans as they are", async () => {
+    await storage.importData(backup({ exportVersion: "3.40", dismissedSessions: [], ...habits }));
+    expect(_dbState.exportVersion).toBe("3.40");
+    for (const [table, rows] of Object.entries(habits)) expect(_dbState[table], table).toEqual(rows);
+  });
+
+  it("an older backup gets empty tables, and the device's own habits do not outlive the restore", async () => {
+    setDbState({ ..._dbState, ...habits });
+    await storage.importData(backup({ exportVersion: "3.39", dismissedSessions: [] }));
+    for (const table of Object.keys(habits)) expect(_dbState[table], table).toEqual([]);
+  });
+});

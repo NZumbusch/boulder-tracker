@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { migratePreferences, defaultPreferences, CURRENT_PREFERENCES_VERSION, HOME_SECTION_IDS, ANALYTICS_SECTION_IDS, QUICK_LOG_ACTION_IDS } from './migrate';
+import { migratePreferences, defaultPreferences, CURRENT_PREFERENCES_VERSION, HOME_SECTION_IDS, ANALYTICS_SECTION_IDS, QUICK_LOG_ACTION_IDS, aiSharingOn } from './migrate';
 import { defaultHomeDetails } from './homeDetails';
 import { defaultTunables } from './tunables';
 
@@ -590,5 +590,30 @@ describe('aiDetail', () => {
   it('repairs each field on its own, and only to a listed option', () => {
     expect(migratePreferences({ version: CURRENT_PREFERENCES_VERSION, aiDetail: { recovery: 'full', otherTraining: 'x', fields: { pace: false, terrain: 'yes' } } }).aiDetail).toEqual({ recovery: 'full', otherTraining: 'summary', fields: { pace: false, zones: true, effect: true, terrain: false, vo2max: true, sleepStages: true } });
     expect(migratePreferences({ version: CURRENT_PREFERENCES_VERSION, aiDetail: 'x' }).aiDetail).toEqual({ recovery: 'standard', otherTraining: 'summary', fields: { pace: true, zones: true, effect: true, terrain: false, vo2max: true, sleepStages: true } });
+  });
+});
+
+describe("habits (data 3.40) in the preferences", () => {
+  it("puts the new Habits card right after Metrics on a phone that has its own order, visible", () => {
+    const stored = HOME_SECTION_IDS.filter((id) => id !== 'habits').reverse().map((id) => ({ id, visible: id !== 'weather' }));
+    const sections = migratePreferences({ version: CURRENT_PREFERENCES_VERSION, homeSections: stored }).homeSections;
+    const ids = sections.map((s) => s.id);
+    expect(ids.indexOf('habits')).toBe(ids.indexOf('metrics') + 1);
+    expect(sections.find((s) => s.id === 'habits')!.visible).toBe(true);
+    expect(sections.find((s) => s.id === 'weather')!.visible).toBe(false);
+  });
+
+  it("keeps the Habits card's options and fills them in when missing", () => {
+    const p = migratePreferences({ version: CURRENT_PREFERENCES_VERSION, homeDetails: { 'habits.food': false } });
+    expect(p.homeDetails['habits.food']).toBe(false);
+    expect(p.homeDetails['habits.mealPlan']).toBe(true);
+    expect(p.homeDetails['habits.weight']).toBe(true);
+  });
+
+  it("reads the Habits, goals and food sharing switch, absent = on", () => {
+    expect(aiSharingOn(migratePreferences({ version: CURRENT_PREFERENCES_VERSION }).aiSharing, 'nutrition')).toBe(true);
+    const off = migratePreferences({ version: CURRENT_PREFERENCES_VERSION, aiSharing: { nutrition: false } }).aiSharing;
+    expect(off.nutrition).toBe(false);
+    expect(migratePreferences({ version: CURRENT_PREFERENCES_VERSION, aiSharing: { nutrition: 'yes' } }).aiSharing.nutrition).toBeUndefined();
   });
 });
