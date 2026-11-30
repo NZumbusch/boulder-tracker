@@ -57,6 +57,7 @@ import { appendAINote, weekNoteText } from "../planning/notes";
 import { normalizeName, resolveNewExerciseTypeCategory } from "./planImport";
 import { PARAMETER_BLOCKS, isCircuitItem, type AIChangeSet, type CSCircuit, type CSExerciseChange, type CSItem, type CSSession, type CSSessionChange, type CSSessionMatch } from "./changeSet";
 import { normaliseGroups } from "../exercise/groups";
+import { planNutrition, nutritionItemIds } from "./nutritionChanges";
 import type { AIExercise } from "./schema";
 import { slotValues } from "../exerciseSlot";
 import { dayIndexOf, weekAndDayOf, occurrenceOnDay, describeChanges, templateFromWorkout, MAX_PLAN_B_DAYS } from "../planning/planB";
@@ -92,12 +93,16 @@ export interface PlannerState {
   /** Competitions and trips, and pain issues - for the tidy-up sections. */
   goals?: GoalEvent[];
   painIssues?: PainIssue[];
+  /** Habits, standing goals and meal plans (data 3.40) - for the nutrition sections. */
+  habitDefs?: HabitDef[];
+  goalSets?: GoalSet[];
+  mealPlans?: MealPlan[];
   today?: string;
   /** For "this is in the past" warnings. */
   currentWeekId: string;
 }
 
-export type ChangeSection = "category" | "exercise" | "circuit" | "phase" | "week" | "planB" | "coach" | "valueType" | "benchmark" | "goal" | "pain" | "place";
+export type ChangeSection = "category" | "exercise" | "circuit" | "phase" | "week" | "planB" | "coach" | "valueType" | "benchmark" | "goal" | "pain" | "place" | "habit" | "bodyGoal" | "mealPlan";
 
 export interface ChangeItem {
   id: string;
@@ -1546,6 +1551,22 @@ export function planChanges(set: AIChangeSet, state: PlannerState, selected?: Se
     }
   });
 
+  // --- Nutrition: habits, standing goals, meal plans (after phases, so a goal can be for a phase added above) ---
+  const nutrition = planNutrition(
+    set,
+    { habitDefs: state.habitDefs ?? [], goalSets: state.goalSets ?? [], mealPlans: state.mealPlans ?? [] },
+    {
+      isOn,
+      newId,
+      phase: (name) => {
+        const phase = findPhase(ctx, name);
+        if (!phase) return { unticked: ctx.untickedPhaseNames.has(normalizeName(name)) };
+        return { phase, origin: ctx.phaseOrigin.get(normalizeName(phase.name)) };
+      },
+    },
+  );
+  items.push(...nutrition.items);
+
   // New exercise types with no tracked fields: infer them from what the plan uses.
   if (newTypeIds.length) {
     const used = new Map<string, Set<string>>();
@@ -1577,6 +1598,9 @@ export function planChanges(set: AIChangeSet, state: PlannerState, selected?: Se
     ...(goalsChanged ? { goals } : {}),
     ...(painIssuesChanged ? { painIssues } : {}),
     ...(placesChanged ? { places, ...(placeRenames.length ? { placeRenames } : {}) } : {}),
+    ...(nutrition.habitDefs ? { habitDefs: nutrition.habitDefs } : {}),
+    ...(nutrition.goalSets ? { goalSets: nutrition.goalSets } : {}),
+    ...(nutrition.mealPlans ? { mealPlans: nutrition.mealPlans } : {}),
     weeks: [...ctx.weekState.entries()].map(([weekId, w]) => ({ weekId, planned: w.planned })),
     weekNotes: [...noteWrites.entries()].map(([weekId, text]) => ({ weekId, text })),
   };
@@ -1653,6 +1677,7 @@ export function allItemIds(set: AIChangeSet): Set<string> {
     ...(set.goals ?? []).map((_, i) => `goal-${i}`),
     ...(set.painIssues ?? []).map((_, i) => `pain-${i}`),
     ...(set.places ?? []).map((_, i) => `place-${i}`),
+    ...nutritionItemIds(set),
   ]);
 }
 

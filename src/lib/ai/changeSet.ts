@@ -25,6 +25,7 @@ import { addDaysIso, getWeekIdRange, weekIdOfIso } from "../dateUtils";
 import { resolveValueFieldName } from "./valueSpec";
 import { PLACE_KINDS, type PlaceKind } from "../places/places";
 import { MAX_COACH_NOTE_LENGTH, type CoachNoteChange } from "./coachNotes";
+import { validateHabitChange, validateBodyGoal, validateMealPlan, type CSHabitChange, type CSBodyGoal, type CSMealPlan } from "./nutritionChanges";
 import {
   isPlainObject,
   pushRepair,
@@ -253,6 +254,10 @@ export interface AIChangeSet {
   goals?: CSGoalChange[];
   painIssues?: CSPainIssueChange[];
   places?: CSPlaceChange[];
+  /** Nutrition (data 3.40, `nutritionChanges.ts`): daily habits, standing goals, meal plans. */
+  habits?: CSHabitChange[];
+  bodyGoals?: CSBodyGoal[];
+  mealPlans?: CSMealPlan[];
 }
 
 // --- Validation -----------------------------------------------------------
@@ -1060,9 +1065,12 @@ export function validateChangeSet(raw: unknown): ValidationResult<AIChangeSet> {
     ...(raw.goals !== undefined ? { goals: validateList(raw.goals, "goals", issues, validateGoalChange) } : {}),
     ...(raw.painIssues !== undefined ? { painIssues: validateList(raw.painIssues, "painIssues", issues, validatePainIssueChange) } : {}),
     ...(raw.places !== undefined ? { places: validateList(raw.places, "places", issues, validatePlaceChange) } : {}),
+    ...(raw.habits !== undefined ? { habits: validateList(raw.habits, "habits", issues, validateHabitChange) } : {}),
+    ...(raw.bodyGoals !== undefined ? { bodyGoals: validateList(raw.bodyGoals, "bodyGoals", issues, validateBodyGoal) } : {}),
+    ...(raw.mealPlans !== undefined ? { mealPlans: validateList(raw.mealPlans, "mealPlans", issues, validateMealPlan) } : {}),
   };
-  if (!issues.some(isError) && (set.categories?.length ?? 0) + set.exerciseTypes.length + set.phases.length + set.weeks.length + set.planB.length + set.coachNotes.length + set.circuits.length + (set.valueTypes?.length ?? 0) + (set.benchmarkTypes?.length ?? 0) + (set.goals?.length ?? 0) + (set.painIssues?.length ?? 0) + (set.places?.length ?? 0) === 0) {
-    issues.push({ path: "", message: 'Nothing to do - expected at least one entry in "categories", "exerciseTypes", "circuits", "phases", "weeks", "planB", "coachNotes", "valueTypes", "benchmarkTypes", "goals", "painIssues" or "places".' });
+  if (!issues.some(isError) && (set.categories?.length ?? 0) + set.exerciseTypes.length + set.phases.length + set.weeks.length + set.planB.length + set.coachNotes.length + set.circuits.length + (set.valueTypes?.length ?? 0) + (set.benchmarkTypes?.length ?? 0) + (set.goals?.length ?? 0) + (set.painIssues?.length ?? 0) + (set.places?.length ?? 0) + (set.habits?.length ?? 0) + (set.bodyGoals?.length ?? 0) + (set.mealPlans?.length ?? 0) === 0) {
+    issues.push({ path: "", message: 'Nothing to do - expected at least one entry in "categories", "exerciseTypes", "circuits", "phases", "weeks", "planB", "coachNotes", "valueTypes", "benchmarkTypes", "goals", "painIssues", "places", "habits", "bodyGoals" or "mealPlans".' });
   }
   return split(issues.some(isError) ? null : set, issues);
 }
@@ -1070,7 +1078,7 @@ export function validateChangeSet(raw: unknown): ValidationResult<AIChangeSet> {
 /** True if a parsed document looks like a change set rather than the older weekly/phase plan formats. */
 export function isChangeSetShape(raw: unknown): boolean {
   if (!isPlainObject(raw)) return false;
-  if (raw.categories !== undefined || raw.exerciseTypes !== undefined || raw.planB !== undefined || raw.coachNotes !== undefined || raw.circuits !== undefined || raw.valueTypes !== undefined || raw.benchmarkTypes !== undefined || raw.goals !== undefined || raw.painIssues !== undefined || raw.places !== undefined) return true;
+  if (raw.categories !== undefined || raw.exerciseTypes !== undefined || raw.planB !== undefined || raw.coachNotes !== undefined || raw.circuits !== undefined || raw.valueTypes !== undefined || raw.benchmarkTypes !== undefined || raw.goals !== undefined || raw.painIssues !== undefined || raw.places !== undefined || raw.habits !== undefined || raw.bodyGoals !== undefined || raw.mealPlans !== undefined) return true;
   const phases = Array.isArray(raw.phases) ? raw.phases : [];
   const weeks = Array.isArray(raw.weeks) ? raw.weeks : [];
   if (phases.some((p) => isPlainObject(p) && "action" in p)) return true;

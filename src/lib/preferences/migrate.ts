@@ -222,6 +222,11 @@ export interface AISharingPreferences {
   /** The places you train at (names, kind, price, hours, notes - never coordinates). Absent = on. */
   places?: boolean;
   /**
+   * Habits, standing goals, meal plans, food notes and the bodyweight trend (`lib/habits`, data 3.40). Default on:
+   * they are written for the coach and the Nutrition coach can't work without them. Absent = on.
+   */
+  nutrition?: boolean;
+  /**
    * The phone calendar's events in the weeks a prompt plans (title and time only - never place, notes or guests), so
    * the coach plans around them. Default **off** and only on the Android app with the phone calendar switched on.
    * Optional - older saved preferences read as off.
@@ -513,6 +518,7 @@ export const AI_SHARING_ON_BY_DEFAULT: Record<keyof AISharingPreferences, boolea
   notes: true,
   coachNotes: true,
   places: true,
+  nutrition: true,
   phoneCalendar: false,
   sessionNotes: true,
   planNotesInHistory: false,
@@ -547,6 +553,7 @@ function validateAISharing(raw: unknown): AISharingPreferences {
     ...(typeof c.sessionNotes === 'boolean' ? { sessionNotes: c.sessionNotes } : {}),
     ...(typeof c.planNotesInHistory === 'boolean' ? { planNotesInHistory: c.planNotesInHistory } : {}),
     ...(typeof c.places === 'boolean' ? { places: c.places } : {}),
+    ...(typeof c.nutrition === 'boolean' ? { nutrition: c.nutrition } : {}),
     ...(typeof c.phoneCalendar === 'boolean' ? { phoneCalendar: c.phoneCalendar } : {}),
     ...(typeof c.otherTraining === 'boolean' ? { otherTraining: c.otherTraining } : {}),
     ...(typeof c.patterns === 'boolean' ? { patterns: c.patterns } : {}),

@@ -337,6 +337,9 @@
     { id: 'goal', label: 'Goals', icon: 'ic:baseline-flag' },
     { id: 'pain', label: 'Pain issues', icon: 'ic:baseline-healing' },
     { id: 'place', label: 'Places', icon: 'ic:baseline-place' },
+    { id: 'habit', label: 'Habits', icon: 'ic:baseline-checklist' },
+    { id: 'bodyGoal', label: 'Weight & habit goals', icon: 'ic:baseline-monitor-weight' },
+    { id: 'mealPlan', label: 'Meal plans', icon: 'ic:baseline-restaurant-menu' },
   ];
 
   function toggle(id: string) {

@@ -9,7 +9,8 @@ import { buildChangeSetInstructions, type ChangeSetPromptOptions } from "./chang
 import { renderCoachMemory, COACH_MEMORY_READ_ONLY } from "./coachNotes";
 import type { AthleteProfile, CoachNote } from "../types";
 import type { DayOfWeek } from "../types";
-import { weekDatesText, weekLabel } from "../dateUtils";
+import { weekDatesText, weekLabel, localIsoDate } from "../dateUtils";
+import { buildNutritionContext, type NutritionSource } from "./nutritionContext";
 import { buildCalendarContext } from "../calendar/aiCalendar";
 import type { DeviceEvent } from "../calendar/deviceEvents";
 import type { ExerciseModalitySummary } from "./context";
@@ -171,10 +172,13 @@ export interface CoachPromptInput {
   sinceLast?: string;
   /** Which optional parts of the reply contract to spell out ("generate" only); all of them when absent. */
   contract?: ChangeSetPromptOptions;
+  /** Habits, goals and food (`nutritionContext.ts`) - "" or absent when there is none or it isn't shared. */
+  nutrition?: string;
 }
 
 const PLAN_B_ASKED = /plan\s*b|uncertain|either way|depending on (the )?weather|if it rains|rain|weather|dry\b/i;
 const PLACE_ASKED = /\b(places?|gyms?|crags?|venues?|locations?|boulderwelt)\b/i;
+const NUTRITION_ASKED = /\b(food|meals?|diet|nutrition|eat(ing)?|protein|calories|kcal|creatine|supplements?|habits?|bodyweight|weight (gain|loss)|bulk(ing)?|cut(ting)?|hypertrophy)\b|\b(gain|gaining|lose|losing|put on|drop)\b.{0,20}\b(weight|kg|kilos|mass)\b/i;
 
 /**
  * The parts of the reply contract this request can use: Plan B only with
@@ -182,19 +186,21 @@ const PLACE_ASKED = /\b(places?|gyms?|crags?|venues?|locations?|boulderwelt)\b/i
  * one; tests only with a Tests section; coach notes when sharing them is
  * on; places when I have some or the request names one.
  */
-export function contractFor(input: { profile: AIContextProfile; goal: string; planContext?: string; uncertainDays?: DayOfWeek[]; coachNotes: boolean }): ChangeSetPromptOptions {
-  const { profile, goal, planContext, uncertainDays, coachNotes } = input;
+export function contractFor(input: { profile: AIContextProfile; goal: string; planContext?: string; uncertainDays?: DayOfWeek[]; coachNotes: boolean; nutrition?: string }): ChangeSetPromptOptions {
+  const { profile, goal, planContext, uncertainDays, coachNotes, nutrition } = input;
   return {
     planB: !!uncertainDays?.length || !!planContext?.includes("PLAN B -") || PLAN_B_ASKED.test(goal),
     tests: !!profile.tests?.length,
     coachNotes,
     places: !!profile.places?.length || PLACE_ASKED.test(goal),
+    // Habits and goals when there are some, or the request is about food, weight or habits - or a phase change may call for new goals.
+    nutrition: !!nutrition || NUTRITION_ASKED.test(goal),
   };
 }
 
 export function buildCoachPrompt(input: CoachPromptInput): string {
-  const { mode, profile, targetWeekIds, goal, planContext, history, coachMemory, sinceLast, contract } = input;
-  const profileText = renderProfileSections(profile, mode, history);
+  const { mode, profile, targetWeekIds, goal, planContext, history, coachMemory, sinceLast, contract, nutrition } = input;
+  const profileText = renderProfileSections(profile, mode, history) + (nutrition ? `\n\n- My Habits, Goals and Food:\n${nutrition}` : "");
   // The coaching memory comes first: it's what every AI coach should know
   // before reading the data. Only a change set can update it.
   const memory = coachMemory?.trim()
@@ -255,7 +261,7 @@ export type CoachPromptSource = AIContextSource & Omit<PlanContextInput, "target
   aiDetail?: ModelOptions["detail"];
   /** The same inputs the Insights tab reads - with them (and a change log) the prompt carries "since the last plan". */
   insightInputs?: () => InsightInputs;
-};
+} & Partial<NutritionSource>;
 
 /**
  * Builds the whole prompt from app data: the profile, the plan context
@@ -311,6 +317,22 @@ export function buildCoachPromptFor(
         share: { readinessMetrics: source.aiSharing.readinessMetrics, outdoorAscents: source.aiSharing.outdoorAscents },
       })
     : "";
-  const contract = mode === "generate" ? contractFor({ profile, goal, planContext, uncertainDays: opts.uncertainDays, coachNotes: source.aiSharing.coachNotes !== false }) : undefined;
-  return buildCoachPrompt({ mode, profile, targetWeekIds, goal, planContext, history, coachMemory, sinceLast, contract });
+  const nutrition = nutritionFor(source, opts.asOf ?? new Date());
+  const contract = mode === "generate" ? contractFor({ profile, goal, planContext, uncertainDays: opts.uncertainDays, coachNotes: source.aiSharing.coachNotes !== false, nutrition }) : undefined;
+  return buildCoachPrompt({ mode, profile, targetWeekIds, goal, planContext, history, coachMemory, sinceLast, contract, nutrition });
+}
+
+/** The habits-and-food block for a prompt, or "" when sharing it is off or there is nothing. Fields named one by one (getters). */
+export function nutritionFor(source: Partial<NutritionSource> & { aiSharing: AISharingPreferences }, asOf: Date): string {
+  if (source.aiSharing.nutrition === false || !source.habitDefs) return "";
+  return buildNutritionContext({
+    habitDefs: source.habitDefs ?? [],
+    habitEntries: source.habitEntries ?? [],
+    goalSets: source.goalSets ?? [],
+    mealPlans: source.mealPlans ?? [],
+    foodNotes: source.foodNotes ?? [],
+    dailyMetrics: source.dailyMetrics ?? [],
+    phaseDefs: source.phaseDefs ?? [],
+    trainingBlocks: source.trainingBlocks ?? [],
+  }, localIsoDate(asOf));
 }

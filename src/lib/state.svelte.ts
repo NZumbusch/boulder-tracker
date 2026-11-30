@@ -1732,6 +1732,9 @@ class TrainingState {
       places: this.places,
       goals: this.goals,
       painIssues: this.painIssues,
+      habitDefs: this.habitDefs,
+      goalSets: this.goalSets,
+      mealPlans: this.mealPlans,
       today: this.todayIso,
       currentWeekId: this.currentWeekId,
     };

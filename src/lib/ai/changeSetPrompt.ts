@@ -3,6 +3,7 @@ import { PARAMETER_BLOCKS } from "./changeSet";
 import { COACH_NOTES_INSTRUCTIONS } from "./coachNotes";
 import { JSON_REPLY_RULE } from "./promptDelivery";
 import { PLACE_KINDS } from "../places/places";
+import { AI_NUTRITION_INSTRUCTIONS } from "./nutritionChanges";
 
 /**
  * The "places" section: the places the athlete trains at (see "My Places"). Shared by the planning prompt and the
@@ -53,6 +54,8 @@ export interface ChangeSetPromptOptions {
   coachNotes?: boolean;
   /** "places". */
   places?: boolean;
+  /** "habits", "bodyGoals" and "mealPlans" (data 3.40). */
+  nutrition?: boolean;
 }
 
 /**
@@ -67,7 +70,8 @@ export function buildChangeSetInstructions(opts: ChangeSetPromptOptions = {}): s
   const tests = opts.tests !== false;
   const notes = opts.coachNotes !== false;
   const places = opts.places !== false;
-  const order = ["categories", "exerciseTypes", "circuits", "phases", "weeks", ...(planB ? ["planB"] : []), ...(notes ? ["coachNotes"] : []), ...(places ? ["places"] : [])];
+  const nutrition = opts.nutrition !== false;
+  const order = ["categories", "exerciseTypes", "circuits", "phases", "weeks", ...(planB ? ["planB"] : []), ...(notes ? ["coachNotes"] : []), ...(places ? ["places"] : []), ...(nutrition ? ["habits", "bodyGoals", "mealPlans"] : [])];
   const shape = [
     '  "summary": "One short paragraph: what you changed and why."',
     '  "categories": [ ...analytics category changes... ]',
@@ -78,6 +82,7 @@ export function buildChangeSetInstructions(opts: ChangeSetPromptOptions = {}): s
     ...(planB ? ['  "planB": [ ...Plan B entries... ]'] : []),
     ...(notes ? ['  "coachNotes": [ ...coaching memory changes... ]'] : []),
     ...(places ? ['  "places": [ ...changes to the places I train at... ]'] : []),
+    ...(nutrition ? ['  "habits": [ ...daily habit changes... ]', '  "bodyGoals": [ ...weight and habit goals, always or per phase... ]', '  "mealPlans": [ ...meal plans per kind of day... ]'] : []),
   ].join(",\n");
 
   return `HOW TO ANSWER
@@ -128,7 +133,7 @@ Applied in this order: ${order.map((s) => `"${s}"`).join(", then ")}. A later se
      Phases are ranges of DAYS, so one may start or end mid-week (BLOCKS above show "startDate"/"endDate" then). Only sets the phase for those days (inclusive; blocks there are cut to make room); sessions are NOT touched - ones following a phase move with it, ones I changed or logged stay. Needs "phase"; don't combine with "week"/"from"/"to", "sessions" or "sessionChanges". Only when the boundary really falls mid-week (a trip, a taper from Thursday); otherwise use whole weeks (a).
   Any entry may carry "notes" (a note for that week, applied to each week of a range); "blockNotes" needs "phase". Completed sessions are never changed. Leave out weeks you don't change.
 
-${planB ? PLAN_B : ""}${notes ? `${COACH_NOTES_INSTRUCTIONS}\n\n` : ""}${places ? `${AI_PLACES_INSTRUCTIONS}\n\n` : ""}SESSION (in "sessions" and an "add" session change):
+${planB ? PLAN_B : ""}${notes ? `${COACH_NOTES_INSTRUCTIONS}\n\n` : ""}${places ? `${AI_PLACES_INSTRUCTIONS}\n\n` : ""}${nutrition ? `7) NUTRITION - habits, goals and meal plans (only when I ask about food, weight, supplements or habits, or a phase change calls for new goals: a hypertrophy phase wants a gain and more protein, a performance phase steady weight):\n${AI_NUTRITION_INSTRUCTIONS}\n\n` : ""}SESSION (in "sessions" and an "add" session change):
   { "name": "Limit bouldering", "dayOfWeek": "Tuesday", "startTime": "18:00", "plannedDuration": 90, "place": "Steinbock Konstanz", "notes": "About the session as a whole", "exercises": [ EXERCISE, ... ] }
   EXERCISE: { "exerciseTypeName": "Limit Bouldering", "values": { ... } }
   CIRCUIT (in a session's "exercises", like an EXERCISE):

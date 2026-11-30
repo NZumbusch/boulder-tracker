@@ -10,6 +10,7 @@ export const AI_SHARING_CATEGORIES: { id: keyof AISharingPreferences; label: str
   { id: 'trainingBlocks', label: 'Training blocks', description: 'Active/upcoming phase blocks covering or near the prompt\'s target weeks.' },
   { id: 'competitions', label: 'Goals', description: 'Upcoming competitions and outdoor trips (dates, place, projects), what you\'re peaking for.' },
   { id: 'places', label: 'Places', description: 'Where you train - names, kind, price, opening hours and notes (never the coordinates), so the coach can place sessions.' },
+  { id: 'nutrition', label: 'Habits, goals and food', description: 'Your daily habits and how well you kept them, weight and habit goals, meal plans, your food notes and your bodyweight trend - for the coach and the Nutrition coach. The weight trend is health data.' },
   { id: 'phoneCalendar', label: 'Phone calendar', description: 'The titles and times of your phone calendar\'s events in the weeks the coach plans (never where, notes or guests), so it plans around them. Android app with the phone calendar switched on. Titles can be private.' },
   { id: 'readinessMetrics', label: 'Readiness and daily metrics', description: 'Current readiness score plus sleep/HRV/RHR/bodyweight trends. Health data.' },
   { id: 'painLogs', label: 'Pain issues', description: 'Open pain issues and those resolved in the last 90 days, with their course; also lets open pain count in the readiness snapshot. Health data.' },
