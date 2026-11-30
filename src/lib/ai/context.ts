@@ -148,6 +148,8 @@ export function buildAnalyticsCategorySummaries(categories: AnalyticsCategory[])
 
 export interface RecentWorkoutExerciseSummary {
   name: string;
+  /** Minutes the live session measured on it (`ExerciseSlot.minutesSpent`). */
+  minutesSpent?: number;
   /** The circuit/superset it was done in, e.g. "Core A (3 rounds)". */
   circuit?: string;
   duration?: number;
@@ -178,6 +180,8 @@ export interface RecentWorkoutSummary {
   place?: string;
   /** Planned wall-clock length of the session in minutes, where one was prescribed. */
   plannedDuration?: number;
+  /** How long a completed session really took, in minutes (`Workout.actualDuration`) - next to `plannedDuration`, so the AI sees sessions running long. */
+  actualMinutes?: number;
   /** Actual calculated stress score - only meaningful once `status` is "completed". */
   loadFactor?: number;
   fingers?: number;
@@ -212,6 +216,7 @@ export function summarizeWorkout(w: Workout, exerciseTypes: ExerciseTypeDef[], n
     startTime: w.startTime,
     place: w.location || undefined,
     plannedDuration: w.plannedDuration,
+    ...(w.status === "completed" && w.actualDuration ? { actualMinutes: w.actualDuration } : {}),
     loadFactor: w.status === "completed" ? w.loadFactor : undefined,
     fingers: w.fingers,
     arms: w.arms,
@@ -237,6 +242,7 @@ export function summarizeWorkout(w: Workout, exerciseTypes: ExerciseTypeDef[], n
         ...exerciseDetails(v),
         plannedLoad: v.plannedLoad,
         ...(v.custom && Object.keys(v.custom).length ? { custom: v.custom } : {}),
+        ...(typeof e.minutesSpent === "number" ? { minutesSpent: e.minutesSpent } : {}),
         ...(notes.logNotes && logNote(e) ? { howItWent: logNote(e) } : {}),
       };
     }),

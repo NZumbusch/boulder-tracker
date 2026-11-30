@@ -176,9 +176,15 @@ export interface OtherTrainingContext {
   about: string;
   /** One line per week, newest last. */
   weekly: { week: string; activities: number; hours: number; load: number; kinds: Record<string, number> }[];
+  /** The newest imported activity's day, when imports have stopped (`STALE_IMPORT_DAYS`). */
+  importedUpTo?: string;
+  note?: string;
   /** Each activity in the recent weeks (list detail). */
   activities?: ({ date: string; type: string; minutes: number; km?: number; avgHr?: number; load: number } & Record<string, string | number>)[];
 }
+
+/** Imports older than this (days) are called out: the weeks after them are unknown, not empty. */
+export const STALE_IMPORT_DAYS = 10;
 
 /** The most activities one prompt lists in full; the weekly lines cover the rest. */
 const MAX_LISTED = 40;
@@ -224,7 +230,18 @@ export function buildOtherTrainingContext(
       kinds,
     };
   });
-  const out: OtherTrainingContext = { about: OTHER_ABOUT, weekly: weekly.filter((x, i) => x.activities > 0 || i >= weekly.length - 2) };
+  // Where the imports stop: weeks after the newest imported activity are unknown, not empty (an import that hasn't
+  // run since read as "no runs at all" - the planner then saw a runner who had stopped).
+  const newest = activities.reduce((m, a) => (a.date > m ? a.date : m), "");
+  const lastWeek = newest ? weekIdOfIso(newest) : undefined;
+  const staleDays = newest ? Math.floor((asOf.getTime() - new Date(`${newest.slice(0, 10)}T12:00:00Z`).getTime()) / 86_400_000) : 0;
+  const stale = staleDays > STALE_IMPORT_DAYS;
+  const shown = weekly.filter((x, i) => (x.activities > 0 || i >= weekly.length - 2) && !(stale && lastWeek && x.week > lastWeek));
+  const out: OtherTrainingContext = {
+    about: OTHER_ABOUT,
+    weekly: shown,
+    ...(stale ? { importedUpTo: newest.slice(0, 10), note: `Nothing imported after ${newest.slice(0, 10)}: the weeks since are not known, not empty - ask me or assume my usual.` } : {}),
+  };
   if (detail === "list") {
     out.activities = counted
       .filter((x) => fullSet.has(weekIdOfIso(x.a.date)))

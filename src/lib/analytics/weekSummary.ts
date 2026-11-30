@@ -3,6 +3,7 @@ import { sessionDuration } from "../planning/sessionDuration";
 import { slotMinutes } from "./slotMinutes";
 import { RATING_AXES } from "../constants";
 import { isSkippedWorkout } from "../planning/weekStatus";
+import { isDoneByImport } from "../planning/doneByImport.svelte";
 
 /**
  * What a week of training added up to - shared by the AI prompt's weekly
@@ -34,7 +35,7 @@ export interface WeeklyHistoryOptions {
 /** The names of the planned sessions in `week` that were left undone: planned, not skipped on purpose. */
 function missedSessions(workouts: Workout[], week: string): string[] {
   return workouts
-    .filter((w) => w.status === "planned" && w.weekId === week && !isSkippedWorkout(w))
+    .filter((w) => w.status === "planned" && w.weekId === week && !isSkippedWorkout(w) && !isDoneByImport(w.id))
     .map((w) => w.notes?.trim() || "Session");
 }
 
