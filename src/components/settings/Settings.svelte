@@ -40,6 +40,7 @@
   import HabitsEditor from '../habits/HabitsEditor.svelte';
   import GoalsEditor from '../habits/GoalsEditor.svelte';
   import MealPlanEditor from '../habits/MealPlanEditor.svelte';
+  import NutritionCoachButton from '../habits/NutritionCoachButton.svelte';
   import PlacesSettings from './PlacesSettings.svelte';
   import RemindersSettings from './RemindersSettings.svelte';
   import PageReset from './PageReset.svelte';
@@ -396,10 +397,13 @@
     </div>
   {:else if page === 'habits'}
     <div class="card"><HabitsEditor /></div>
+    <div class="card"><NutritionCoachButton /></div>
   {:else if page === 'bodyGoals'}
     <div class="card"><GoalsEditor /></div>
+    <div class="card"><NutritionCoachButton /></div>
   {:else if page === 'mealPlans'}
     <div class="card"><MealPlanEditor /></div>
+    <div class="card"><NutritionCoachButton /></div>
   {:else if page === 'pain'}
     <PainCheckInSettings />
   {:else if page === 'weather'}

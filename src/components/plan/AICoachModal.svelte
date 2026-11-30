@@ -28,6 +28,7 @@
   import { parsePlanImport } from '../../lib/ai/planImportEntry';
   import { planWithSelection, allItemIds, type ChangeItem, type ChangeSection } from '../../lib/ai/changePlanner';
   import { buildOrganisePrompt, ORGANISE_AREAS, type OrganiseArea } from '../../lib/ai/organisePrompt';
+  import { buildNutritionPrompt, NUTRITION_PRESETS } from '../../lib/ai/nutritionPrompt';
   import { groupIssues, formatIssuesForAI } from '../../lib/ai/issueSummary';
   import Icon from '@iconify/svelte';
   import { WEEK_DAYS } from '../../lib/constants';
@@ -49,15 +50,15 @@
   import { providerInfo, modelInfo } from '../../lib/ai/direct/providers';
   import { estimateCost, formatUsd } from '../../lib/ai/direct/cost';
 
-  /** "organise" is a Change plan flavour (same paste and review) that only regroups exercises and categories. */
-  type CoachMode = AIPromptMode | 'organise';
+  /** "organise" is a Change plan flavour (same paste and review) that only regroups exercises and categories; "nutrition" one that only touches habits, goals and meal plans. */
+  type CoachMode = AIPromptMode | 'organise' | 'nutrition';
 
   let { onClose, initialMode = 'generate', preset, taperFor }: { onClose: () => void; initialMode?: CoachMode; /** A quick-adapt id (`QUICK_ADAPTS`) applied on open - the weekly check-in card uses 'checkin'. */ preset?: string; /** A goal id: ask for the plan to taper towards it. */ taperFor?: string } = $props();
 
   // svelte-ignore state_referenced_locally
   let mode = $state<CoachMode>(initialMode);
   /** Modes that end in paste-and-review. */
-  const flows = $derived(mode === 'generate' || mode === 'organise');
+  const flows = $derived(mode === 'generate' || mode === 'organise' || mode === 'nutrition');
   let step = $state<'ask' | 'paste' | 'review'>('ask');
   let startWeek = $state(trainingState.currentWeekId);
   let endWeek = $state(trainingState.currentWeekId);
@@ -115,6 +116,7 @@
     { id: 'analyze', label: 'Analyze', title: 'Analyze past training' },
     { id: 'context', label: 'Context', title: 'Share your context' },
     { id: 'organise', label: 'Organise', title: 'Tidy your data' },
+    { id: 'nutrition', label: 'Food', title: 'Food, weight and habits' },
   ];
   const STEPS = [
     { id: 'ask', label: 'Ask' },
@@ -212,6 +214,8 @@
   const prompt = $derived(withPromptEnd(
     mode === 'organise'
       ? buildOrganisePrompt(organiseSource, goal, effectiveAreas)
+      : mode === 'nutrition'
+      ? buildNutritionPrompt(trainingState, goal, trainingState.todayIso, { nutrition: trainingState.aiSharing.nutrition !== false, about: trainingState.aiSharing.coachNotes !== false })
       : buildCoachPromptFor(trainingState, { mode, targetWeekIds: selectedWeekIds, goal, history, uncertainDays: mode === 'generate' ? uncertainDays : undefined, changeLog, compact, calendar: calendarEvents }),
   ));
   const tokens = $derived(estimateTokens(prompt));
@@ -244,7 +248,7 @@
     setTimeout(() => { step = canReview ? 'review' : 'paste'; }, 0);
   }
 
-  const canSend = $derived((mode === 'context' || mode === 'organise' || rangeValid) && !(mode === 'organise' && effectiveAreas.length === 0));
+  const canSend = $derived((mode === 'context' || mode === 'organise' || mode === 'nutrition' || rangeValid) && !(mode === 'organise' && effectiveAreas.length === 0));
 
   /**
    * The prompt as a .txt file through the share sheet (pick the AI app there): the safer way for a big prompt - a
@@ -535,6 +539,25 @@
             ></textarea>
           </section>
           <p class="text-caption text-content-subtle px-1 flex items-center gap-1.5"><Icon icon="ic:baseline-straighten" class="text-sm shrink-0" /> Prompt size: {pagesText(tokens)} ({formatTokens(tokens)}). The AI only sees the areas you pick - no sessions, no plan - and you review every change before it is applied.</p>
+        {:else if mode === 'nutrition'}
+          <section class="space-y-2.5">
+            {@render heading('What do you want?', 'Tap a starting point or write your own')}
+            <div class="flex flex-wrap gap-1.5">
+              {#each NUTRITION_PRESETS as p (p.label)}
+                <button onclick={() => (goal = goal.trim() === p.text ? '' : p.text)} class="chip transition-colors {goal.trim() === p.text ? 'text-primary border-primary/40 bg-primary/10' : 'text-content-muted hover:text-content'}" aria-pressed={goal.trim() === p.text}>{p.label}</button>
+              {/each}
+            </div>
+            <textarea
+              bind:value={goal}
+              rows="4"
+              placeholder="e.g. Gain about 3 kg by April without losing finger strength. I don't eat pork, and I cook for one."
+              class="w-full p-3.5 bg-surface/40 border border-border rounded-card text-body text-content leading-relaxed outline-none focus:border-primary/40 transition-colors resize-y placeholder:text-content-subtle"
+            ></textarea>
+          </section>
+          {#if trainingState.aiSharing.nutrition === false}
+            <p class="text-caption text-warning px-1 flex items-start gap-1.5"><Icon icon="ic:baseline-visibility-off" class="text-sm shrink-0 mt-0.5" /> Habits, goals and food are not shared ({settingsPath('aiSharing')}), so the AI only sees your phases and how much you train.</p>
+          {/if}
+          <p class="text-caption text-content-subtle px-1 flex items-center gap-1.5"><Icon icon="ic:baseline-straighten" class="text-sm shrink-0" /> Prompt size: {pagesText(tokens)} ({formatTokens(tokens)}). The AI sees your habits and how you kept them, your goals, weight trend, meal plans, food notes of the last two weeks, your phases and how much you train - not your sessions. You review every change before it is applied; an AI's food advice is not medical advice.</p>
         {:else}
           <!-- 1. What you want (with the usual requests above it), 2. which weeks, 3. optional extras. -->
           <section class="space-y-2.5">
@@ -606,7 +629,7 @@
         {/if}
 
         <!-- One line for everything about the size of the prompt; the tune icon opens the two settings that drive it. -->
-        {#if mode !== 'organise'}
+        {#if mode !== 'organise' && mode !== 'nutrition'}
           <div class="bg-surface-elevated/50 rounded-card">
             <div class="p-3.5 flex items-center gap-3">
               <Icon icon="ic:baseline-straighten" class="text-xl text-content-subtle shrink-0" />
@@ -640,7 +663,7 @@
           </p>
         {/if}
 
-        {#if flows && directReady && (mode === 'organise' || rangeValid)}
+        {#if flows && directReady && (mode === 'organise' || mode === 'nutrition' || rangeValid)}
           <!-- Optional: send it from the app with your own key. The price is on the button, and a confirmation follows. -->
           <button onclick={() => (sendOpen = true)} class="w-full p-3.5 rounded-card text-left flex items-center gap-3 hover:bg-surface-elevated/50 transition-colors bg-surface-elevated/40">
             <Icon icon="ic:baseline-bolt" class="text-xl text-status-caution shrink-0" />

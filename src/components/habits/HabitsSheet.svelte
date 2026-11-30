@@ -5,6 +5,7 @@
   import HabitsEditor from './HabitsEditor.svelte';
   import GoalsEditor from './GoalsEditor.svelte';
   import MealPlanEditor from './MealPlanEditor.svelte';
+  import NutritionCoachButton from './NutritionCoachButton.svelte';
 
   let { onClose, initialTab = 'habits' }: { onClose: () => void; initialTab?: 'habits' | 'goals' | 'meals' } = $props();
   // svelte-ignore state_referenced_locally
@@ -18,5 +19,9 @@
     {#if tab === 'habits'}<HabitsEditor />
     {:else if tab === 'goals'}<GoalsEditor />
     {:else}<MealPlanEditor />{/if}
+    <div class="pt-2 border-t border-border space-y-1.5">
+      <NutritionCoachButton />
+      <p class="text-caption text-content-subtle px-1">The AI suggests habits, goals and meal plans from your weight trend, what you logged and your phases; you tick what to keep.</p>
+    </div>
   </div>
 </Sheet>
