@@ -574,3 +574,15 @@ The Java was never compiled or run (no Android SDK in the cloud session); the re
 - 41.9 AI Coach → Food: presets, prompt size, copy/share; paste a reply: Habits / Weight & habit goals / Meal plans in the review; unticking a new habit unticks a goal that names it; apply; Plan history → undo restores habits, goals and meal plans but keeps every ticked day and food note.
 - 41.10 Change plan prompt with habits: "My Habits, Goals and Food" and the nutrition contract; Settings → What the AI sees → "Habits, goals and food" off removes both.
 - 41.11 Drive sync with two devices: ticks on both phones on the same day for different habits both arrive; the same habit changed on both: the later one wins.
+
+## 42. Breaks in a session (2026-12-12)
+
+- 42.1 Live session → Pause: the break panel (timer, reason chips, note). Back to it / Resume with a reason: goes on, no question. Under a minute: not kept, not asked.
+- 42.2 Pause, no reason, wait over a minute, Resume: "Why the break?" (one tap or Skip); the session stays paused until answered.
+- 42.3 Pause and Resume from the Android notification: next time the session screen is open it asks why, once.
+- 42.4 Menu (…) → Plan a break: kind, minutes, after which item, note; the row appears between the items; tap to change or remove; the header's time left adds "+ 30m break".
+- 42.5 When the items before it are done the planned break is highlighted; Start: countdown with the note (food: the meal plan's snack, if it has one); at zero one buzz and "time to go on"; it runs on as "over"; Back to it records it against the plan.
+- 42.6 Kill the app during a break, reopen: still paused, same break timer and reason.
+- 42.7 Finish during a break: the break is recorded; the saved session (edit it) lists the breaks taken.
+- 42.8 Session editor and Phases → a template: "Plan a break"; a week following the phase gets it; a live session from it shows it.
+- 42.9 AI Coach → Change plan: a reply with "breaks" in a session (or "set": { "breaks": [...] }) shows "breaks: food break 25 min after item 1" in the review; applied; Undo takes it back. Completed sessions in the prompt list the breaks taken (Session notes switch on); Food mode lists food breaks.

@@ -355,3 +355,72 @@ describe("editing through the store", () => {
     expect(s.isActive).toBe(false);
   });
 });
+
+describe("breaks (a pause is a break)", () => {
+  it("asks for the reason of a break long enough to keep, records it with the reason, and never counts it as time", () => {
+    const s = new SessionStore();
+    s.start(workout());
+    vi.advanceTimersByTime(10 * 60_000);
+    s.pause();
+    expect(s.openBreak).not.toBeNull();
+    vi.advanceTimersByTime(30_000);
+    expect(s.needsReason).toBe(false);
+    vi.advanceTimersByTime(7 * 60_000);
+    expect(s.needsReason).toBe(true);
+    expect(s.breakMs).toBe(7.5 * 60_000);
+    s.describeBreak({ note: "pasta" });
+    s.resume({ reason: "food" });
+    expect(s.isPaused).toBe(false);
+    expect(s.askReasonFor).toBeNull();
+    expect(s.workout!.breaks).toEqual([expect.objectContaining({ minutes: 7.5, reason: "food", note: "pasta", at: 0 })]);
+    expect(s.elapsedMinutes).toBe(10);
+  });
+
+  it("a resume that could not ask (the notification) asks afterwards, once", () => {
+    const s = new SessionStore();
+    s.start(workout());
+    s.pause();
+    vi.advanceTimersByTime(5 * 60_000);
+    s.resume();
+    const id = s.askReasonFor!;
+    expect(id).toBeTruthy();
+    s.explainBreak(id, "interrupted", "phone");
+    expect(s.askReasonFor).toBeNull();
+    expect(s.workout!.breaks![0]).toMatchObject({ reason: "interrupted", note: "phone" });
+    // Skipping the question closes it with no reason.
+    s.pause();
+    vi.advanceTimersByTime(3 * 60_000);
+    s.resume();
+    s.explainBreak(s.askReasonFor!);
+    expect(s.askReasonFor).toBeNull();
+    expect(s.workout!.breaks![1].reason).toBeUndefined();
+  });
+
+  it("a planned break: started, counts down, recorded against the plan; finishing during a break records it", () => {
+    const s = new SessionStore();
+    s.start(workout());
+    s.setPlannedBreaks([{ id: "din", at: 1, minutes: 30, kind: "food" }]);
+    expect(s.duePlannedBreak).toBeUndefined();
+    s.logExercise("a", { duration: 20 });
+    expect(s.duePlannedBreak?.id).toBe("din");
+    s.startPlannedBreak("din");
+    expect(s.needsReason).toBe(false);
+    vi.advanceTimersByTime(32 * 60_000);
+    const done = s.buildCompletedWorkout()!;
+    expect(done.breaks).toEqual([expect.objectContaining({ plannedId: "din", minutes: 32, reason: "food" })]);
+    expect(done.plannedBreaks).toEqual([{ id: "din", at: 1, minutes: 30, kind: "food" }]);
+  });
+
+  it("an open break survives the app being closed", () => {
+    const first = new SessionStore();
+    first.start(workout());
+    first.pause();
+    first.describeBreak({ reason: "rest" });
+    vi.advanceTimersByTime(4 * 60_000);
+    const restored = new SessionStore();
+    expect(restored.openBreak).toMatchObject({ reason: "rest" });
+    expect(restored.breakMs).toBe(4 * 60_000);
+    restored.resume();
+    expect(restored.workout!.breaks![0]).toMatchObject({ minutes: 4, reason: "rest" });
+  });
+});
