@@ -9,7 +9,8 @@
  * exercises[{exerciseTypeName, values}]) so the AI can copy what it sees
  * into an edit. One compact JSON object per line keeps the prompt short.
  */
-import type { BenchmarkTypeDef, ValueDef, Circuit, DayOfWeek, ExerciseGroup, ExerciseSlot, ExerciseTypeDef, PhaseDef, PlanAlternative, TrainingBlock, WeekNote, DismissedSession, Workout, WorkoutTemplate } from "../types";
+import type { BenchmarkTypeDef, ValueDef, Circuit, DayOfWeek, ExerciseGroup, ExerciseSlot, ExerciseTypeDef, PhaseDef, PlanAlternative, TrainingBlock, WeekNote, DismissedSession, Workout, WorkoutTemplate, PlannedBreak } from "../types";
+import { plannedBreaksOf } from "../session/breaks";
 import { allOccurrenceKeys, describeChanges, occurrenceFirstDay, weekAndDayOf } from "../planning/planB";
 import { getDominantBlockForWeek, blockFirstWeekId, blockLastWeekId } from "../planning/trainingBlocks";
 import { sortWorkoutsBySchedule } from "../planning/sortWorkouts";
@@ -57,7 +58,15 @@ type Session = {
   plannedDuration?: number;
   notes?: string;
   exercises: (Exercise | { circuit: Record<string, unknown>; exercises: Exercise[] })[];
+  /** Planned breaks, in the change-set shape: after how many entries of "exercises". */
+  breaks?: { after: number; minutes: number; kind: string; note?: string }[];
 };
+
+/** A session's planned breaks as the change set writes them. */
+function breaksOf(w: { exercises: ExerciseSlot[]; groups?: ExerciseGroup[]; plannedBreaks?: PlannedBreak[] }): Session["breaks"] {
+  const list = plannedBreaksOf(w);
+  return list.length ? list.map((b) => compact({ after: b.at, minutes: b.minutes, kind: b.kind, note: b.note }) as NonNullable<Session["breaks"]>[number]) : undefined;
+}
 type Exercise = { exerciseTypeName?: string; test?: string; conditions?: Record<string, unknown>; values?: Record<string, unknown> };
 
 /** What a test slot's conditions mean, by the names the test's fields have. */
@@ -96,11 +105,11 @@ function exercisesOf(w: { exercises: ExerciseSlot[]; groups?: ExerciseGroup[] },
 }
 
 function templateSession(t: WorkoutTemplate, types: ExerciseTypeDef[], tests: TestLookup, noNotes = false): Session {
-  return compact({ name: t.name, dayOfWeek: t.dayOfWeek, startTime: t.startTime, place: t.location, plannedDuration: t.plannedDuration, notes: t.description, exercises: exercisesOf({ exercises: t.exercises ?? [], groups: t.groups }, types, tests, noNotes) }) as Session;
+  return compact({ name: t.name, dayOfWeek: t.dayOfWeek, startTime: t.startTime, place: t.location, plannedDuration: t.plannedDuration, notes: t.description, exercises: exercisesOf({ exercises: t.exercises ?? [], groups: t.groups }, types, tests, noNotes), breaks: breaksOf({ exercises: t.exercises ?? [], groups: t.groups, plannedBreaks: t.plannedBreaks }) }) as Session;
 }
 
 function workoutSession(w: Workout, types: ExerciseTypeDef[], tests: TestLookup): Session {
-  return compact({ name: w.notes, dayOfWeek: w.dayOfWeek, startTime: w.startTime, place: w.location, plannedDuration: w.plannedDuration, notes: w.description, exercises: exercisesOf(w, types, tests) }) as Session;
+  return compact({ name: w.notes, dayOfWeek: w.dayOfWeek, startTime: w.startTime, place: w.location, plannedDuration: w.plannedDuration, notes: w.description, exercises: exercisesOf(w, types, tests), breaks: breaksOf(w) }) as Session;
 }
 
 export function buildPlanContext(input: PlanContextInput): string {

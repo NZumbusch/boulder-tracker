@@ -19,7 +19,7 @@
  * (`changePlanner.ts`), because the answer depends on the user's data and
  * on the other changes in the same document.
  */
-import type { DayOfWeek, ExerciseValues, ParameterBlock, PlanSide } from "../types";
+import type { BreakReason, DayOfWeek, ExerciseValues, ParameterBlock, PlanSide } from "../types";
 import { PARAMETER_LABELS } from "../constants";
 import { addDaysIso, getWeekIdRange, weekIdOfIso } from "../dateUtils";
 import { resolveValueFieldName } from "./valueSpec";
@@ -90,6 +90,16 @@ export interface CSSession {
   /** Where: the name of one of the athlete's places (or any text). */
   place?: string;
   exercises: CSItem[];
+  /** Planned breaks (dinner, a long rest): after how many entries of "exercises". */
+  breaks?: CSBreak[];
+}
+
+/** A planned break in a session: after the `after`-th entry of its "exercises" (a circuit is one entry; 0 = before the first). */
+export interface CSBreak {
+  after: number;
+  minutes: number;
+  kind: BreakReason;
+  note?: string;
 }
 
 /** Picks one existing session: by name, by day, or both. */
@@ -130,6 +140,8 @@ export interface CSSessionFields {
   notes?: string;
   /** "" clears it. */
   place?: string;
+  /** Replaces the session's planned breaks; [] removes them all. */
+  breaks?: CSBreak[];
 }
 
 export type CSSessionChange =
@@ -413,6 +425,7 @@ function validateSession(raw: unknown, path: string, issues: Issues): CSSession 
     notes: validateNote(raw.notes, `${path}.notes`, issues),
     place: validatePlaceName(raw.place, `${path}.place`, issues),
     exercises: raw.exercises === undefined ? [] : validateItems(raw.exercises, `${path}.exercises`, issues),
+    ...(raw.breaks !== undefined ? { breaks: validateBreaks(raw.breaks, `${path}.breaks`, issues) } : {}),
   };
   return name ? session : null;
 }
@@ -539,7 +552,35 @@ function validateSessionFields(raw: unknown, path: string, issues: Issues): CSSe
   if (raw.plannedDuration !== undefined) fields.plannedDuration = validateDurationMinutes(raw.plannedDuration, `${path}.plannedDuration`, issues);
   if (raw.notes !== undefined) fields.notes = typeof raw.notes === "string" ? raw.notes.trim() : validateNote(raw.notes, `${path}.notes`, issues);
   if (raw.place !== undefined) fields.place = validatePlaceName(raw.place, `${path}.place`, issues, true);
+  if (raw.breaks !== undefined) fields.breaks = validateBreaks(raw.breaks, `${path}.breaks`, issues);
   return fields;
+}
+
+const BREAK_KINDS: BreakReason[] = ["food", "rest", "interrupted", "moving", "pain", "other"];
+
+/** A session's planned breaks: each needs "after" and "minutes"; an unknown kind is taken as "rest". */
+function validateBreaks(raw: unknown, path: string, issues: Issues): CSBreak[] {
+  if (!Array.isArray(raw)) {
+    issues.push({ path, message: `Expected a list of breaks like [{ "after": 2, "minutes": 30, "kind": "food" }], got ${JSON.stringify(raw)}.` });
+    return [];
+  }
+  const out: CSBreak[] = [];
+  raw.forEach((b, i) => {
+    const p = `${path}[${i}]`;
+    if (!isPlainObject(b)) { issues.push({ path: p, message: `Expected a break, got ${JSON.stringify(b)}.` }); return; }
+    const after = typeof b.after === "number" && Number.isInteger(b.after) && b.after >= 0 ? b.after : undefined;
+    if (after === undefined) { issues.push({ path: `${p}.after`, message: 'Needs "after": how many of the session\'s exercises (a circuit counts once) come before the break, 0 = before the first.' }); return; }
+    const minutes = typeof b.minutes === "number" && Number.isFinite(b.minutes) ? Math.round(b.minutes) : NaN;
+    if (!(minutes >= 1 && minutes <= 240)) { issues.push({ path: `${p}.minutes`, message: "A break is 1-240 whole minutes." }); return; }
+    let kind: BreakReason = "rest";
+    if (b.kind !== undefined) {
+      if (BREAK_KINDS.includes(b.kind as BreakReason)) kind = b.kind as BreakReason;
+      else pushRepair(issues, `${p}.kind`, `${JSON.stringify(b.kind)} is not a kind of break (${BREAK_KINDS.join(", ")}) - taken as "rest".`);
+    }
+    const note = typeof b.note === "string" ? b.note.trim().replace(/\s+/g, " ").slice(0, 200) : undefined;
+    out.push({ after, minutes, kind, ...(note ? { note } : {}) });
+  });
+  return out;
 }
 
 function validateSessionChange(raw: unknown, path: string, issues: Issues): CSSessionChange | null {

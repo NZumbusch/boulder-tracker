@@ -44,6 +44,12 @@ const PLAN_B = `4) "planB" - uncertain days: a second version of a few days (e.g
 
 `;
 
+/** Planned breaks in a SESSION - kept next to the validator (changeSetPrompt.test checks the field names). */
+export const BREAKS_RULES = `  BREAK (in a session's "breaks"): { "after": 2, "minutes": 30, "kind": "food", "note": "Dinner: rice, chicken, little fat - eat slowly" }
+  - Planned breaks in a long session: a meal in a 3-hour evening, a long rest between a hard block and a second one, moving from the gym to the crag. "after" = how many entries of the session's "exercises" come before it (a circuit is one entry; 0 = before the first). "kind": "food", "rest", "moving" or "other". "minutes": whole minutes, 1-240; "plannedDuration" includes them. A food break's "note" says what to eat (fit My Habits, Goals and Food when given).
+  - Breaks are never training time and add no load. Only where a session is long enough to need one (about 2.5 hours and up, or two blocks) or I ask; a short session has none.
+  - "breaks" on a past session (Completed Sessions) are the breaks I really took - where, why, how long, planned or not. Plan around them: if I keep stopping to eat after two hours, plan the food break there; repeated "pain" or "rest" breaks in the same place say the session is too long or too hard there.`;
+
 /** Which optional parts of the contract go into the prompt. Everything is on when nothing is said. */
 export interface ChangeSetPromptOptions {
   /** Plan B ("planB"): only worth its text when uncertain days are in play or asked for. */
@@ -134,7 +140,7 @@ Applied in this order: ${order.map((s) => `"${s}"`).join(", then ")}. A later se
   Any entry may carry "notes" (a note for that week, applied to each week of a range); "blockNotes" needs "phase". Completed sessions are never changed. Leave out weeks you don't change.
 
 ${planB ? PLAN_B : ""}${notes ? `${COACH_NOTES_INSTRUCTIONS}\n\n` : ""}${places ? `${AI_PLACES_INSTRUCTIONS}\n\n` : ""}${nutrition ? `7) NUTRITION - habits, goals and meal plans (only when I ask about food, weight, supplements or habits, or a phase change calls for new goals: a hypertrophy phase wants a gain and more protein, a performance phase steady weight):\n${AI_NUTRITION_INSTRUCTIONS}\n\n` : ""}SESSION (in "sessions" and an "add" session change):
-  { "name": "Limit bouldering", "dayOfWeek": "Tuesday", "startTime": "18:00", "plannedDuration": 90, "place": "Steinbock Konstanz", "notes": "About the session as a whole", "exercises": [ EXERCISE, ... ] }
+  { "name": "Limit bouldering", "dayOfWeek": "Tuesday", "startTime": "18:00", "plannedDuration": 90, "place": "Steinbock Konstanz", "notes": "About the session as a whole", "exercises": [ EXERCISE, ... ], "breaks": [ BREAK, ... ] }
   EXERCISE: { "exerciseTypeName": "Limit Bouldering", "values": { ... } }
   CIRCUIT (in a session's "exercises", like an EXERCISE):
     { "circuit": "Core A" }   or   { "circuit": "Core A", "rounds": 4, "transition": 20, "roundRest": 45 }   (a saved circuit, optionally re-timed - how to progress it)
@@ -144,13 +150,14 @@ ${planB ? PLAN_B : ""}${notes ? `${COACH_NOTES_INSTRUCTIONS}\n\n` : ""}${places 
   - A REPEATER (any on/off intervals) can be a member: "timeOn" (seconds per hang), "reps" (hangs per set), "timeOff" (rest between hangs). The app runs hang / rest / hang... with a rep counter, then moves on; the circuit's "transition" and "roundRest" are the rests between sets. E.g. 7 s on, 3 s off, 6 hangs, 3 rounds = { "exerciseTypeName": "Hangboard repeaters", "values": { "timeOn": 7, "timeOff": 3, "reps": 6 } } in a circuit with "rounds": 3, "roundRest": 120.
   - ONE SET IS ONE TURN: a one-sided exercise ("per side", single-leg/arm) needs "reps": 2, "timeOn" = time per side, "timeOff" = pause to switch, e.g. { "timeOn": 30, "timeOff": 5, "reps": 2, "repLabel": "Side" } ("repLabel" makes the timer say "Side 1/2" and "Switch"; "Arm"/"Leg" likewise). Without "reps": 2 the app does ONE hold per round. Never write "per side" in notes without "reps": 2.
   - Use a superset to fill a long rest (weighted pull-ups 4 x 6 with antagonist push work between sets; rounds = the pull-up sets, "roundRest" chosen so they still get the rest they need). Circuits suit core, prehab and conditioning blocks. Never superset two hard finger or max-strength exercises.
-  - "name" required; "dayOfWeek" (Monday ... Sunday), "startTime" ("HH:mm", 24-hour), "plannedDuration" (whole minutes incl. warm-up) optional.
+  - "name" required; "dayOfWeek" (Monday ... Sunday), "startTime" ("HH:mm", 24-hour), "plannedDuration" (whole minutes incl. warm-up and planned breaks) optional.
+${BREAKS_RULES}
   - "place" (optional): the name of one of "My Places" above, exactly as written (no such section: leave it out${places ? ', or add the place in "places" in this answer' : ""}). Pick what suits the session - a board session where there is a board, outdoor work at a crag - and check opening hours against the start time. Other text is accepted but has no weather or notes behind it.
 ${tests ? `${TESTS}` : ""}
 SESSION CHANGE (in "sessionChanges"):
   { "action": "add", "session": SESSION }
   { "action": "remove", "match": { "name": "Recovery", "dayOfWeek": "Sunday" } }
-  { "action": "edit", "match": { "dayOfWeek": "Thursday" }, "set": { "name": ..., "dayOfWeek": ..., "startTime": ..., "plannedDuration": ..., "place": ..., "notes": ... }, "exerciseChanges": [ EXERCISE CHANGE, ... ] }
+  { "action": "edit", "match": { "dayOfWeek": "Thursday" }, "set": { "name": ..., "dayOfWeek": ..., "startTime": ..., "plannedDuration": ..., "place": ..., "notes": ..., "breaks": [ BREAK, ... ] }, "exerciseChanges": [ EXERCISE CHANGE, ... ] }   ("breaks" replaces the session's planned breaks; [] removes them)
   { "action": "edit", "match": { "name": "Board" }, "exercises": [ EXERCISE, ... ] }   (replaces all of that session's exercises)
   - "match" picks exactly one existing session by "name" and/or "dayOfWeek" as shown above; give both if one alone is ambiguous. "set" holds only what changes. "exercises" and "exerciseChanges" can't both be in one edit.
   - To move a session to another day, "edit" its "dayOfWeek" (and "startTime"). To fold a session into another one (a catch-up, two days merged), add its exercises there AND "remove" the original. Never leave the original planned next to what replaces it: it would count as a missed session.

@@ -1,4 +1,6 @@
 import type {
+  SessionBreak,
+  PlannedBreak,
   AnalyticsCategory,
   Benchmark,
   BenchmarkTypeDef,
@@ -192,6 +194,8 @@ export interface RecentWorkoutSummary {
   howItWent?: string;
   /** The plan-side note (`Workout.description`) - only when sharing it for past sessions is on. */
   planNote?: string;
+  /** Breaks taken in it, in order ("after 2 items: food 32 min (planned 30) - pasta"), with the "how it went" notes switch. */
+  breaks?: string[];
   exercises: RecentWorkoutExerciseSummary[];
 }
 
@@ -204,6 +208,15 @@ export interface WorkoutNoteSharing {
 /** The notes switches as `AISharingPreferences` stores them: "how it went" defaults on, the plan note off. */
 export function workoutNoteSharing(sharing: Pick<AISharingPreferences, "sessionNotes" | "planNotesInHistory">): WorkoutNoteSharing {
   return { logNotes: sharing.sessionNotes !== false, planNotes: sharing.planNotesInHistory === true };
+}
+
+/** A taken break in a line: where, why, how long (against the plan), its note. */
+export function breakSummary(b: SessionBreak, planned: PlannedBreak[] | undefined): string {
+  const plan = b.plannedId ? planned?.find((p) => p.id === b.plannedId) : undefined;
+  const where = b.at === 0 ? "before the first item" : `after ${b.at} item${b.at === 1 ? "" : "s"}`;
+  const time = new Date(b.startedAt);
+  const clock = Number.isNaN(time.getTime()) ? "" : ` at ${String(time.getHours()).padStart(2, "0")}:${String(time.getMinutes()).padStart(2, "0")}`;
+  return `${where}${clock}: ${b.reason ?? "no reason given"} ${Math.round(b.minutes)} min${plan ? ` (planned ${plan.minutes})` : " (unplanned)"}${b.note ? ` - ${b.note}` : ""}`;
 }
 
 export function summarizeWorkout(w: Workout, exerciseTypes: ExerciseTypeDef[], notes: WorkoutNoteSharing = { logNotes: true, planNotes: false }): RecentWorkoutSummary {
@@ -224,6 +237,7 @@ export function summarizeWorkout(w: Workout, exerciseTypes: ExerciseTypeDef[], n
     systemic: w.systemic,
     ...(notes.logNotes && w.logNotes?.trim() ? { howItWent: w.logNotes.trim() } : {}),
     ...(notes.planNotes && w.description?.trim() ? { planNote: w.description.trim() } : {}),
+    ...(notes.logNotes && w.breaks?.length ? { breaks: w.breaks.map((b) => breakSummary(b, w.plannedBreaks)) } : {}),
     exercises: w.exercises.map((e) => {
       const v = slotValues(e);
       const group = e.groupId ? w.groups?.find((g) => g.id === e.groupId) : undefined;

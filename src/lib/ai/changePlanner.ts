@@ -45,6 +45,7 @@ import type {
   HabitDef,
   GoalSet,
   MealPlan,
+  PlannedBreak,
 } from "../types";
 import { workoutPlannedLoad } from "../analytics/load";
 import { generateId } from "../utils";
@@ -55,8 +56,8 @@ import { getDominantBlockForWeek, blockLastWeekId } from "../planning/trainingBl
 import { projectWeekWorkouts, type WeekProjectionContext } from "../planning/weekProjection";
 import { appendAINote, weekNoteText } from "../planning/notes";
 import { normalizeName, resolveNewExerciseTypeCategory } from "./planImport";
-import { PARAMETER_BLOCKS, isCircuitItem, type AIChangeSet, type CSCircuit, type CSExerciseChange, type CSItem, type CSSession, type CSSessionChange, type CSSessionMatch } from "./changeSet";
-import { normaliseGroups } from "../exercise/groups";
+import { PARAMETER_BLOCKS, isCircuitItem, type AIChangeSet, type CSCircuit, type CSExerciseChange, type CSItem, type CSSession, type CSSessionChange, type CSSessionMatch, type CSBreak } from "./changeSet";
+import { normaliseGroups, workoutItems } from "../exercise/groups";
 import { planNutrition, nutritionItemIds } from "./nutritionChanges";
 import type { AIExercise } from "./schema";
 import { slotValues } from "../exerciseSlot";
@@ -423,9 +424,21 @@ function checkPlace(ctx: Ctx, place: string | undefined, item: ChangeItem) {
   if (!placeByName(ctx.state.places, place) && !ctx.newPlaceNames.some((n) => samePlaceName(n, place))) item.warnings.push(`"${place}" is not one of your saved places - kept as text, so it has no weather and the coach has no notes on it.`);
 }
 
+/** A session's planned breaks from the change set: by position among its items (an entry of "exercises" is one item). */
+function breaksFrom(ctx: Ctx, list: CSBreak[] | undefined, items: number, item: ChangeItem, where: string): PlannedBreak[] | undefined {
+  if (!list?.length) return undefined;
+  return list.map((b) => {
+    if (b.after > items) item.warnings.push(`${where}: a break "after" ${b.after}, but it has ${items} item${items === 1 ? "" : "s"} - it goes at the end.`);
+    return { id: ctx.newId(), at: Math.min(b.after, items), minutes: b.minutes, kind: b.kind, ...(b.note ? { note: b.note } : {}) };
+  });
+}
+
+const breakLine = (b: PlannedBreak) => `${b.kind === "food" ? "food break" : b.kind === "rest" ? "rest" : `${b.kind} break`} ${b.minutes} min ${b.at === 0 ? "at the start" : `after item ${b.at}`}${b.note ? ` ("${b.note}")` : ""}`;
+
 function templateFromSession(ctx: Ctx, s: CSSession, item: ChangeItem): WorkoutTemplate {
   checkPlace(ctx, s.place, item);
   const built = buildItems(ctx, s.exercises, item);
+  const plannedBreaks = breaksFrom(ctx, s.breaks, workoutItems(built).length, item, s.name);
   return {
     id: ctx.newId(),
     name: s.name,
@@ -436,12 +449,14 @@ function templateFromSession(ctx: Ctx, s: CSSession, item: ChangeItem): WorkoutT
     ...(s.notes ? { description: s.notes } : {}),
     exercises: built.exercises,
     ...(built.groups?.length ? { groups: built.groups } : {}),
+    ...(plannedBreaks ? { plannedBreaks } : {}),
   };
 }
 
 function workoutFromSession(ctx: Ctx, weekId: string, s: CSSession, item: ChangeItem): Workout {
   checkPlace(ctx, s.place, item);
   const { exercises, groups } = buildItems(ctx, s.exercises, item);
+  const plannedBreaks = breaksFrom(ctx, s.breaks, workoutItems({ exercises, groups }).length, item, s.name);
   return {
     id: ctx.newId(),
     status: "planned",
@@ -457,6 +472,7 @@ function workoutFromSession(ctx: Ctx, weekId: string, s: CSSession, item: Change
     plannedLoad: workoutPlannedLoad(exercises, groups),
     exercises,
     ...(groups?.length ? { groups } : {}),
+    ...(plannedBreaks ? { plannedBreaks } : {}),
   };
 }
 
@@ -475,6 +491,7 @@ interface EditableSession {
   plannedDuration?: number;
   exercises: ExerciseSlot[];
   groups?: ExerciseGroup[];
+  plannedBreaks?: PlannedBreak[];
 }
 
 function matchSessions<T extends EditableSession>(sessions: T[], match: CSSessionMatch): T[] {
@@ -654,6 +671,15 @@ function applySessionChanges<T extends EditableSession>(
       next.exercises = r.slots;
       next.groups = r.groups;
       fieldLines.push(...r.lines);
+    }
+    if (set.breaks !== undefined) {
+      const items = workoutItems(next).length;
+      const made = breaksFrom(ctx, set.breaks, items, item, `${where} ${label}`) ?? [];
+      const before = (target.plannedBreaks ?? []).map(breakLine);
+      const after = made.map(breakLine);
+      if (before.join("|") !== after.join("|")) fieldLines.push(made.length ? `breaks: ${after.join(", ")}` : "breaks removed");
+      if (made.length) next.plannedBreaks = made;
+      else delete next.plannedBreaks;
     }
     result = result.map((s) => (s === target ? next : s));
     lines.push(`~ ${label}: ${fieldLines.join("; ") || "no change"}`);
@@ -1457,7 +1483,7 @@ export function planChanges(set: AIChangeSet, state: PlannerState, selected?: Se
       return d >= startDay && d <= endDay ? d - startDay : undefined;
     };
     const outside = (w: Workout) => item.errors.push(`${sessionLabel(w)} (${weekRangeLabel([w.weekId])}) is outside this Plan B's days.`);
-    const comparable = (w: Workout) => JSON.stringify([w.notes, w.description, w.dayOfWeek, w.startTime, w.location, w.plannedDuration, w.exercises.map((e) => [e.typeId, e.prescribed])]);
+    const comparable = (w: Workout) => JSON.stringify([w.notes, w.description, w.dayOfWeek, w.startTime, w.location, w.plannedDuration, w.exercises.map((e) => [e.typeId, e.prescribed]), w.plannedBreaks ?? []]);
 
     for (const { weekId, sessionChanges } of change.changes) {
       const origin = ctx.weekOrigin.get(weekId);
@@ -1628,7 +1654,7 @@ function sessionLabelsDiff(before: Workout[], after: Workout[]): string[] {
 }
 
 function asEditable(templates: WorkoutTemplate[]): EditableSession[] {
-  return templates.map((t) => ({ id: t.id, notes: t.name, description: t.description, dayOfWeek: t.dayOfWeek, startTime: t.startTime, ...(t.location ? { location: t.location } : {}), plannedDuration: t.plannedDuration, exercises: t.exercises, ...(t.groups ? { groups: t.groups } : {}) }));
+  return templates.map((t) => ({ id: t.id, notes: t.name, description: t.description, dayOfWeek: t.dayOfWeek, startTime: t.startTime, ...(t.location ? { location: t.location } : {}), plannedDuration: t.plannedDuration, exercises: t.exercises, ...(t.groups ? { groups: t.groups } : {}), ...(t.plannedBreaks?.length ? { plannedBreaks: t.plannedBreaks } : {}) }));
 }
 
 function fromEditable(sessions: EditableSession[]): WorkoutTemplate[] {
@@ -1642,6 +1668,7 @@ function fromEditable(sessions: EditableSession[]): WorkoutTemplate[] {
     ...(s.description ? { description: s.description } : {}),
     exercises: s.exercises,
     ...(s.groups?.length ? { groups: s.groups } : {}),
+    ...(s.plannedBreaks?.length ? { plannedBreaks: s.plannedBreaks } : {}),
   }));
 }
 

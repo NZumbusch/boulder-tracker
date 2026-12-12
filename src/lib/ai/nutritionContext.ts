@@ -1,4 +1,5 @@
-import type { DailyMetricEntry, FoodNote, GoalSet, HabitDef, HabitEntry, MealPlan, PhaseDef, TrainingBlock, WeightGoal } from "../types";
+import type { DailyMetricEntry, FoodNote, GoalSet, HabitDef, HabitEntry, MealPlan, PhaseDef, TrainingBlock, WeightGoal, Workout } from "../types";
+import { breakSummary } from "./context";
 import { activeHabits, adherence, hasTarget } from "../habits/habits";
 import { GLOBAL_GOALS_ID, MEAL_DAY_TYPES, phaseTypeOnDay, resolveGoals } from "../habits/standingGoals";
 import { shiftIso } from "../habits/days";
@@ -23,6 +24,8 @@ export interface NutritionSource {
   dailyMetrics: readonly DailyMetricEntry[];
   phaseDefs: readonly PhaseDef[];
   trainingBlocks: readonly TrainingBlock[];
+  /** Sessions, for the food breaks taken in them (optional). */
+  workouts?: readonly Workout[];
 }
 
 export interface NutritionContextOptions {
@@ -93,6 +96,15 @@ export function buildNutritionContext(src: NutritionSource, today: string, opts:
       const label = MEAL_DAY_TYPES.find((t) => t.id === m.dayType)?.label ?? m.dayType;
       out.push(`- ${m.phaseId ? phaseName(m.phaseId) : "Always"} · ${label}: ${m.meals.map((x) => `${x.name}: ${x.text}`).join(" | ")}${m.note ? ` (note: ${m.note})` : ""}`);
     }
+  }
+
+  const breakFrom = shiftIso(today, -27);
+  const foodBreaks = (src.workouts ?? [])
+    .filter((w) => w.status === "completed" && w.date && w.date.slice(0, 10) >= breakFrom && w.date.slice(0, 10) <= today)
+    .flatMap((w) => (w.breaks ?? []).filter((b) => b.reason === "food").map((b) => `- ${w.date!.slice(0, 10)} ${w.notes || "session"}: ${breakSummary(b, w.plannedBreaks)}`));
+  if (foodBreaks.length) {
+    out.push("FOOD BREAKS IN MY SESSIONS (last 4 weeks):");
+    out.push(...foodBreaks);
   }
 
   const from = shiftIso(today, -(foodDays - 1));

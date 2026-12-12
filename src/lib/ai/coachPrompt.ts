@@ -323,7 +323,7 @@ export function buildCoachPromptFor(
 }
 
 /** The habits-and-food block for a prompt, or "" when sharing it is off or there is nothing. Fields named one by one (getters). */
-export function nutritionFor(source: Partial<NutritionSource> & { aiSharing: AISharingPreferences }, asOf: Date): string {
+export function nutritionFor(source: Partial<NutritionSource> & { aiSharing: AISharingPreferences; workouts?: readonly import('../types').Workout[] }, asOf: Date): string {
   if (source.aiSharing.nutrition === false || !source.habitDefs) return "";
   return buildNutritionContext({
     habitDefs: source.habitDefs ?? [],
@@ -334,5 +334,6 @@ export function nutritionFor(source: Partial<NutritionSource> & { aiSharing: AIS
     dailyMetrics: source.dailyMetrics ?? [],
     phaseDefs: source.phaseDefs ?? [],
     trainingBlocks: source.trainingBlocks ?? [],
+    workouts: source.workouts ?? [],
   }, localIsoDate(asOf));
 }

@@ -1,0 +1,35 @@
+# Breaks in sessions (2026-12-12)
+
+Nathan, during a long session: a pause should not just stop the clock. It should be kept (when, how long, why), breaks like dinner should be plannable with a note, and the AI coach should know about them and plan them.
+
+## Decisions (survey, 2026-12-12)
+
+| Question | Decision |
+| --- | --- |
+| Pause vs break | **One button**: Pause opens the break panel (timer, reason, note). Every pause of a minute or more is kept as a break. |
+| Asking why | **Always ask**: resuming without a reason opens "Why the break?" (one tap, or Skip). A break that ended without one (the notification's Resume) is asked about when the session screen is next open. |
+| Planned break's end | **Alert, you continue**: countdown with the note (and the meal plan's snack for a food break); at zero one buzz and "time to go on"; the next exercise starts when you tap; running over is fine and recorded. |
+| What the AI sees | **Every break**: where, when, reason, minutes, planned or not, note - in Completed Sessions, behind the "Session notes" sharing switch. |
+
+## Data (no version bump)
+
+- `Workout.plannedBreaks` / `WorkoutTemplate.plannedBreaks`: `PlannedBreak { id, at, minutes, kind, note? }`; templates carry them onto every week's session.
+- `Workout.breaks`: `SessionBreak { id, startedAt, minutes, at, reason?, note?, plannedId? }` - the breaks taken.
+- `ActiveSession.openBreak` while paused (kept with the running session on the device).
+- Optional fields only, so no data version bump: older app versions keep them untouched in the records they sync.
+
+## Judgment calls
+
+- **Placed by position** (`at` = items before it, a circuit counts as one), not by exercise id: template slots get new ids in every week (`generateWorkoutsFromTemplate`), and a position never lands inside a circuit. Positions are clamped when read, so deleting items can't break them.
+- **Separate lists, not break "exercises"**: a break as a slot would need special-casing in ~60 files (load, adherence, counts, PDF, AI...), like test slots. As a list beside the exercises nothing that counts exercises changes.
+- A pause **under one minute** is a breather: not recorded, not asked about. A planned break is recorded however short.
+- Break time is never training time: the session clock stops (as before), so actual duration, load and the learned exercise times are unchanged.
+- Pace: the planned length (`plannedDuration`) is wall-clock and includes the planned breaks; the exercises share what is left of it; the finish estimate adds the planned breaks still to come. The header reads "~1h 30m left + 30m break".
+- Starting a planned break while already paused takes over the open break (its start time stays).
+- Finishing during a break records the break as it stands.
+- The AI change set: a SESSION's `"breaks": [{ "after", "minutes", "kind", "note" }]` (`after` = entries of "exercises" before it); a session edit's `set.breaks` replaces them, `[]` removes. The plan context shows planned breaks in the same shape. The Food coach also sees the food breaks of the last 4 weeks.
+- The planned-break end alert is a haptic and a message in the app; there is no system notification when the app is in the background (not built).
+
+## Not verified
+
+Headless only, like everything recent: not on a phone (haptics, the notification's Pause/Resume during a break, the app being killed during a break).
