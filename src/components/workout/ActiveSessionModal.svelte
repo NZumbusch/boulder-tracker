@@ -68,7 +68,7 @@
   import BreakRow from './BreakRow.svelte';
   import BreakReasonSheet from './BreakReasonSheet.svelte';
   import PlannedBreakSheet from './PlannedBreakSheet.svelte';
-  import { plannedBreaksOf, positionOfSlot, pendingPlannedBreaks } from '../../lib/session/breaks';
+  import { plannedBreaksOf, positionOfSlot, BREAK_REASONS } from '../../lib/session/breaks';
   import type { PlannedBreak } from '../../lib/types';
   import Icon from '@iconify/svelte';
   import OverflowMenu, { type OverflowItem } from '../ui/OverflowMenu.svelte';
@@ -456,10 +456,13 @@
   /** The breaks to show before item `k` (k = items.length: after the last): planned ones, and ones taken unplanned. */
   function breaksAt(k: number): { planned?: PlannedBreak; taken?: import('../../lib/types').SessionBreak }[] {
     const taken = store.workout?.breaks ?? [];
-    return [
-      ...plannedList.filter((b) => b.at === k).map((b) => ({ planned: b, taken: taken.find((t) => t.plannedId === b.id) })),
-      ...taken.filter((t) => !t.plannedId && t.at === k).map((t) => ({ taken: t })),
-    ];
+    return plannedList.filter((b) => b.at === k).map((b) => ({ planned: b, taken: taken.find((t) => t.plannedId === b.id) }));
+  }
+  /** The unplanned breaks taken before item `k`, as one quiet line ("Breaks: Rest 4m · 3m"), or null. */
+  function takenLine(k: number): string | null {
+    const list = (store.workout?.breaks ?? []).filter((t) => !t.plannedId && t.at === k);
+    if (!list.length) return null;
+    return `${list.length === 1 ? 'Break' : 'Breaks'}: ${list.map((t) => `${t.reason ? `${BREAK_REASONS.find((r) => r.id === t.reason)?.label} ` : ''}${Math.max(1, Math.round(t.minutes))}m`).join(' · ')}`;
   }
   function resumeSession() {
     if (store.needsReason) askingReason = true;
@@ -1082,6 +1085,7 @@
             {@const isCurrent = index === store.currentIndex}
             {@const groupStart = groupStarts.get(slot.id)}
             {#if itemStartsAt.has(index)}
+              {@render takenAt(itemStartsAt.get(index)!)}
               {#each breaksAt(itemStartsAt.get(index)!) as b (b.planned?.id ?? b.taken?.id)}
                 {@render breakRow(b)}
               {/each}
@@ -1317,6 +1321,7 @@
             </div>
             {/if}
           {/each}
+          {@render takenAt(sessionItems.length)}
           {#each breaksAt(sessionItems.length) as b (b.planned?.id ?? b.taken?.id)}
             {@render breakRow(b)}
           {/each}
@@ -1379,6 +1384,15 @@
 
   </div>
 {/if}
+
+{#snippet takenAt(k: number)}
+  {@const line = takenLine(k)}
+  {#if line}
+    <p class="flex items-center gap-1.5 px-2 text-caption text-content-subtle tabular-nums">
+      <Icon icon="ic:baseline-pause-circle-outline" class="text-sm shrink-0" /><span class="truncate">{line}</span>
+    </p>
+  {/if}
+{/snippet}
 
 {#snippet breakRow(b: { planned?: PlannedBreak; taken?: import('../../lib/types').SessionBreak })}
   {@const running = !!b.planned && store.openBreak?.plannedId === b.planned.id}

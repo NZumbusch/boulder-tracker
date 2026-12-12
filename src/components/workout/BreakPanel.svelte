@@ -68,7 +68,7 @@
     </div>
     <label class="block">
       <span class="sr-only">Note about the break</span>
-      <input type="text" bind:value={note} onblur={saveNote} onkeydown={(e) => { if (e.key === 'Enter') (e.currentTarget as HTMLInputElement).blur(); }} maxlength="200" placeholder="A note - what you ate, who called..." class="field" />
+      <input type="text" bind:value={note} oninput={saveNote} onblur={saveNote} onkeydown={(e) => { if (e.key === 'Enter') (e.currentTarget as HTMLInputElement).blur(); }} maxlength="200" placeholder="A note - what you ate, who called..." class="field" />
     </label>
     {#if snack}<p class="text-caption text-content-muted flex items-start gap-1.5"><Icon icon="ic:baseline-restaurant-menu" class="text-sm shrink-0 mt-0.5" /> Meal plan, {snack.name}: {snack.text}</p>{/if}
     <button type="button" class="btn btn-primary w-full" onclick={() => { saveNote(); onResume(); }}>
