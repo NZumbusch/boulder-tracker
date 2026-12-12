@@ -393,6 +393,10 @@ export interface Workout {
   exercises: ExerciseSlot[];
   /** Circuits/supersets among `exercises` - see `ExerciseGroup`. */
   groups?: ExerciseGroup[];
+  /** Breaks planned into the session (dinner, a long rest) - see `PlannedBreak`, `lib/session/breaks.ts`. */
+  plannedBreaks?: PlannedBreak[];
+  /** Breaks actually taken in a live session (every pause of a minute or more), in order - see `SessionBreak`. */
+  breaks?: SessionBreak[];
   /** -> TrainingBlock.id. Set at creation time from whichever block covers this workout's weekId (if any), so block-level analytics are a direct filter instead of a per-query date-range recompute. */
   blockId?: string;
   /**
@@ -694,6 +698,42 @@ export interface WorkoutTemplate {
   exercises: ExerciseSlot[];
   /** Circuits/supersets among `exercises` - see `ExerciseGroup`. */
   groups?: ExerciseGroup[];
+  /** Breaks planned into the session - carried onto every workout this template generates. */
+  plannedBreaks?: PlannedBreak[];
+}
+
+/** Why a break was taken (`SessionBreak.reason`) or what a planned one is for (`PlannedBreak.kind`). */
+export type BreakReason = "food" | "rest" | "interrupted" | "moving" | "pain" | "other";
+
+/**
+ * A break planned into a session: after how many of its items (a circuit
+ * counts as one, `workoutItems`), how long, what for. Placed by position,
+ * not by exercise id, so it survives a template being copied into weeks
+ * (slot ids are regenerated there) and never lands inside a circuit.
+ */
+export interface PlannedBreak {
+  id: string;
+  /** Items before the break: 0 = before the first, n = after the n-th. Clamped to the session's items when read. */
+  at: number;
+  minutes: number;
+  kind: BreakReason;
+  /** "Dinner: rice and chicken, light on fat". */
+  note?: string;
+}
+
+/** A break taken in a live session: when, how long, where in the session, why. Never counts as training time or load. */
+export interface SessionBreak {
+  id: string;
+  /** ISO start. */
+  startedAt: string;
+  /** Length in minutes (one decimal). */
+  minutes: number;
+  /** Items done or passed before it (`workoutItems`), as `PlannedBreak.at`. */
+  at: number;
+  reason?: BreakReason;
+  note?: string;
+  /** -> PlannedBreak.id when it was the planned one. */
+  plannedId?: string;
 }
 
 /**

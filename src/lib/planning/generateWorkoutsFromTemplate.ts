@@ -51,5 +51,7 @@ export function generateWorkoutsFromTemplate(
     plannedLoad: workoutPlannedLoad(t.exercises ?? [], t.groups),
     exercises: (t.exercises || []).map((e, slotIndex) => ({ ...e, id: ids.slotId(t, e, slotIndex) })),
     ...(t.groups?.length ? { groups: t.groups.map((g) => ({ ...g })) } : {}),
+    // Placed by position, so they need no new ids to follow the regenerated slots.
+    ...(t.plannedBreaks?.length ? { plannedBreaks: t.plannedBreaks.map((b) => ({ ...b })) } : {}),
   })) as Workout[];
 }

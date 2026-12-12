@@ -1,4 +1,4 @@
-import type { ExerciseGroup, ExerciseSlot, ExerciseValues, ParameterBlock, Workout } from "../types";
+import type { BreakReason, ExerciseGroup, ExerciseSlot, ExerciseValues, ParameterBlock, Workout } from "../types";
 import type { AddedExerciseTarget } from "../preferences/migrate";
 import { estimateSessionDuration } from "../planning/sessionDuration";
 import { repairSlots } from "./slotList";
@@ -48,6 +48,17 @@ export interface ActiveSession {
   slotMs?: Record<string, number>;
   /** The exercise currently being timed and since when (epoch ms); both null while paused or when nothing is pending. */
   slotClock?: { slotId: string | null; since: number | null };
+  /** The break under way while the session is paused (`lib/session/breaks.ts`); recorded into `workout.breaks` when it ends. */
+  openBreak?: OpenBreak;
+}
+
+/** A break in progress: since when (epoch ms), where in the session, the planned break it is, and why. */
+export interface OpenBreak {
+  startedAt: number;
+  at: number;
+  plannedId?: string;
+  reason?: BreakReason;
+  note?: string;
 }
 
 /** Where a slot stands in a running session. */

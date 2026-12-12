@@ -224,13 +224,14 @@ describe("the clock and its ticker", () => {
     expect(s.elapsedMinutes).toBe(15);
   });
 
-  it("runs no timer while paused, and none at all once the session ends", () => {
+  it("ticks while running and during a break (its timer runs on screen), and not at all once the session ends", () => {
     const s = new SessionStore();
     s.start(workout());
     expect(vi.getTimerCount()).toBe(1);
 
     s.pause();
-    expect(vi.getTimerCount()).toBe(0);
+    expect(s.session?.openBreak).toBeDefined();
+    expect(vi.getTimerCount()).toBe(1);
 
     s.resume();
     expect(vi.getTimerCount()).toBe(1);

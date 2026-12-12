@@ -1,4 +1,4 @@
-import type { ExerciseGroup, ExerciseSlot, ExerciseValues, ParameterBlock, Workout } from '../types';
+import type { BreakReason, ExerciseGroup, ExerciseSlot, ExerciseValues, ParameterBlock, PlannedBreak, Workout } from '../types';
 import type { AddedExerciseTarget } from '../preferences/migrate';
 import {
   type ActiveSession,
@@ -29,6 +29,8 @@ import {
   slotElapsedMs,
 } from '../session/activeSession';
 import { sessionPace, type SessionPace } from '../session/sessionPace';
+import { startBreak, endBreak, describeOpenBreak, needsReason, explainBreak, unexplainedBreak } from '../session/breaks';
+import { generateId } from '../utils';
 import { ACTIVE_SESSION_KEY, serializeSession, parseStoredSession } from '../session/persistSession';
 import { log } from '../log';
 
@@ -192,21 +194,65 @@ export class SessionStore {
    */
   buildCompletedWorkout(overrides: { actualDuration?: number } = {}): Workout | null {
     if (!this.session) return null;
-    const done = toCompletedWorkout(this.session, Date.now(), overrides);
+    const now = Date.now();
+    // Finished during a break: the break is recorded as it stands (the clock was stopped, so it adds no time).
+    const base = this.session.openBreak ? endBreak($state.snapshot(this.session) as ActiveSession, now, generateId) : this.session;
+    const done = toCompletedWorkout(base, now, overrides);
     log.info('session', `Live session finished, waiting for its rating: ${describeLive(this.session)}, ${done.actualDuration ?? '?'} min`);
     return done;
   }
 
+  // --- Pauses are breaks (lib/session/breaks.ts) ---
+
+  /** Pause or resume. Resuming here records the break as it stands; the screen asks for its reason first (`needsReason`). */
   togglePause() {
-    this.#apply((s) => togglePause(s, Date.now()));
+    if (this.isPaused) this.resume();
+    else this.pause();
   }
 
+  /** Stops the clock and opens a break where the session stands. */
   pause() {
-    this.#apply((s) => pause(s, Date.now()));
+    this.#apply((s) => startBreak(s, Date.now()));
   }
 
-  resume() {
-    this.#apply((s) => resume(s, Date.now()));
+  /** Starts a planned break (dinner, a long rest): the clock stops and its countdown runs. */
+  startPlannedBreak(plannedId: string) {
+    this.#apply((s) => startBreak(s, Date.now(), plannedId));
+  }
+
+  /** The reason and note of the break under way. */
+  describeBreak(patch: { reason?: BreakReason; note?: string }) {
+    this.#apply((s) => describeOpenBreak(s, patch));
+  }
+
+  /**
+   * Ends the break and runs on. A break long enough to keep that ends without a reason (the notification's Resume)
+   * is asked about afterwards: `askReasonFor`.
+   */
+  resume(patch: { reason?: BreakReason; note?: string } = {}) {
+    const now = Date.now();
+    this.#apply((s) => endBreak(s, now, generateId, patch));
+    const missing = this.session ? unexplainedBreak(this.session.workout) : undefined;
+    this.askReasonFor = missing && !patch.reason ? missing.id : null;
+  }
+
+  /** Whether resuming should ask for the reason first. */
+  get needsReason(): boolean {
+    return this.session ? needsReason(this.session, this.now) : false;
+  }
+
+  /** A recorded break that still wants its reason (after a resume that could not ask), or null. */
+  askReasonFor = $state<string | null>(null);
+
+  /** Gives a recorded break its reason, or closes the question with none (`reason` undefined). */
+  explainBreak(breakId: string, reason?: BreakReason, note?: string) {
+    if (reason || note) this.#apply((s) => ({ ...s, workout: explainBreak(s.workout, breakId, reason, note) }));
+    if (this.askReasonFor === breakId) this.askReasonFor = null;
+  }
+
+  /** Adds, changes or removes the session's planned breaks (the whole list). */
+  setPlannedBreaks(breaks: PlannedBreak[]) {
+    this.#apply((s) => ({ ...s, workout: { ...s.workout, plannedBreaks: breaks.length ? breaks : undefined } }));
   }
 
   // --- Modal vs bubble ---
@@ -319,7 +365,8 @@ export class SessionStore {
 
   /** Runs the 1s tick only while a session is actually running. */
   #syncTicker() {
-    const shouldTick = this.session !== null && !isPaused(this.session);
+    // A break ticks too: its timer and the planned break's countdown run on the screen.
+    const shouldTick = this.session !== null && (!isPaused(this.session) || !!this.session.openBreak);
     if (shouldTick && this.#ticker === null) {
       this.now = Date.now();
       this.#ticker = setInterval(() => { this.now = Date.now(); }, 1000);

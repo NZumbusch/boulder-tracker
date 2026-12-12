@@ -77,6 +77,25 @@ export function parseStoredSession(raw: string | null): ActiveSession | null {
     sourceWorkoutId: typeof c.sourceWorkoutId === "string" ? c.sourceWorkoutId : null,
     slotMs: parseSlotMs(c.slotMs),
     slotClock: parseSlotClock(c.slotClock),
+    ...(parseOpenBreak(c.openBreak, runningSince) ? { openBreak: parseOpenBreak(c.openBreak, runningSince)! } : {}),
+  };
+}
+
+const BREAK_REASON_IDS = ["food", "rest", "interrupted", "moving", "pain", "other"];
+
+/** A break under way - only while the session is paused; a bad one is dropped, not the session. */
+function parseOpenBreak(raw: unknown, runningSince: number | null): ActiveSession["openBreak"] | undefined {
+  if (runningSince !== null || typeof raw !== "object" || raw === null) return undefined;
+  const b = raw as Record<string, unknown>;
+  const startedAt = nonNegativeNumber(b.startedAt);
+  const at = nonNegativeNumber(b.at);
+  if (startedAt === undefined || at === undefined) return undefined;
+  return {
+    startedAt,
+    at: Math.floor(at),
+    ...(typeof b.plannedId === "string" ? { plannedId: b.plannedId } : {}),
+    ...(typeof b.reason === "string" && BREAK_REASON_IDS.includes(b.reason) ? { reason: b.reason as NonNullable<ActiveSession["openBreak"]>["reason"] } : {}),
+    ...(typeof b.note === "string" && b.note.trim() ? { note: b.note.trim().slice(0, 200) } : {}),
   };
 }
 

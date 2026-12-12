@@ -2,6 +2,7 @@ import type { ExerciseSlot } from "../types";
 import { workoutItems, groupMinutes, type GroupMode } from "../exercise/groups";
 import { estimateSlotDuration, DEFAULT_EXERCISE_MINUTES } from "../planning/sessionDuration";
 import { elapsedMs, slotElapsedMs, slotStatus, type ActiveSession } from "./activeSession";
+import { pendingBreakMinutes, plannedBreakMinutes } from "./breaks";
 
 /**
  * How a running session is doing against its plan: what is left, when it
@@ -51,8 +52,10 @@ export interface SessionPace {
   projectedMin: number;
   /** projected - planned: above zero the session runs long, below it short. */
   deltaMin: number;
-  /** Wall-clock epoch ms the session should end at, at this pace, if it runs on from `now` without a pause. */
+  /** Wall-clock epoch ms the session should end at, at this pace: the exercises left plus the planned breaks still to come. */
   finishAt: number;
+  /** Minutes of planned breaks still to come (the one under way: what is left of it). Not in `remainingMin`. */
+  breakMin: number;
 }
 
 /** A slot's planned length: the prescribed values only - what is logged is not the plan. */
@@ -87,7 +90,9 @@ export function sessionPace(session: ActiveSession, now: number): SessionPace {
 
   const rowSum = raw.reduce((t, r) => t + r.plannedMin, 0);
   const declared = Number(workout.plannedDuration);
-  const plannedMin = Number.isFinite(declared) && declared > 0 ? declared : rowSum;
+  // The planned length is wall-clock and holds the planned breaks; the exercises share what is left of it.
+  const plannedBreaks = plannedBreakMinutes(workout);
+  const plannedMin = Number.isFinite(declared) && declared > 0 ? Math.max(rowSum > 0 ? 1 : 0, declared - plannedBreaks) : rowSum;
   const scale = rowSum > 0 ? plannedMin / rowSum : 1;
 
   const rows: PaceRow[] = raw.map((r) => {
@@ -98,6 +103,7 @@ export function sessionPace(session: ActiveSession, now: number): SessionPace {
   const elapsedMin = elapsedMs(session, now) / 60_000;
   const remainingMin = rows.reduce((t, r) => t + r.remainingMin, 0);
   const projectedMin = elapsedMin + remainingMin;
+  const breakMin = pendingBreakMinutes(session, now);
   return {
     rows,
     plannedMin,
@@ -106,7 +112,8 @@ export function sessionPace(session: ActiveSession, now: number): SessionPace {
     pendingCount: rows.filter((r) => r.status === "pending").length,
     projectedMin,
     deltaMin: projectedMin - plannedMin,
-    finishAt: now + remainingMin * 60_000,
+    finishAt: now + (remainingMin + breakMin) * 60_000,
+    breakMin,
   };
 }
 
