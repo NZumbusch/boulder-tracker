@@ -68,7 +68,8 @@
   import BreakRow from './BreakRow.svelte';
   import BreakReasonSheet from './BreakReasonSheet.svelte';
   import PlannedBreakSheet from './PlannedBreakSheet.svelte';
-  import { plannedBreaksOf, positionOfSlot, BREAK_REASONS } from '../../lib/session/breaks';
+  import { plannedBreaksOf, positionOfSlot, BREAK_REASONS, breakEndAlert } from '../../lib/session/breaks';
+  import { scheduleBreakEndAlert, cancelBreakEndAlert, ensureTimerAlertPermission } from '../../lib/notifications/timerAlerts';
   import type { PlannedBreak } from '../../lib/types';
   import Icon from '@iconify/svelte';
   import OverflowMenu, { type OverflowItem } from '../ui/OverflowMenu.svelte';
@@ -477,6 +478,30 @@
     store.setPlannedBreaks(plannedList.filter((x) => x.id !== id));
     editingBreak = null;
   }
+  // In the background, Android says when a planned break is over (the session timer's "alerts in the background"
+  // setting covers it too); back in the app the screen does, so the notification is taken back.
+  $effect(() => {
+    const onVisibility = () => {
+      if (document.visibilityState === 'hidden') {
+        const s = store.session;
+        if (s && trainingState.timerBackgroundAlerts) void scheduleBreakEndAlert(breakEndAlert($state.snapshot(s) as typeof s, Date.now()));
+      } else {
+        void cancelBreakEndAlert();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibility);
+    return () => document.removeEventListener('visibilitychange', onVisibility);
+  });
+  // The break ended (or the session did) while a notification was waiting: take it back.
+  $effect(() => {
+    if (!store.openBreak?.plannedId) void cancelBreakEndAlert();
+  });
+  /** Starts a planned break; the first time, asks for notification permission (a real tap, which Android needs). */
+  function startPlanned(id: string) {
+    store.startPlannedBreak(id);
+    if (trainingState.timerBackgroundAlerts) void ensureTimerAlertPermission();
+  }
+
   // A planned break's time is up: once, a buzz and a word - you go on when you are ready.
   let alertedBreak: string | null = null;
   $effect(() => {
@@ -1398,7 +1423,7 @@
   {@const running = !!b.planned && store.openBreak?.plannedId === b.planned.id}
   {@const due = !!b.planned && !b.taken && !running && store.duePlannedBreak?.id === b.planned.id}
   <BreakRow planned={b.planned} taken={b.taken} {running} {due}
-    onStart={b.planned && !b.taken && !store.isComplete ? () => store.startPlannedBreak(b.planned!.id) : undefined}
+    onStart={b.planned && !b.taken && !store.isComplete ? () => startPlanned(b.planned!.id) : undefined}
     onEdit={b.planned && !b.taken && !running ? () => (editingBreak = { ...b.planned }) : undefined} />
 {/snippet}
 

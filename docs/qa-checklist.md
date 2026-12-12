@@ -582,6 +582,7 @@ The Java was never compiled or run (no Android SDK in the cloud session); the re
 - 42.3 Pause and Resume from the Android notification: next time the session screen is open it asks why, once.
 - 42.4 Menu (…) → Plan a break: kind, minutes, after which item, note; the row appears between the items; tap to change or remove; the header's time left adds "+ 30m break".
 - 42.5 When the items before it are done the planned break is highlighted; Start: countdown with the note (food: the meal plan's snack, if it has one); at zero one buzz and "time to go on"; it runs on as "over"; Back to it records it against the plan.
+- 42.5b Start a planned break, switch to another app: a notification when it is over (on time even in Doze if exact alarms are allowed); back in the app before then: no notification.
 - 42.6 Kill the app during a break, reopen: still paused, same break timer and reason.
 - 42.7 Finish during a break: the break is recorded; the saved session (edit it) lists the breaks taken.
 - 42.8 Session editor and Phases → a template: "Plan a break"; a week following the phase gets it; a live session from it shows it.

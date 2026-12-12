@@ -424,3 +424,45 @@ describe("breaks (a pause is a break)", () => {
     expect(restored.workout!.breaks![0]).toMatchObject({ minutes: 4, reason: "rest" });
   });
 });
+
+describe("updating the app in the middle of a session", () => {
+  /** A session exactly as the version before breaks kept it (2026-12-01, main 7f4e4e1): no openBreak, no breaks. */
+  const before = (runningSince: number | null) => JSON.stringify({
+    workout: { ...workout(), exercises: [{ ...slot("a"), logged: { duration: 20 } }, slot("b")] },
+    startedAt: new Date(Date.now() - 40 * 60_000).toISOString(),
+    accumulatedMs: 35 * 60_000,
+    runningSince,
+    currentIndex: 1,
+    sourceWorkoutId: null,
+    slotMs: { a: 20 * 60_000 },
+    slotClock: { slotId: runningSince === null ? null : "b", since: runningSince },
+  });
+
+  it("a running session carries on: same clock, same logged exercise, pause and finish work", () => {
+    store.set(ACTIVE_SESSION_KEY, before(Date.now() - 5 * 60_000));
+    const s = new SessionStore();
+    expect(s.session).not.toBeNull();
+    expect(s.isPaused).toBe(false);
+    expect(s.elapsedMinutes).toBe(40);
+    expect(s.workout!.exercises[0].logged).toEqual({ duration: 20 });
+    s.pause();
+    vi.advanceTimersByTime(3 * 60_000);
+    s.resume({ reason: "food" });
+    const done = s.buildCompletedWorkout()!;
+    expect(done.actualDuration).toBe(40);
+    expect(done.breaks).toEqual([expect.objectContaining({ minutes: 3, reason: "food" })]);
+  });
+
+  it("a session left paused by the old version resumes without asking and without a break to record", () => {
+    store.set(ACTIVE_SESSION_KEY, before(null));
+    const s = new SessionStore();
+    expect(s.isPaused).toBe(true);
+    expect(s.openBreak).toBeNull();
+    expect(s.needsReason).toBe(false);
+    s.togglePause();
+    expect(s.isPaused).toBe(false);
+    expect(s.askReasonFor).toBeNull();
+    expect(s.workout!.breaks ?? []).toEqual([]);
+    expect(s.elapsedMinutes).toBe(35);
+  });
+});

@@ -203,3 +203,17 @@ export function cleanPlannedBreak(raw: Partial<PlannedBreak> & { id: string }, i
 export function plannedBreakLabel(b: Pick<PlannedBreak, "kind" | "minutes">): string {
   return `${b.kind === "food" ? "Food break" : b.kind === "rest" ? "Rest" : breakReasonLabel(b.kind)} · ${b.minutes} min`;
 }
+
+/**
+ * The alert Android should show when a planned break is over while the app is in the background: when, and what it
+ * says. Null with no planned break under way, or once its time is already up (the screen says so on return).
+ */
+export function breakEndAlert(session: ActiveSession, now: number): { atMs: number; title: string; body: string } | null {
+  const open = session.openBreak;
+  if (!open?.plannedId) return null;
+  const planned = plannedBreaksOf(session.workout).find((b) => b.id === open.plannedId);
+  if (!planned) return null;
+  const atMs = open.startedAt + planned.minutes * 60_000;
+  if (atMs <= now) return null;
+  return { atMs, title: `${planned.minutes} min break is over`, body: `Time to go on with ${session.workout.notes || "the session"}${planned.note ? ` - ${planned.note}` : ""}` };
+}

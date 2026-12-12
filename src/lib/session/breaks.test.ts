@@ -162,3 +162,17 @@ describe("kept on the device", () => {
     expect(closeBreak({ startedAt: T0, at: 0 }, T0 - 5, ids)).toBeNull();
   });
 });
+
+import { breakEndAlert } from "./breaks";
+describe("the background alert for a planned break", () => {
+  const w = () => workout({ notes: "Long evening", plannedBreaks: [{ id: "din", at: 0, minutes: 30, kind: "food", note: "Dinner" }] });
+  it("is due when the planned break ends, and says what is next", () => {
+    const s = startBreak(startSession(w(), T0), T0 + MIN, "din");
+    expect(breakEndAlert(s, T0 + 5 * MIN)).toEqual({ atMs: T0 + 31 * MIN, title: "30 min break is over", body: "Time to go on with Long evening - Dinner" });
+  });
+  it("none for an unplanned break, a running session, or a break already over", () => {
+    expect(breakEndAlert(startBreak(startSession(w(), T0), T0), T0)).toBeNull();
+    expect(breakEndAlert(startSession(w(), T0), T0)).toBeNull();
+    expect(breakEndAlert(startBreak(startSession(w(), T0), T0, "din"), T0 + 31 * MIN)).toBeNull();
+  });
+});

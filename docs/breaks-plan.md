@@ -28,7 +28,8 @@ Nathan, during a long session: a pause should not just stop the clock. It should
 - Starting a planned break while already paused takes over the open break (its start time stays).
 - Finishing during a break records the break as it stands.
 - The AI change set: a SESSION's `"breaks": [{ "after", "minutes", "kind", "note" }]` (`after` = entries of "exercises" before it); a session edit's `set.breaks` replaces them, `[]` removes. The plan context shows planned breaks in the same shape. The Food coach also sees the food breaks of the last 4 weeks.
-- The planned-break end alert is a haptic and a message in the app; there is no system notification when the app is in the background (not built).
+- The planned-break end alert: in the app a buzz and a message; in the background an Android notification on the session timer's loud channel (`scheduleBreakEndAlert`, its own reminder type `breakEnd` so the timer's scheduling never wipes it), scheduled when the app goes to the background during a planned break and taken back when it returns or the break ends. Follows the timer's "alerts in the background" setting; notification permission is asked on the first Start of a planned break.
+- Updating mid-session is safe: the running session is kept on the device in the same shape, an old one has no open break (a session paused by the old version resumes without a question), and the updater only installs on a tap (after a safety backup). Tested in `sessionStore.test.ts`.
 
 ## Not verified
 

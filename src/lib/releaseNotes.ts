@@ -24,7 +24,7 @@ export const RELEASE_NOTES: ReleaseNote[] = [
     title: "Breaks in a session",
     points: [
       "Pause is now a break: it shows how long you've been off, and asks why when you go on - Food, Rest, Interrupted, Moving spots, Pain or Other - with a note if you like. Pauses under a minute aren't kept.",
-      "Plan a break into a session (menu → Plan a break, or in the session or phase editor): dinner, 30 min, what to eat. In the session it waits between the exercises with Start; it counts down, tells you when it's over, and the time left in the header includes it.",
+      "Plan a break into a session (menu → Plan a break, or in the session or phase editor): dinner, 30 min, what to eat. In the session it waits between the exercises with Start; it counts down, tells you when it's over - with a notification when the app is in the background - and the time left in the header includes it.",
       "The AI coach sees the breaks you took and can plan breaks into long sessions; the Food mode sees your food breaks.",
     ],
   },

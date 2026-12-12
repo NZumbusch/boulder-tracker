@@ -81,3 +81,22 @@ export async function openExactAlarmSetting(): Promise<void> {
   if (!Capacitor.isNativePlatform()) return;
   await LocalNotifications.changeExactNotificationSetting();
 }
+
+/**
+ * A planned break's end while the app is in the background (`breakEndAlert`): its own reminder type, so the
+ * session timer's own scheduling (which replaces every 'timer' alert) can never wipe it. Same loud channel.
+ */
+export async function scheduleBreakEndAlert(alert: { atMs: number; title: string; body: string } | null): Promise<void> {
+  if (!Capacitor.isNativePlatform()) return;
+  await cancelRemindersOfType('breakEnd');
+  if (!alert || (await checkNotificationPermission()) !== 'granted') return;
+  await ensureChannel();
+  await LocalNotifications.schedule({
+    notifications: [{ id: reminderId('breakEnd', 'end'), title: alert.title, body: alert.body, channelId: CHANNEL_ID, schedule: { at: new Date(alert.atMs), allowWhileIdle: true } }],
+  });
+}
+
+export async function cancelBreakEndAlert(): Promise<void> {
+  if (!Capacitor.isNativePlatform()) return;
+  await cancelRemindersOfType('breakEnd');
+}
