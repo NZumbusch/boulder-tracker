@@ -1,4 +1,5 @@
 <script lang="ts">
+  import PlannedBreaksList from '../workout/PlannedBreaksList.svelte';
   import { storage } from '../../lib/storage';
   import { reinsertById, reinsertSlot } from '../../lib/exercise/reinsert';
   import { motionMs } from '../../lib/motion';
@@ -316,6 +317,10 @@
                 {#each trainingState.circuits as c (c.id)}<option value={c.id}>{c.name}</option>{/each}
               </select>
             {/if}
+          </div>
+          <div class="mt-2">
+            <PlannedBreaksList exercises={workout.exercises ?? []} groups={workout.groups} breaks={workout.plannedBreaks}
+              onChange={(b) => { templates[phaseId][wIndex] = { ...templates[phaseId][wIndex], plannedBreaks: b.length ? b : undefined }; }} />
           </div>
         {/if}
       </div>

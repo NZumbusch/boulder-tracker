@@ -1,0 +1,56 @@
+<script lang="ts">
+  /**
+   * The planned breaks of a session or phase template, in order, with "Plan a break" - for the session editor and the
+   * template editor (the live session shows them between its items instead). A done session lists the breaks taken.
+   */
+  import type { ExerciseGroup, ExerciseSlot, PlannedBreak, SessionBreak } from '../../lib/types';
+  import { plannedBreaksOf } from '../../lib/session/breaks';
+  import { workoutItems } from '../../lib/exercise/groups';
+  import { slotTypeName } from '../../lib/exerciseSlot';
+  import { trainingState } from '../../lib/state.svelte';
+  import BreakRow from './BreakRow.svelte';
+  import PlannedBreakSheet from './PlannedBreakSheet.svelte';
+  import Icon from '@iconify/svelte';
+
+  let { exercises, groups, breaks, taken = [], onChange }: {
+    exercises: ExerciseSlot[];
+    groups?: ExerciseGroup[];
+    breaks?: PlannedBreak[];
+    taken?: SessionBreak[];
+    onChange?: (breaks: PlannedBreak[]) => void;
+  } = $props();
+
+  const items = $derived(workoutItems({ exercises, groups }));
+  const itemNames = $derived(items.map((it) => (it.kind === 'group' ? it.group.name || 'the circuit' : slotTypeName(it.slot, trainingState.exerciseTypes))));
+  const list = $derived(plannedBreaksOf({ exercises, groups, plannedBreaks: breaks }));
+  const where = (at: number) => (at === 0 ? 'before the first' : `after ${itemNames[at - 1] ?? 'the last'}`);
+  let editing = $state<Partial<PlannedBreak> | null>(null);
+
+  function save(b: PlannedBreak) {
+    onChange?.([...list.filter((x) => x.id !== b.id), b]);
+    editing = null;
+  }
+</script>
+
+{#if list.length || taken.length || onChange}
+  <div class="space-y-1.5">
+    {#if list.length || taken.length}<h4 class="text-caption uppercase tracking-wide text-content-subtle px-1">Breaks</h4>{/if}
+    {#each list as b (b.id)}
+      <div>
+        <BreakRow planned={{ ...b, note: [where(b.at), b.note].filter(Boolean).join(' · ') }} taken={taken.find((t) => t.plannedId === b.id)} onEdit={onChange ? () => (editing = { ...b }) : undefined} />
+      </div>
+    {/each}
+    {#each taken.filter((t) => !t.plannedId) as t (t.id)}
+      <BreakRow taken={{ ...t, note: [where(t.at), t.note].filter(Boolean).join(' · ') }} />
+    {/each}
+    {#if onChange}
+      <button type="button" onclick={() => (editing = { at: itemNames.length })} class="w-full min-h-11 py-2.5 rounded-control border border-dashed border-border-strong text-label text-content-muted hover:text-content transition-colors flex items-center justify-center gap-1.5">
+        <Icon icon="ic:baseline-free-breakfast" class="text-base" /> Plan a break
+      </button>
+    {/if}
+  </div>
+{/if}
+
+{#if editing && onChange}
+  <PlannedBreakSheet initial={editing} {itemNames} onSave={save} onRemove={editing.id ? () => { onChange?.(list.filter((x) => x.id !== editing!.id)); editing = null; } : undefined} onClose={() => (editing = null)} />
+{/if}

@@ -64,6 +64,12 @@
   import { swipeRow } from '../../lib/ui/swipeRow';
   import { showUndo, toast } from '../../lib/toast.svelte';
   import PainHeadsUp from '../health/PainHeadsUp.svelte';
+  import BreakPanel from './BreakPanel.svelte';
+  import BreakRow from './BreakRow.svelte';
+  import BreakReasonSheet from './BreakReasonSheet.svelte';
+  import PlannedBreakSheet from './PlannedBreakSheet.svelte';
+  import { plannedBreaksOf, positionOfSlot, pendingPlannedBreaks } from '../../lib/session/breaks';
+  import type { PlannedBreak } from '../../lib/types';
   import Icon from '@iconify/svelte';
   import OverflowMenu, { type OverflowItem } from '../ui/OverflowMenu.svelte';
   import Sheet from '../ui/Sheet.svelte';
@@ -424,6 +430,7 @@
     const items: OverflowItem[] = [];
     if (exercises.length > 0) items.push({ label: 'Edit exercises', icon: 'ic:baseline-tune', onclick: () => { isEditingPlan = true; isPickingCircuit = false; pickedSlotIds = []; } });
     items.push({ label: 'Add an exercise', icon: 'ic:baseline-plus', onclick: () => (isAddingExercise = true) });
+    items.push({ label: 'Plan a break', icon: 'ic:baseline-free-breakfast', onclick: () => (editingBreak = { at: Math.min(itemNames.length, (current ? positionOfSlot(store.workout!, store.currentIndex) : itemNames.length) + 1) }) });
     if (tucked) items.push({ label: tucked.text ? `Timer ${tucked.text}` : 'Timer', icon: tucked.icon, onclick: () => trainingState.setTimerPillHidden(false) });
     return items;
   });
@@ -435,6 +442,51 @@
   backWhile(() => sessionOpen, () => store.minimize());
   backWhile(() => formOpen, () => { isAddingExercise = false; editingSlotId = null; addToGroupId = null; startingCircuit = false; });
   const exercises = $derived(store.exercises);
+
+  // --- Breaks (lib/session/breaks.ts): a pause is a break; planned ones sit between the items ---
+  /** The planned break being added or changed. */
+  let editingBreak = $state<Partial<PlannedBreak> | null>(null);
+  /** Resuming wants the reason first (Nathan: always ask). */
+  let askingReason = $state(false);
+  const sessionItems = $derived(workoutItems({ exercises, groups: store.workout?.groups }));
+  const itemNames = $derived(sessionItems.map((it) => (it.kind === 'group' ? it.group.name || 'the circuit' : slotTypeName(it.slot, trainingState.exerciseTypes))));
+  /** Slot index -> the item it starts (only first slots of items). */
+  const itemStartsAt = $derived(new Map(sessionItems.map((it, k) => [it.kind === 'slot' ? it.index : it.members[0].index, k])));
+  const plannedList = $derived(store.workout ? plannedBreaksOf(store.workout) : []);
+  /** The breaks to show before item `k` (k = items.length: after the last): planned ones, and ones taken unplanned. */
+  function breaksAt(k: number): { planned?: PlannedBreak; taken?: import('../../lib/types').SessionBreak }[] {
+    const taken = store.workout?.breaks ?? [];
+    return [
+      ...plannedList.filter((b) => b.at === k).map((b) => ({ planned: b, taken: taken.find((t) => t.plannedId === b.id) })),
+      ...taken.filter((t) => !t.plannedId && t.at === k).map((t) => ({ taken: t })),
+    ];
+  }
+  function resumeSession() {
+    if (store.needsReason) askingReason = true;
+    else store.resume();
+  }
+  function saveBreak(b: PlannedBreak) {
+    const rest = plannedList.filter((x) => x.id !== b.id);
+    store.setPlannedBreaks([...rest, b]);
+    editingBreak = null;
+  }
+  function removeBreak(id: string) {
+    store.setPlannedBreaks(plannedList.filter((x) => x.id !== id));
+    editingBreak = null;
+  }
+  // A planned break's time is up: once, a buzz and a word - you go on when you are ready.
+  let alertedBreak: string | null = null;
+  $effect(() => {
+    const open = store.openBreak;
+    const planned = open?.plannedId ? plannedList.find((b) => b.id === open.plannedId) : undefined;
+    if (!planned || alertedBreak === planned.id) return;
+    if (store.breakMs >= planned.minutes * 60_000) {
+      alertedBreak = planned.id;
+      haptic('warning');
+      toast.show(`${planned.minutes} min break is over - time to go on`);
+    }
+  });
+
   /** Circuit headers in the list: which slot starts which group. Round-by-round running comes later. */
   const groupStarts = $derived.by(() => {
     const starts = new Map<string, ExerciseGroup>();
@@ -859,7 +911,7 @@
                 {#if progress.total === 0}
                   No exercises yet
                 {:else}
-                  {#if pace && pace.pendingCount > 0}~{formatMinutes(pace.remainingMin)} left{#if Math.round(pace.deltaMin) !== 0}&nbsp;<span class={pace.deltaMin > 0 ? 'text-warning' : 'text-success'}>({formatDelta(pace.deltaMin)})</span>{/if}{' · '}{/if}{progress.settled}/{progress.total} done
+                  {#if pace && pace.pendingCount > 0}~{formatMinutes(pace.remainingMin)} left{#if pace.breakMin >= 1}&nbsp;+&nbsp;{formatMinutes(Math.round(pace.breakMin))} break{/if}{#if Math.round(pace.deltaMin) !== 0}&nbsp;<span class={pace.deltaMin > 0 ? 'text-warning' : 'text-success'}>({formatDelta(pace.deltaMin)})</span>{/if}{' · '}{/if}{progress.settled}/{progress.total} done
                 {/if}
               </span>
             </div>
@@ -879,6 +931,7 @@
     <div class="flex-1 overflow-y-auto no-scrollbar">
       <div class="max-w-lg mx-auto w-full px-4 py-4 pb-40 short:pb-24 short:py-2 space-y-2.5">
         <PainHeadsUp workout={session.workout} variant="line" />
+        {#if store.openBreak && !isEditingPlan}<BreakPanel onResume={resumeSession} />{/if}
         {#if exercises.length === 0}
           <div class="py-10 px-6 text-center space-y-4">
             <p class="text-body text-content-muted">Nothing in this session yet.</p>
@@ -1028,6 +1081,11 @@
             {@const status = slotStatus(slot)}
             {@const isCurrent = index === store.currentIndex}
             {@const groupStart = groupStarts.get(slot.id)}
+            {#if itemStartsAt.has(index)}
+              {#each breaksAt(itemStartsAt.get(index)!) as b (b.planned?.id ?? b.taken?.id)}
+                {@render breakRow(b)}
+              {/each}
+            {/if}
             {#if groupStart}
               {@const gid = groupStart.id}
               {@const members = exercises.filter((e) => e.groupId === gid)}
@@ -1259,6 +1317,9 @@
             </div>
             {/if}
           {/each}
+          {#each breaksAt(sessionItems.length) as b (b.planned?.id ?? b.taken?.id)}
+            {@render breakRow(b)}
+          {/each}
           <!-- Next to each other: an exercise, or a circuit. -->
           <div class="grid grid-cols-2 gap-2 pt-1">
             <button onclick={() => (isAddingExercise = true)} class="min-h-11 py-2.5 rounded-control border border-dashed border-border-strong text-label font-bold text-content-subtle hover:text-primary hover:border-primary/50 transition-colors flex items-center justify-center gap-1.5">
@@ -1289,7 +1350,7 @@
           <OverflowMenu up icon="ic:baseline-more-horiz" label="Edit, add an exercise, timer" items={toolItems} dot={tuckedTimerRunning} />
         {/if}
         <button
-          onclick={() => store.togglePause()}
+          onclick={() => (store.isPaused ? resumeSession() : store.pause())}
           class="btn flex-1 short:flex-none short:px-5 {store.isPaused ? 'bg-success hover:bg-success-hover text-on-primary' : 'btn-secondary'}"
           aria-label={store.isPaused ? 'Resume session' : 'Pause session'}
         >
@@ -1317,6 +1378,24 @@
     </footer>
 
   </div>
+{/if}
+
+{#snippet breakRow(b: { planned?: PlannedBreak; taken?: import('../../lib/types').SessionBreak })}
+  {@const running = !!b.planned && store.openBreak?.plannedId === b.planned.id}
+  {@const due = !!b.planned && !b.taken && !running && store.duePlannedBreak?.id === b.planned.id}
+  <BreakRow planned={b.planned} taken={b.taken} {running} {due}
+    onStart={b.planned && !b.taken && !store.isComplete ? () => store.startPlannedBreak(b.planned!.id) : undefined}
+    onEdit={b.planned && !b.taken && !running ? () => (editingBreak = { ...b.planned }) : undefined} />
+{/snippet}
+
+{#if editingBreak}
+  <PlannedBreakSheet initial={editingBreak} {itemNames} onSave={saveBreak} onRemove={editingBreak.id ? () => removeBreak(editingBreak!.id!) : undefined} onClose={() => (editingBreak = null)} />
+{/if}
+{#if askingReason && store.openBreak}
+  <BreakReasonSheet minutes={store.breakMs / 60_000} onAnswer={(reason, note) => { askingReason = false; store.resume({ reason, note }); }} onClose={() => (askingReason = false)} />
+{:else if store.askReasonFor && store.isModalOpen}
+  {@const b = store.workout?.breaks?.find((x) => x.id === store.askReasonFor)}
+  {#if b}<BreakReasonSheet minutes={b.minutes} onAnswer={(reason, note) => store.explainBreak(b.id, reason, note)} onClose={() => store.explainBreak(b.id)} />{/if}
 {/if}
 
 {#if session}

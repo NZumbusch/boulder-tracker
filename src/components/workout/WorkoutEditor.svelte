@@ -45,6 +45,7 @@
   import Sheet from '../ui/Sheet.svelte';
   import { reportError } from '../../lib/log';
   import Icon from '@iconify/svelte';
+  import PlannedBreaksList from './PlannedBreaksList.svelte';
 
   let {
     workout: initial,
@@ -552,6 +553,8 @@
         </div>
       </div>
     {/if}
+    <PlannedBreaksList exercises={workout.exercises} groups={workout.groups} breaks={workout.plannedBreaks} taken={workout.breaks ?? []}
+      onChange={workout.status === 'planned' ? (b) => { workout.plannedBreaks = b.length ? b : undefined; } : undefined} />
   </div>
 </div>
 

@@ -29,7 +29,7 @@ import {
   slotElapsedMs,
 } from '../session/activeSession';
 import { sessionPace, type SessionPace } from '../session/sessionPace';
-import { startBreak, endBreak, describeOpenBreak, needsReason, explainBreak, unexplainedBreak } from '../session/breaks';
+import { startBreak, endBreak, describeOpenBreak, needsReason, explainBreak, unexplainedBreak, openBreakMs, duePlannedBreak } from '../session/breaks';
 import { generateId } from '../utils';
 import { ACTIVE_SESSION_KEY, serializeSession, parseStoredSession } from '../session/persistSession';
 import { log } from '../log';
@@ -234,6 +234,21 @@ export class SessionStore {
     this.#apply((s) => endBreak(s, now, generateId, patch));
     const missing = this.session ? unexplainedBreak(this.session.workout) : undefined;
     this.askReasonFor = missing && !patch.reason ? missing.id : null;
+  }
+
+  /** The break under way, if the session is paused. */
+  get openBreak() {
+    return this.session?.openBreak ?? null;
+  }
+
+  /** How long the break under way has run, ms (ticks with `now`). */
+  get breakMs(): number {
+    return this.session ? openBreakMs(this.session, this.now) : 0;
+  }
+
+  /** The planned break whose turn it is (its items before are done), if any. */
+  get duePlannedBreak() {
+    return this.session ? duePlannedBreak(this.session) : undefined;
   }
 
   /** Whether resuming should ask for the reason first. */
