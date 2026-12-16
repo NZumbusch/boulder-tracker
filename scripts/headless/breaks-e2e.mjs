@@ -134,7 +134,8 @@ ok(/breaks: food break 25 min after item 1/.test(t), 'the review shows the break
 await ev(`[...document.querySelectorAll('button')].find(b=>/^\\s*Apply \\d+ of/.test(b.textContent))?.click()`); await sleep(2500);
 const tpl = await J(`const b=s.getDominantBlockForWeek(s.currentWeekId); const pid=b?b.phaseId:s.phaseDefs[0].id; return s.templates[pid].find(t=>t.name===${JSON.stringify(tplName)}).plannedBreaks`);
 ok(tpl?.[0]?.minutes === 25 && tpl[0].at === 1 && tpl[0].note === 'Wrap and a banana', `applied to the phase's session: ${JSON.stringify(tpl)}`);
-const wk = await J(`const ws=s.getWorkoutsForWeek(s.currentWeekId).filter(w=>w.notes===${JSON.stringify(tplName)}&&w.status==='planned'); return ws.map(w=>w.plannedBreaks)`);
+const wk = await J(`const ws=s.getWorkoutsForWeek(s.currentWeekId).filter(w=>w.notes===${JSON.stringify(tplName)}&&w.status==='planned'&&w.provisional); return ws.map(w=>w.plannedBreaks)`);
+// Only sessions still generated from the phase follow it; a saved session (e.g. the example's) keeps its own plan.
 ok(wk.length === 0 || wk.some((b) => b?.[0]?.minutes === 25), `weeks that follow the phase get it: ${JSON.stringify(wk)}`);
 
 console.log('errors:', app.errors.length ? app.errors : 'none');
