@@ -87,8 +87,23 @@
               {/if}
             </li>
           {/each}
+          {#if pace.other}
+            {@const o = pace.other}
+            <li class="py-2 flex items-center gap-3 min-w-0">
+              <Icon icon="ic:baseline-more-horiz" class="text-base shrink-0 text-content-subtle" />
+              <div class="min-w-0 flex-1">
+                <p class="text-body text-content truncate">Warm-up, changeovers & rests</p>
+                <p class="text-caption text-content-subtle tabular-nums truncate">
+                  {#if pace.pendingCount > 0}~{mins(o.remainingMin)} left of ~{mins(o.plannedMin)}{o.spentMin >= 1 ? ` · ${mins(o.spentMin)} so far` : ''}{:else}{mins(o.spentMin)} of ~{mins(o.plannedMin)}{/if}
+                </p>
+              </div>
+              {#if o.spentMin > o.plannedMin + 0.5}
+                <span class="shrink-0 text-label tabular-nums {deltaTone(o.spentMin - o.plannedMin)}">{formatDelta(o.spentMin - o.plannedMin)}</span>
+              {/if}
+            </li>
+          {/if}
         </ul>
-        <p class="text-caption text-content-subtle">Time on an exercise counts while it is the current one and the session runs.{pace.plannedMin > 0 && store.workout?.plannedDuration ? ' The planned length of the session is shared out over its exercises.' : ''}</p>
+        <p class="text-caption text-content-subtle">Time on an exercise counts while it is the current one and the session runs; each exercise shows its own plan.{pace.other ? ' The rest of the session\'s planned length is the last line: running time on no exercise (warm-up, changing over, rests between) counts there.' : ''}</p>
       </section>
     {/if}
   {/if}

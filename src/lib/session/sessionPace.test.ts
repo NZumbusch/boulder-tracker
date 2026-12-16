@@ -69,12 +69,32 @@ describe("sessionPace", () => {
     expect(p.rows.find((r) => r.key === "x")?.plannedMin).toBe(0);
   });
 
-  it("a planned length spreads over the exercises", () => {
+  it("each exercise keeps its own plan; the rest of the session length is its own line", () => {
     const s = startSession(workout([slot("a", 10), slot("b", 30)], { plannedDuration: 60 }), T0);
     const p = sessionPace(s, T0);
     expect(p.plannedMin).toBe(60);
-    expect(p.rows.map((r) => r.plannedMin)).toEqual([15, 45]);
+    expect(p.rows.map((r) => r.plannedMin)).toEqual([10, 30]);
+    expect(p.other).toEqual({ plannedMin: 20, spentMin: 0, remainingMin: 20 });
     expect(p.remainingMin).toBe(60);
+    expect(p.deltaMin).toBe(0);
+  });
+
+  it("time on no exercise (warm-up, changeovers) uses up the other line, not an exercise's", () => {
+    // 12 minutes of warm-up before "a" was made current: the clock runs, no exercise is being timed.
+    let s = startSession(workout([slot("a", 10), slot("b", 30)], { plannedDuration: 60 }), T0);
+    s = { ...s, slotClock: { slotId: null, since: null }, slotMs: {} };
+    const p = sessionPace(s, T0 + 12 * MIN);
+    expect(p.rows.map((r) => r.remainingMin)).toEqual([10, 30]);
+    expect(p.other).toEqual({ plannedMin: 20, spentMin: 12, remainingMin: 8 });
+    expect(p.deltaMin).toBe(0);
+    // Past the other line's time it runs long.
+    expect(sessionPace(s, T0 + 25 * MIN).deltaMin).toBe(5);
+  });
+
+  it("exercises that add up to more than the session length: the exercises' sum is the plan, no other line", () => {
+    const p = sessionPace(startSession(workout([slot("a", 40), slot("b", 30)], { plannedDuration: 60 }), T0), T0);
+    expect(p.plannedMin).toBe(70);
+    expect(p.other).toBeNull();
     expect(p.deltaMin).toBe(0);
   });
 

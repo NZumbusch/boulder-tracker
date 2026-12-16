@@ -18,10 +18,14 @@ import { pendingBreakMinutes, plannedBreakMinutes } from "./breaks";
  * - `remainingMin`: for a pending row, what the plan still expects -
  *   `plannedMin - spentMin`, never below zero; 0 once it is done or skipped.
  *
- * When the session has a `plannedDuration` (warm-up and changeovers are often
- * in it but in no exercise), every row's plan is scaled so the rows add up to
- * it - the slack is shared out over the session rather than showing up as
- * "ahead" from the first minute. Judgment call, logged in `docs/HANDOVER.md` (2026-11-29).
+ * Each row keeps its own plan (Board 50 min reads 50). When the session's
+ * `plannedDuration` (less its planned breaks) is longer than the rows add up
+ * to, the difference is its own line, `other`: warm-up, changeovers and rests
+ * between exercises - the running time spent on no exercise counts against
+ * it. (Until 2026-12-16 the planned length was shared out over the rows
+ * instead, which made an exercise read longer than planned - Nathan found
+ * "Board 50 min" showing as 1h 5m.) A plan whose exercises add up to more
+ * than the session length plans the exercises' sum.
  *
  * The finish estimate is `elapsed + remaining`: the session's own running time
  * (pauses never count) plus what the pending rows still need.
@@ -56,6 +60,8 @@ export interface SessionPace {
   finishAt: number;
   /** Minutes of planned breaks still to come (the one under way: what is left of it). Not in `remainingMin`. */
   breakMin: number;
+  /** The session length beyond its exercises - warm-up, changeovers, rests between (none when the exercises fill it). In `remainingMin`. */
+  other: { plannedMin: number; spentMin: number; remainingMin: number } | null;
 }
 
 /** A slot's planned length: the prescribed values only - what is logged is not the plan. */
@@ -90,18 +96,19 @@ export function sessionPace(session: ActiveSession, now: number): SessionPace {
 
   const rowSum = raw.reduce((t, r) => t + r.plannedMin, 0);
   const declared = Number(workout.plannedDuration);
-  // The planned length is wall-clock and holds the planned breaks; the exercises share what is left of it.
-  const plannedBreaks = plannedBreakMinutes(workout);
-  const plannedMin = Number.isFinite(declared) && declared > 0 ? Math.max(rowSum > 0 ? 1 : 0, declared - plannedBreaks) : rowSum;
-  const scale = rowSum > 0 ? plannedMin / rowSum : 1;
+  // The planned length is wall-clock and holds the planned breaks.
+  const net = Number.isFinite(declared) && declared > 0 ? declared - plannedBreakMinutes(workout) : 0;
+  const plannedMin = Math.max(net, rowSum);
 
-  const rows: PaceRow[] = raw.map((r) => {
-    const planned = r.plannedMin * scale;
-    return { ...r, plannedMin: planned, remainingMin: r.status === "pending" ? Math.max(0, planned - r.spentMin) : 0 };
-  });
-
+  const rows: PaceRow[] = raw.map((r) => ({ ...r, remainingMin: r.status === "pending" ? Math.max(0, r.plannedMin - r.spentMin) : 0 }));
   const elapsedMin = elapsedMs(session, now) / 60_000;
-  const remainingMin = rows.reduce((t, r) => t + r.remainingMin, 0);
+  const pendingCount = rows.filter((r) => r.status === "pending").length;
+  const otherPlanned = plannedMin - rowSum;
+  const otherSpent = Math.max(0, elapsedMin - rows.reduce((t, r) => t + r.spentMin, 0));
+  const other = otherPlanned >= 1
+    ? { plannedMin: otherPlanned, spentMin: otherSpent, remainingMin: pendingCount > 0 ? Math.max(0, otherPlanned - otherSpent) : 0 }
+    : null;
+  const remainingMin = rows.reduce((t, r) => t + r.remainingMin, 0) + (other?.remainingMin ?? 0);
   const projectedMin = elapsedMin + remainingMin;
   const breakMin = pendingBreakMinutes(session, now);
   return {
@@ -109,11 +116,12 @@ export function sessionPace(session: ActiveSession, now: number): SessionPace {
     plannedMin,
     elapsedMin,
     remainingMin,
-    pendingCount: rows.filter((r) => r.status === "pending").length,
+    pendingCount,
     projectedMin,
     deltaMin: projectedMin - plannedMin,
     finishAt: now + (remainingMin + breakMin) * 60_000,
     breakMin,
+    other,
   };
 }
 
