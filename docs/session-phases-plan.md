@@ -1,0 +1,44 @@
+# Session phases: warm-up, exercises, changeovers (2026-12-16)
+
+Nathan: there was no "between exercises" - finishing one started the next, so warm-up, changeovers and rests were counted as exercise time. He asked for a way to start, pause and finish exercises one by one, and to see which one is active.
+
+## Decisions (survey, 2026-12-16)
+
+| Question | Decision |
+| --- | --- |
+| When does an exercise start? | **Hybrid**: on Start (or opening its timer / a circuit). Also the first one: starting the session starts the warm-up, not an exercise. Finishing an exercise you never started still works (see credit below). |
+| Warm-up | **A warm-up step** with notes that the AI coach and the planners write, so warm-up "exercises" are no longer needed. |
+| Pause | **Two levels**: the pause on the exercise card stops that exercise (the session runs on, as a changeover); the footer Pause is the session break (`breaks-plan.md`). |
+| Extras | All four: a state word in the header, the recorded timeline, a planned changeover, the timeline view of a finished session. |
+
+After the survey Nathan asked for the rest to be decided without him, keeping the screens clean.
+
+## Model (no data version bump)
+
+- `ActiveSession.activeSlotId` (the running exercise, `null` = none), `warmupDone`, `segment` (the open stretch: `warmup | exercise | changeover | break`, with `since`).
+- `Workout.segments: SessionSegment[]` - the closed stretches, saved with the session. Under 5 s are dropped, same-kind neighbours merge.
+- `Workout.warmup { minutes?, notes? }` and `Workout.changeover` (minutes), also on `WorkoutTemplate`; templates copy them onto every week's session.
+- All optional, so no version bump. A running session saved by the previous version (no `activeSlotId`) migrates with the exercise in focus running and the warm-up done, so an update mid-session changes nothing.
+
+## Judgment calls
+
+- **Clean card**: only the buttons that fit the state - not started: Skip · (Timer) · Start; running: pause · (Timer) · Finish exercise; paused: Finish · Resume. The exercise clock chip shows only once it was started.
+- **Header, no new row**: the phase is a small prefix in the title line ("Warm-up 3:10", "Changeover 1:02", "Break", "Cool-down"); a running exercise is just a green dot. At 320 px the session name truncates, which is fine - the phase is the live information.
+- **Warm-up card only when planned**: without a plan the header word is enough. Done (or starting an exercise) ends it; it then shrinks to one line "Warm-up 12m of ~15m".
+- **Changeover is per session, with a default** (Settings → Live sessions → Changeover, 2 min). No per-exercise override: it would add a field to every exercise for a few seconds of accuracy.
+- **Credit for a forgotten Start**: an exercise finished without Start gets the time since the current stretch began, less one changeover. It is better to count a little rest as exercise than to lose the exercise's time.
+- **Cool-down**: after the last exercise the stretch stays a `changeover` in the data; only the header says "Cool-down". A separate kind would add a segment type for no analysis value.
+- **Restart**: starting a session again that already has logged exercises skips the warm-up.
+- **Pace**: the exercises keep their own planned times; Warm-up and Changeovers are their own lines in the Time sheet (planned warm-up minutes; changeover × gaps between items, plus the slack of a set `plannedDuration`).
+- **Length estimate**: a session without `plannedDuration` adds warm-up + changeovers + planned breaks to its exercises.
+- **Timeline view**: one bar (tap a stretch to read it) and one line of totals, under the ratings of a finished session; nothing shown for sessions recorded before this change.
+- **AI**: change sets take `"warmup"` and `"changeover"` (session and `set`, `null` removes / returns to the default); the prompt says to write the warm-up there, not as exercises; recent sessions carry `timeSplit` (warm-up / exercises / changeovers / breaks minutes).
+
+## Checks
+
+- Unit: `phases.test.ts`, `warmupAI.test.ts`, `slotClock.test.ts`, `sessionPace.test.ts`.
+- Headless: `scripts/headless/phases-e2e.mjs` (light 400 px, dark 320 px, 820 px: 26 checks each), `breaks-e2e.mjs` again.
+
+## Not verified
+
+Headless only: not on a phone (the notification text per phase, killing the app mid-changeover, updating mid-session on the device).

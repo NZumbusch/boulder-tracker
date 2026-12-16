@@ -64,6 +64,7 @@ Everything below is on `main`, pushed to Testing, **not yet tried on a real devi
 | Navigation drawer / rail / floating + | built; drawer is the default | `navigation-plan.md`, QA §13 |
 | Bodyweight trend, habits, goals per phase, food notes, meal plans, AI Food mode (data 3.40, 2026-11-30) | built, headless only | `nutrition-habits-plan.md`, QA §41 |
 | Breaks in sessions: a pause is a break with a reason, planned breaks with a countdown, AI sees and plans them (2026-12-12, no data bump) | built, headless only | `breaks-plan.md`, QA §42 |
+| Session phases: only a started exercise is timed; warm-up step with notes, changeovers, per-exercise pause, recorded timeline, AI plans the warm-up (2026-12-16, no data bump) | built, headless only | `session-phases-plan.md`, QA §43 |
 
 **Run `docs/qa-checklist.md` sections 11-13 on a real phone and a tablet first** (12.1 and 12.15, the update/import of existing data, matter most), then the rest of the checklist. Expect small polish items from that run.
 

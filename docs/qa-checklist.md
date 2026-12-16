@@ -587,3 +587,18 @@ The Java was never compiled or run (no Android SDK in the cloud session); the re
 - 42.7 Finish during a break: the break is recorded; the saved session (edit it) lists the breaks taken.
 - 42.8 Session editor and Phases → a template: "Plan a break"; a week following the phase gets it; a live session from it shows it.
 - 42.9 AI Coach → Change plan: a reply with "breaks" in a session (or "set": { "breaks": [...] }) shows "breaks: food break 25 min after item 1" in the review; applied; Undo takes it back. Completed sessions in the prompt list the breaks taken (Session notes switch on); Food mode lists food breaks.
+
+## 43. Session phases: warm-up, exercises, changeovers (2026-12-16)
+
+- 43.1 Start a session: nothing is timed yet; the header reads "Warm-up 0:12" before the session name; the first exercise offers Skip · Start (no Finish).
+- 43.2 A session with a planned warm-up (editor → + Warm-up): the warm-up card shows the notes and "3:10 of ~15m"; Done → it shrinks to one line "Warm-up 12m of ~15m" and the header reads "Changeover".
+- 43.3 Start an exercise: green dot in the header, the card's clock appears, buttons are pause · (Timer) · Finish exercise. The card's pause stops only that exercise (header "Changeover", session clock runs on); the card offers Finish · Resume. The footer Pause is still the session break.
+- 43.4 Finish an exercise: the next one waits for Start; the time between is a changeover. Log an exercise you never started: it gets the time since the last one, less one changeover.
+- 43.5 Last exercise done: the header reads "Cool-down".
+- 43.6 The Time sheet (tap the time left): Warm-up first, the exercises with their own plan, Changeovers last (planned per gap; Settings → Live sessions → Changeover sets the default).
+- 43.7 Kill the app mid-exercise and mid-changeover, reopen: same phase, same clocks. Update from the previous build during a running session: the exercise in focus keeps running (it counts as started).
+- 43.8 Finish the session; open it: the bar "where the time went" (warm-up, exercises, changeovers, breaks) and one line of totals; tap a stretch to read it. The planned warm-up note is shown.
+- 43.9 Session editor and Phases → a template: "+ Warm-up" row → notes, minutes, changeover; weeks following the phase get it; the session's estimated length includes it.
+- 43.10 AI Coach → Change plan: a reply with "warmup": {"minutes": 15, "notes": "..."} and "changeover": 3 shows in the review ("warm-up — → 15 min ...") and is applied; no warm-up exercises are proposed. The prompt's recent sessions carry timeSplit.
+- 43.11 MiniSession (minimised): shows the exercise clock only while one runs, otherwise the phase word and its time.
+

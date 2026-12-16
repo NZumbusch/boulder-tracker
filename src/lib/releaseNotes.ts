@@ -20,6 +20,17 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    id: "2026-12-16-phases",
+    title: "Warm-up, exercises and the time between",
+    points: [
+      "An exercise is only timed once you press Start - also the first one. Before it the session is in its warm-up, between exercises in a changeover, and the header says which.",
+      "The pause on an exercise card stops just that exercise; the session runs on. The Pause at the bottom is still a break.",
+      "Plan a warm-up with notes in the session or phase editor (+ Warm-up), instead of warm-up exercises; the AI coach writes it too. In the session it shows as a card with Done.",
+      "Forgot to press Start? Finishing an exercise gives it the time since the last one, less one changeover (2 min, in Settings → Live sessions).",
+      "A finished session shows where the time went: warm-up, exercises, changeovers and breaks.",
+    ],
+  },
+  {
     id: "2026-12-16-fixes",
     title: "Missed sessions, session times, moving phases",
     points: [
