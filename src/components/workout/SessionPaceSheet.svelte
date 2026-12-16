@@ -87,23 +87,25 @@
               {/if}
             </li>
           {/each}
-          {#if pace.other}
-            {@const o = pace.other}
-            <li class="py-2 flex items-center gap-3 min-w-0">
-              <Icon icon="ic:baseline-more-horiz" class="text-base shrink-0 text-content-subtle" />
-              <div class="min-w-0 flex-1">
-                <p class="text-body text-content truncate">Warm-up, changeovers & rests</p>
-                <p class="text-caption text-content-subtle tabular-nums truncate">
-                  {#if pace.pendingCount > 0}~{mins(o.remainingMin)} left of ~{mins(o.plannedMin)}{o.spentMin >= 1 ? ` · ${mins(o.spentMin)} so far` : ''}{:else}{mins(o.spentMin)} of ~{mins(o.plannedMin)}{/if}
-                </p>
-              </div>
-              {#if o.spentMin > o.plannedMin + 0.5}
-                <span class="shrink-0 text-label tabular-nums {deltaTone(o.spentMin - o.plannedMin)}">{formatDelta(o.spentMin - o.plannedMin)}</span>
-              {/if}
-            </li>
-          {/if}
+          {#each [{ line: pace.warmup, name: 'Warm-up', open: !!pace.warmup && pace.warmup.remainingMin > 0 }, { line: pace.changeover, name: 'Changeovers', open: pace.pendingCount > 0 }] as l (l.name)}
+            {#if l.line}
+              {@const o = l.line}
+              <li class="py-2 flex items-center gap-3 min-w-0">
+                <Icon icon={l.name === 'Warm-up' ? 'ic:baseline-whatshot' : 'ic:baseline-swap-horiz'} class="text-base shrink-0 text-content-subtle" />
+                <div class="min-w-0 flex-1">
+                  <p class="text-body text-content truncate">{l.name}</p>
+                  <p class="text-caption text-content-subtle tabular-nums truncate">
+                    {#if l.open}~{mins(o.remainingMin)} left{o.plannedMin > 0 ? ` of ~${mins(o.plannedMin)}` : ''}{o.spentMin >= 1 ? ` · ${mins(o.spentMin)} so far` : ''}{:else}{mins(o.spentMin)}{o.plannedMin > 0 ? ` of ~${mins(o.plannedMin)}` : ''}{/if}
+                  </p>
+                </div>
+                {#if o.plannedMin > 0 && o.spentMin > o.plannedMin + 0.5}
+                  <span class="shrink-0 text-label tabular-nums {deltaTone(o.spentMin - o.plannedMin)}">{formatDelta(o.spentMin - o.plannedMin)}</span>
+                {/if}
+              </li>
+            {/if}
+          {/each}
         </ul>
-        <p class="text-caption text-content-subtle">Time on an exercise counts while it is the current one and the session runs; each exercise shows its own plan.{pace.other ? ' The rest of the session\'s planned length is the last line: running time on no exercise (warm-up, changing over, rests between) counts there.' : ''}</p>
+        <p class="text-caption text-content-subtle">An exercise is timed from its start to its finish (or pause); the time in between is changeover. Changeovers include the rest the session's length leaves between exercises.</p>
       </section>
     {/if}
   {/if}

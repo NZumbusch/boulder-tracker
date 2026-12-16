@@ -373,6 +373,7 @@
   {:else if page === 'live'}
     <div class="space-y-4">
       <SessionSettings />
+      <TunablesSettings topic="layout" title="Changeover" ids={['session.changeoverMin']} />
       <TunablesSettings topic="layout" title="Missed sessions" ids={['session.catchUpDays']} />
       <TunablesSettings topic="layout" title="Pace" ids={['session.paceAlert']} />
       <TunablesSettings topic="layout" title="Small windows" ids={['session.miniView']} />

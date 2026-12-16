@@ -26,9 +26,11 @@ import {
   updateWorkout,
   toCompletedWorkout,
   syncSlotClock,
+  phaseOf,
   slotElapsedMs,
 } from '../session/activeSession';
-import { sessionPace, type SessionPace } from '../session/sessionPace';
+import { sessionPace, paceSettings, type SessionPace } from '../session/sessionPace';
+import { startExercise, pauseExercise, endWarmup, creditUnstarted, changeoverMinutes, wasStarted } from '../session/phases';
 import { startBreak, endBreak, describeOpenBreak, needsReason, explainBreak, unexplainedBreak, openBreakMs, duePlannedBreak } from '../session/breaks';
 import { generateId } from '../utils';
 import { ACTIVE_SESSION_KEY, serializeSession, parseStoredSession } from '../session/persistSession';
@@ -285,8 +287,42 @@ export class SessionStore {
 
   // --- Editing ---
 
+  /** Logs an exercise. One that was never started (its Start forgotten) is credited the time since the last thing ended, less a changeover. */
   logExercise(slotId: string, values: ExerciseValues) {
-    this.#apply((s) => logSlot(s, slotId, values));
+    const now = Date.now();
+    this.#apply((s) => logSlot(creditUnstarted(s, slotId, now, changeoverMinutes(s.workout, paceSettings.changeoverMin)), slotId, values));
+  }
+
+  // --- Where the time goes (lib/session/phases.ts) ---
+
+  /** Starts working on an exercise (its Start, its timer, its circuit): only a started exercise is timed. */
+  startExercise(slotId: string) {
+    this.#apply((s) => startExercise(s, slotId));
+  }
+
+  /** Stops the exercise, the session running on (changeover) - e.g. helping someone on the wall. */
+  pauseExercise() {
+    this.#apply((s) => pauseExercise(s));
+  }
+
+  /** Ends (or skips) the warm-up without starting an exercise yet. */
+  endWarmup() {
+    this.#apply((s) => endWarmup(s));
+  }
+
+  /** What the time counts as now. */
+  get phase() {
+    return this.session ? phaseOf(this.session) : null;
+  }
+
+  /** How long the stretch under way has run, ms. */
+  get phaseMs(): number {
+    return this.session?.segment ? Math.max(0, this.now - this.session.segment.since) : 0;
+  }
+
+  /** Whether this exercise has been started (it has time, or runs now). */
+  wasStarted(slotId: string): boolean {
+    return this.session ? wasStarted(this.session, slotId) : false;
   }
 
   skipExercise(slotId: string) {

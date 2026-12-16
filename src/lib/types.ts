@@ -397,6 +397,12 @@ export interface Workout {
   plannedBreaks?: PlannedBreak[];
   /** Breaks actually taken in a live session (every pause of a minute or more), in order - see `SessionBreak`. */
   breaks?: SessionBreak[];
+  /** The warm-up before the first exercise: how long and what to do (so it needs no warm-up "exercises"). */
+  warmup?: SessionWarmup;
+  /** Minutes planned between exercises (setting up, chalking, the short rest). Absent: the default under Settings → Live sessions. */
+  changeover?: number;
+  /** What the live session's time went on, in order: warm-up, each exercise, changeovers, breaks (`lib/session/phases.ts`). */
+  segments?: SessionSegment[];
   /** -> TrainingBlock.id. Set at creation time from whichever block covers this workout's weekId (if any), so block-level analytics are a direct filter instead of a per-query date-range recompute. */
   blockId?: string;
   /**
@@ -700,6 +706,27 @@ export interface WorkoutTemplate {
   groups?: ExerciseGroup[];
   /** Breaks planned into the session - carried onto every workout this template generates. */
   plannedBreaks?: PlannedBreak[];
+  /** Warm-up and changeover - carried onto every workout this template generates. */
+  warmup?: SessionWarmup;
+  changeover?: number;
+}
+
+/** A session's warm-up: planned minutes and/or what to do. */
+export interface SessionWarmup {
+  minutes?: number;
+  notes?: string;
+}
+
+export type SegmentKind = "warmup" | "exercise" | "changeover" | "break";
+
+/** A stretch of a live session's time: what it went on, when, how long (minutes, one decimal). */
+export interface SessionSegment {
+  kind: SegmentKind;
+  /** ISO start. */
+  start: string;
+  minutes: number;
+  /** The exercise (a circuit: its first member). */
+  slotId?: string;
 }
 
 /** Why a break was taken (`SessionBreak.reason`) or what a planned one is for (`PlannedBreak.kind`). */

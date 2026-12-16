@@ -1,4 +1,4 @@
-import type { BreakReason, ExerciseGroup, ExerciseSlot, ExerciseValues, ParameterBlock, Workout } from "../types";
+import type { BreakReason, SegmentKind, SessionSegment, ExerciseGroup, ExerciseSlot, ExerciseValues, ParameterBlock, Workout } from "../types";
 import type { AddedExerciseTarget } from "../preferences/migrate";
 import { estimateSessionDuration } from "../planning/sessionDuration";
 import { repairSlots } from "./slotList";
@@ -50,6 +50,16 @@ export interface ActiveSession {
   slotClock?: { slotId: string | null; since: number | null };
   /** The break under way while the session is paused (`lib/session/breaks.ts`); recorded into `workout.breaks` when it ends. */
   openBreak?: OpenBreak;
+  /**
+   * The exercise being worked on - started (by Start, its timer, its circuit or logging it), not just in focus.
+   * Only it is timed; time with none is warm-up or changeover. `null` = none. Absent on a session started before
+   * this existed: read as "the one in focus" (`parseStoredSession` fills it in).
+   */
+  activeSlotId?: string | null;
+  /** The warm-up is over (the first exercise was started, or it was ended or skipped). */
+  warmupDone?: boolean;
+  /** The stretch of time under way: what it counts as, and since when. Closed into `workout.segments` when it changes. */
+  segment?: { kind: SegmentKind; slotId?: string; since: number };
 }
 
 /** A break in progress: since when (epoch ms), where in the session, the planned break it is, and why. */
@@ -143,13 +153,66 @@ export function syncSlotClock(before: ActiveSession, after: ActiveSession, now: 
   if (clock?.slotId && clock.since !== null) {
     slotMs[clock.slotId] = (slotMs[clock.slotId] ?? 0) + Math.max(0, now - clock.since);
   }
-  const current = currentSlot(after);
-  const timing = after.runningSince !== null && current !== undefined && slotStatus(current) === "pending";
-  return {
-    ...after,
+  const active = settleActive(after);
+  const slot = active.activeSlotId ? active.workout.exercises.find((s) => s.id === active.activeSlotId) : undefined;
+  const timing = active.runningSince !== null && slot !== undefined && slotStatus(slot) === "pending";
+  return trackSegment(before, {
+    ...active,
     slotMs,
-    slotClock: { slotId: timing ? current!.id : null, since: timing ? now : null },
-  };
+    slotClock: { slotId: timing ? slot!.id : null, since: timing ? now : null },
+  }, now);
+}
+
+/**
+ * The active exercise after a change: a circuit member that was logged hands over to the circuit's next pending
+ * member (the circuit is one stretch of work); a finished, skipped or removed one leaves none - changeover.
+ */
+function settleActive(s: ActiveSession): ActiveSession {
+  if (s.activeSlotId === undefined || s.activeSlotId === null) return s;
+  const list = s.workout.exercises ?? [];
+  const slot = list.find((x) => x.id === s.activeSlotId);
+  if (slot && slotStatus(slot) === "pending") return s;
+  const next = slot?.groupId ? list.find((x) => x.groupId === slot.groupId && slotStatus(x) === "pending") : undefined;
+  return { ...s, activeSlotId: next ? next.id : null };
+}
+
+/** What the session's time counts as right now. */
+export function phaseOf(s: ActiveSession): { kind: SegmentKind; slotId?: string } {
+  if (s.runningSince === null) return { kind: "break" };
+  if (s.activeSlotId) {
+    const slot = s.workout.exercises.find((x) => x.id === s.activeSlotId);
+    // A circuit is one stretch: its time is filed under its first member.
+    const first = slot?.groupId ? s.workout.exercises.find((x) => x.groupId === slot.groupId) : slot;
+    return { kind: "exercise", slotId: first?.id ?? s.activeSlotId };
+  }
+  return { kind: s.warmupDone ? "changeover" : "warmup" };
+}
+
+/** Segments under this length are not kept (a tap's worth of changeover between two quick actions). */
+export const MIN_SEGMENT_MS = 5_000;
+
+/** Closes the stretch under way when what the time counts as changes, and opens the next. */
+function trackSegment(before: ActiveSession, after: ActiveSession, now: number): ActiveSession {
+  // A session from before segments existed starts tracking from here.
+  const open = after.segment ?? before.segment;
+  const phase = phaseOf(after);
+  if (open && open.kind === phase.kind && open.slotId === phase.slotId) return { ...after, segment: open };
+  let workout = after.workout;
+  if (open && now - open.since >= MIN_SEGMENT_MS) workout = { ...workout, segments: appendSegment(workout.segments, open, now) };
+  return { ...after, workout, segment: { kind: phase.kind, ...(phase.slotId ? { slotId: phase.slotId } : {}), since: now } };
+}
+
+/** Adds a closed stretch, merging it into the last one when that is the same thing (a short wobble in between dropped). */
+export function appendSegment(list: SessionSegment[] | undefined, open: { kind: SegmentKind; slotId?: string; since: number }, now: number): SessionSegment[] {
+  const minutes = Math.round(((now - open.since) / 60_000) * 10) / 10;
+  const out = [...(list ?? [])];
+  const last = out[out.length - 1];
+  if (last && last.kind === open.kind && last.slotId === open.slotId) {
+    out[out.length - 1] = { ...last, minutes: Math.round((last.minutes + minutes) * 10) / 10 };
+    return out;
+  }
+  out.push({ kind: open.kind, start: new Date(open.since).toISOString(), minutes, ...(open.slotId ? { slotId: open.slotId } : {}) });
+  return out;
 }
 
 /** What the session was expected to take, for the "50/100 min" readout. */
@@ -201,6 +264,9 @@ export function startSession(
     runningSince: now,
     currentIndex: 0,
     sourceWorkoutId: options.sourceWorkoutId ?? null,
+    // Nothing is timed until an exercise is started: the session opens in its warm-up.
+    activeSlotId: null,
+    warmupDone: false,
   };
   const firstPending = nextPendingIndex(session, 0);
   session.currentIndex = firstPending === -1 ? 0 : firstPending;
@@ -247,6 +313,9 @@ export function toCompletedWorkout(
   const minutes = overrides.actualDuration ?? elapsedMinutes(session, now);
   const startedAt = new Date(session.startedAt);
   const copy = deepCopy(session.workout);
+  // The stretch under way ends with the session (a break's is recorded by `endBreak`, before this).
+  if (session.segment && session.segment.kind !== "break" && now - session.segment.since >= MIN_SEGMENT_MS) copy.segments = appendSegment(copy.segments, session.segment, now);
+  if (!copy.segments?.length) delete copy.segments;
   // How long each exercise took (its clock), for learning how long it takes you - not a circuit's members (their
   // time lands on the first one), not a skipped exercise, not under half a minute.
   copy.exercises = (copy.exercises ?? []).map((slot) => {

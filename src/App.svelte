@@ -32,6 +32,7 @@
   import { startWarming } from './lib/analytics/daily';
   import { learnFromWorkouts } from './lib/planning/learnedDurations.svelte';
   import { setDoneByImport } from './lib/planning/doneByImport.svelte';
+  import { paceSettings } from './lib/session/sessionPace';
   import { Capacitor } from '@capacitor/core';
   import { shouldAskForNotifications } from './lib/notifications/promptRule';
   import { installAndroidBack } from './lib/navigation/backStack.svelte';
@@ -65,6 +66,8 @@
   $effect(() => { learnFromWorkouts(trainingState.workouts); });
   // Planned sessions an imported run or ride took the place of count as done (lib/planning/doneByImport).
   $effect(() => { setDoneByImport(trainingState.doneByImportIds); });
+  // The planned changeover between exercises when a session doesn't set its own (Settings → Live sessions; lib/session/phases).
+  $effect(() => { paceSettings.changeoverMin = trainingState.tunable('session.changeoverMin'); });
   // Fill the analytics models in the background once the app has loaded, and again (from the new models) whenever the data
   // or a setting changes - the returned function stops the previous pass. See lib/analytics/daily.
   $effect(() => {

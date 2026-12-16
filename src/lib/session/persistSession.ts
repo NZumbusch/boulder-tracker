@@ -78,7 +78,29 @@ export function parseStoredSession(raw: string | null): ActiveSession | null {
     slotMs: parseSlotMs(c.slotMs),
     slotClock: parseSlotClock(c.slotClock),
     ...(parseOpenBreak(c.openBreak, runningSince) ? { openBreak: parseOpenBreak(c.openBreak, runningSince)! } : {}),
+    ...parsePhase(c, workout),
   };
+}
+
+const SEGMENT_KINDS = ["warmup", "exercise", "changeover", "break"];
+
+/**
+ * The started exercise, the warm-up and the stretch under way (`lib/session/phases.ts`). A session kept by a version
+ * from before them (no `activeSlotId` at all) timed the exercise in focus: that one counts as started, the warm-up as
+ * over - so an update in the middle of a session carries on as it was.
+ */
+function parsePhase(c: Record<string, unknown>, workout: Workout): Pick<ActiveSession, "activeSlotId" | "warmupDone" | "segment"> {
+  const ids = new Set(workout.exercises.map((s) => s.id));
+  if (!("activeSlotId" in c)) {
+    const clock = parseSlotClock(c.slotClock);
+    return { activeSlotId: clock.slotId && ids.has(clock.slotId) ? clock.slotId : null, warmupDone: true };
+  }
+  const activeSlotId = typeof c.activeSlotId === "string" && ids.has(c.activeSlotId) ? c.activeSlotId : null;
+  const seg = c.segment as Record<string, unknown> | undefined;
+  const segment = seg && typeof seg === "object" && SEGMENT_KINDS.includes(seg.kind as string) && nonNegativeNumber(seg.since) !== undefined
+    ? { kind: seg.kind as NonNullable<ActiveSession["segment"]>["kind"], since: seg.since as number, ...(typeof seg.slotId === "string" ? { slotId: seg.slotId } : {}) }
+    : undefined;
+  return { activeSlotId, warmupDone: c.warmupDone === true, ...(segment ? { segment } : {}) };
 }
 
 const BREAK_REASON_IDS = ["food", "rest", "interrupted", "moving", "pain", "other"];

@@ -53,5 +53,7 @@ export function generateWorkoutsFromTemplate(
     ...(t.groups?.length ? { groups: t.groups.map((g) => ({ ...g })) } : {}),
     // Placed by position, so they need no new ids to follow the regenerated slots.
     ...(t.plannedBreaks?.length ? { plannedBreaks: t.plannedBreaks.map((b) => ({ ...b })) } : {}),
+    ...(t.warmup && (t.warmup.minutes || t.warmup.notes) ? { warmup: { ...t.warmup } } : {}),
+    ...(typeof t.changeover === "number" ? { changeover: t.changeover } : {}),
   })) as Workout[];
 }

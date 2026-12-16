@@ -3,6 +3,7 @@ import { workoutItems, groupMinutes, type GroupMode } from "../exercise/groups";
 import { estimateSlotDuration, DEFAULT_EXERCISE_MINUTES } from "../planning/sessionDuration";
 import { elapsedMs, slotElapsedMs, slotStatus, type ActiveSession } from "./activeSession";
 import { pendingBreakMinutes, plannedBreakMinutes } from "./breaks";
+import { segmentTotals, plannedChangeoverTotal, DEFAULT_CHANGEOVER_MIN } from "./phases";
 
 /**
  * How a running session is doing against its plan: what is left, when it
@@ -18,14 +19,14 @@ import { pendingBreakMinutes, plannedBreakMinutes } from "./breaks";
  * - `remainingMin`: for a pending row, what the plan still expects -
  *   `plannedMin - spentMin`, never below zero; 0 once it is done or skipped.
  *
- * Each row keeps its own plan (Board 50 min reads 50). When the session's
- * `plannedDuration` (less its planned breaks) is longer than the rows add up
- * to, the difference is its own line, `other`: warm-up, changeovers and rests
- * between exercises - the running time spent on no exercise counts against
- * it. (Until 2026-12-16 the planned length was shared out over the rows
- * instead, which made an exercise read longer than planned - Nathan found
- * "Board 50 min" showing as 1h 5m.) A plan whose exercises add up to more
- * than the session length plans the exercises' sum.
+ * Each row keeps its own plan (Board 50 min reads 50). Beside the rows: the
+ * warm-up (planned `warmup.minutes`, measured) and the changeovers (the
+ * planned changeover per gap, plus whatever the session's `plannedDuration`,
+ * less its planned breaks, has beyond everything else - rest between - and
+ * measured from the recorded stretches, `lib/session/phases.ts`). Until
+ * 2026-12-16 the planned length was shared out over the rows, which made an
+ * exercise read longer than planned ("Board 50 min" as 1h 5m). Nothing pads
+ * a plan: one whose parts add up to more than its length plans their sum.
  *
  * The finish estimate is `elapsed + remaining`: the session's own running time
  * (pauses never count) plus what the pending rows still need.
@@ -60,9 +61,23 @@ export interface SessionPace {
   finishAt: number;
   /** Minutes of planned breaks still to come (the one under way: what is left of it). Not in `remainingMin`. */
   breakMin: number;
-  /** The session length beyond its exercises - warm-up, changeovers, rests between (none when the exercises fill it). In `remainingMin`. */
-  other: { plannedMin: number; spentMin: number; remainingMin: number } | null;
+  /** The warm-up: its planned minutes, the time it took (measured), what is left of it. Null with none planned and none taken. In `remainingMin`. */
+  warmup: PaceLine | null;
+  /**
+   * Changeovers between exercises (the planned changeover per gap, plus whatever the session length has beyond its
+   * exercises, warm-up and changeovers - rests between) and the time they took. Null when there is nothing to show.
+   */
+  changeover: PaceLine | null;
 }
+
+export interface PaceLine {
+  plannedMin: number;
+  spentMin: number;
+  remainingMin: number;
+}
+
+/** The default changeover per gap (Settings → Live sessions), set by the app at start; a session's own wins. */
+export const paceSettings = { changeoverMin: DEFAULT_CHANGEOVER_MIN };
 
 /** A slot's planned length: the prescribed values only - what is logged is not the plan. */
 function plannedSlotMinutes(slot: ExerciseSlot): number {
@@ -95,20 +110,34 @@ export function sessionPace(session: ActiveSession, now: number): SessionPace {
   }
 
   const rowSum = raw.reduce((t, r) => t + r.plannedMin, 0);
-  const declared = Number(workout.plannedDuration);
-  // The planned length is wall-clock and holds the planned breaks.
-  const net = Number.isFinite(declared) && declared > 0 ? declared - plannedBreakMinutes(workout) : 0;
-  const plannedMin = Math.max(net, rowSum);
-
   const rows: PaceRow[] = raw.map((r) => ({ ...r, remainingMin: r.status === "pending" ? Math.max(0, r.plannedMin - r.spentMin) : 0 }));
   const elapsedMin = elapsedMs(session, now) / 60_000;
   const pendingCount = rows.filter((r) => r.status === "pending").length;
-  const otherPlanned = plannedMin - rowSum;
-  const otherSpent = Math.max(0, elapsedMin - rows.reduce((t, r) => t + r.spentMin, 0));
-  const other = otherPlanned >= 1
-    ? { plannedMin: otherPlanned, spentMin: otherSpent, remainingMin: pendingCount > 0 ? Math.max(0, otherPlanned - otherSpent) : 0 }
+
+  // Warm-up and changeovers: planned from the session, measured from its recorded stretches. A session from before
+  // stretches were recorded books all its time off exercises as changeover.
+  const tracked = session.segment !== undefined || (workout.segments?.length ?? 0) > 0;
+  const totals = segmentTotals(workout, session.segment, now);
+  const spentOnRows = rows.reduce((t, r) => t + r.spentMin, 0);
+  const warmupSpent = tracked ? totals.warmup : 0;
+  const changeoverSpent = tracked ? totals.changeover : Math.max(0, elapsedMin - spentOnRows);
+  const warmupPlanned = Math.max(0, Number(workout.warmup?.minutes) || 0);
+  let changeoverPlanned = plannedChangeoverTotal(workout, paceSettings.changeoverMin);
+  // The planned length is wall-clock: it holds the planned breaks; what it has beyond the rest is rest between exercises.
+  const declared = Number(workout.plannedDuration);
+  const net = Number.isFinite(declared) && declared > 0 ? declared - plannedBreakMinutes(workout) : 0;
+  const slack = net - (rowSum + warmupPlanned + changeoverPlanned);
+  if (slack > 0) changeoverPlanned += slack;
+  const plannedMin = rowSum + warmupPlanned + changeoverPlanned;
+
+  const warmupOpen = !session.warmupDone && session.activeSlotId !== undefined;
+  const warmup = warmupPlanned > 0 || warmupSpent >= 1
+    ? { plannedMin: warmupPlanned, spentMin: warmupSpent, remainingMin: warmupOpen ? Math.max(0, warmupPlanned - warmupSpent) : 0 }
     : null;
-  const remainingMin = rows.reduce((t, r) => t + r.remainingMin, 0) + (other?.remainingMin ?? 0);
+  const changeover = changeoverPlanned >= 1 || changeoverSpent >= 1
+    ? { plannedMin: changeoverPlanned, spentMin: changeoverSpent, remainingMin: pendingCount > 0 ? Math.max(0, changeoverPlanned - changeoverSpent) : 0 }
+    : null;
+  const remainingMin = rows.reduce((t, r) => t + r.remainingMin, 0) + (warmup?.remainingMin ?? 0) + (changeover?.remainingMin ?? 0);
   const projectedMin = elapsedMin + remainingMin;
   const breakMin = pendingBreakMinutes(session, now);
   return {
@@ -121,7 +150,8 @@ export function sessionPace(session: ActiveSession, now: number): SessionPace {
     deltaMin: projectedMin - plannedMin,
     finishAt: now + (remainingMin + breakMin) * 60_000,
     breakMin,
-    other,
+    warmup,
+    changeover,
   };
 }
 

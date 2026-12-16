@@ -1,0 +1,134 @@
+import { describe, it, expect } from "vitest";
+import { startSession, logSlot, pause, resume, syncSlotClock, slotElapsedMs, toCompletedWorkout, phaseOf, type ActiveSession } from "./activeSession";
+import { startExercise, pauseExercise, endWarmup, creditUnstarted, segmentTotals, plannedChangeoverTotal, changeoverMinutes, phaseLabel, wasStarted } from "./phases";
+import { parseStoredSession, serializeSession } from "./persistSession";
+import { generateWorkoutsFromTemplate } from "../planning/generateWorkoutsFromTemplate";
+import type { ExerciseSlot, Workout } from "../types";
+
+const T0 = Date.parse("2026-12-16T17:00:00.000Z");
+const MIN = 60_000;
+const slot = (id: string, extra: Partial<ExerciseSlot> = {}): ExerciseSlot => ({ id, typeId: `type-${id}`, prescribed: { duration: 20 }, ...extra });
+const workout = (exercises: ExerciseSlot[], extra: Partial<Workout> = {}): Workout => ({ id: "w", status: "planned", date: null, weekId: "2026-W51", loadFactor: 0, exercises, ...extra });
+const apply = (s: ActiveSession, fn: (s: ActiveSession) => ActiveSession, now: number) => syncSlotClock(s, fn(s), now);
+const kinds = (s: ActiveSession | Workout) => ((("workout" in s ? s.workout : s).segments) ?? []).map((g) => `${g.kind}${g.slotId ? `:${g.slotId}` : ""} ${g.minutes}`);
+
+describe("what the time counts as", () => {
+  it("opens in warm-up; an exercise started; changeover after it; break while paused", () => {
+    let s = startSession(workout([slot("a"), slot("b")]), T0);
+    expect(phaseOf(s)).toEqual({ kind: "warmup" });
+    s = apply(s, (x) => startExercise(x, "a"), T0 + 12 * MIN);
+    expect(phaseOf(s)).toEqual({ kind: "exercise", slotId: "a" });
+    s = apply(s, (x) => logSlot(x, "a", { duration: 20 }), T0 + 32 * MIN);
+    expect(phaseOf(s)).toEqual({ kind: "changeover" });
+    s = apply(s, (x) => pause(x, T0 + 35 * MIN), T0 + 35 * MIN);
+    expect(phaseOf(s)).toEqual({ kind: "break" });
+    s = apply(s, (x) => resume(x, T0 + 45 * MIN), T0 + 45 * MIN);
+    s = apply(s, (x) => startExercise(x, "b"), T0 + 47 * MIN);
+    expect(kinds(s)).toEqual(["warmup 12", "exercise:a 20", "changeover 3", "break 10", "changeover 2"]);
+    const done = toCompletedWorkout(s, T0 + 60 * MIN);
+    expect(kinds(done)).toEqual(["warmup 12", "exercise:a 20", "changeover 3", "break 10", "changeover 2", "exercise:b 13"]);
+    expect(segmentTotals(done)).toEqual({ warmup: 12, exercise: 33, changeover: 5, break: 10 });
+  });
+
+  it("a circuit is one stretch, filed under its first member; the active member hands over as members are logged", () => {
+    let s = startSession(workout([slot("m1", { groupId: "g" }), slot("m2", { groupId: "g" }), slot("c")], { groups: [{ id: "g", rounds: 2 }] }), T0);
+    s = apply(s, (x) => startExercise(x, "m1"), T0);
+    s = apply(s, (x) => logSlot(x, "m1", { duration: 5 }), T0 + 5 * MIN);
+    expect(s.activeSlotId).toBe("m2");
+    expect(phaseOf(s)).toEqual({ kind: "exercise", slotId: "m1" });
+    s = apply(s, (x) => logSlot(x, "m2", { duration: 5 }), T0 + 9 * MIN);
+    expect(s.activeSlotId).toBeNull();
+    expect(kinds(s)).toEqual(["exercise:m1 9"]);
+  });
+
+  it("pause on the exercise: changeover while the session runs on; ending the warm-up early: changeover too", () => {
+    let s = apply(startSession(workout([slot("a")]), T0), (x) => endWarmup(x), T0 + 4 * MIN);
+    s = apply(s, (x) => startExercise(x, "a"), T0 + 5 * MIN);
+    s = apply(s, (x) => pauseExercise(x), T0 + 8 * MIN);
+    s = apply(s, (x) => startExercise(x, "a"), T0 + 10 * MIN);
+    expect(kinds(s)).toEqual(["warmup 4", "changeover 1", "exercise:a 3", "changeover 2"]);
+  });
+
+  it("nothing starts during a break; a done exercise can't be started", () => {
+    let s = apply(startSession(workout([slot("a"), slot("b")]), T0), (x) => pause(x, T0), T0);
+    expect(startExercise(s, "a")).toBe(s);
+    s = apply(s, (x) => resume(x, T0 + MIN), T0 + MIN);
+    s = apply(s, (x) => startExercise(x, "a"), T0 + MIN);
+    s = apply(s, (x) => logSlot(x, "a", { duration: 1 }), T0 + 2 * MIN);
+    expect(startExercise(s, "a")).toBe(s);
+  });
+
+  it("segments under 5 s are dropped, and the same thing twice in a row is merged", () => {
+    let s = startSession(workout([slot("a")]), T0);
+    s = apply(s, (x) => startExercise(x, "a"), T0 + 2_000);
+    s = apply(s, (x) => pauseExercise(x), T0 + 5 * MIN);
+    s = apply(s, (x) => startExercise(x, "a"), T0 + 5 * MIN + 3_000);
+    s = apply(s, (x) => pauseExercise(x), T0 + 9 * MIN);
+    expect(kinds(s)).toEqual(["exercise:a 9"]);
+  });
+});
+
+describe("an exercise finished without Start", () => {
+  it("gets the time since the last thing ended, less one changeover", () => {
+    let s = apply(startSession(workout([slot("a"), slot("b")]), T0), (x) => startExercise(x, "a"), T0);
+    s = apply(s, (x) => logSlot(x, "a", { duration: 10 }), T0 + 10 * MIN);
+    // b done straight away 25 minutes later, Start never tapped.
+    expect(wasStarted(s, "b")).toBe(false);
+    s = apply(s, (x) => logSlot(creditUnstarted(x, "b", T0 + 35 * MIN, 2), "b", { duration: 20 }), T0 + 35 * MIN);
+    expect(slotElapsedMs(s, "b", T0 + 40 * MIN)).toBe(23 * MIN);
+    expect(kinds(s)).toEqual(["exercise:a 10", "changeover 2", "exercise:b 23"]);
+  });
+
+  it("works from the warm-up too, and does nothing for a started one or a short gap", () => {
+    let s = startSession(workout([slot("a")]), T0);
+    s = creditUnstarted(s, "a", T0 + 30 * MIN, 2);
+    expect(s.slotMs?.a).toBe(28 * MIN);
+    expect(s.warmupDone).toBe(true);
+    const started = apply(startSession(workout([slot("a")]), T0), (x) => startExercise(x, "a"), T0);
+    expect(creditUnstarted(started, "a", T0 + 30 * MIN, 2)).toBe(started);
+    const short = startSession(workout([slot("a")]), T0);
+    expect(creditUnstarted(short, "a", T0 + 2 * MIN, 2)).toBe(short);
+  });
+});
+
+describe("plans and words", () => {
+  it("changeover: the session's own, else the default; one per gap between items (a circuit is one)", () => {
+    expect(changeoverMinutes({ changeover: 5 })).toBe(5);
+    expect(changeoverMinutes({ changeover: 0 })).toBe(0);
+    expect(changeoverMinutes({}, 3)).toBe(3);
+    expect(plannedChangeoverTotal(workout([slot("a"), slot("m1", { groupId: "g" }), slot("m2", { groupId: "g" })], { groups: [{ id: "g", rounds: 2 }], changeover: 4 }))).toBe(4);
+  });
+  it("the header's word", () => {
+    let s = startSession(workout([slot("a")]), T0);
+    const name = () => "Board";
+    expect(phaseLabel(s, name)).toBe("Warm-up");
+    s = apply(s, (x) => startExercise(x, "a"), T0);
+    expect(phaseLabel(s, name)).toBe("Board");
+    s = apply(s, (x) => pauseExercise(x), T0);
+    expect(phaseLabel(s, name)).toBe("Changeover");
+  });
+  it("a template's warm-up and changeover reach every week's session", () => {
+    const [w] = generateWorkoutsFromTemplate("2026-W52", [{ id: "t", exercises: [slot("a")], warmup: { minutes: 15, notes: "Easy circuits" }, changeover: 3 }]);
+    expect(w.warmup).toEqual({ minutes: 15, notes: "Easy circuits" });
+    expect(w.changeover).toBe(3);
+  });
+});
+
+describe("kept on the device", () => {
+  it("the active exercise, the warm-up and the stretch under way survive a restart", () => {
+    const s = apply(startSession(workout([slot("a")]), T0), (x) => startExercise(x, "a"), T0 + MIN);
+    const back = parseStoredSession(serializeSession(s))!;
+    expect(back.activeSlotId).toBe("a");
+    expect(back.warmupDone).toBe(true);
+    expect(back.segment).toEqual({ kind: "exercise", slotId: "a", since: T0 + MIN });
+  });
+  it("a session kept by the version before (no activeSlotId): the exercise in focus counts as started", () => {
+    const old = JSON.parse(serializeSession(startSession(workout([slot("a")]), T0)));
+    delete old.activeSlotId; delete old.warmupDone; delete old.segment;
+    old.slotClock = { slotId: "a", since: T0 };
+    const back = parseStoredSession(JSON.stringify(old))!;
+    expect(back.activeSlotId).toBe("a");
+    expect(back.warmupDone).toBe(true);
+    expect(slotElapsedMs(back, "a", T0 + 4 * MIN)).toBe(4 * MIN);
+  });
+});
