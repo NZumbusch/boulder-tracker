@@ -131,14 +131,20 @@ export function estimateSlotDuration(slot: ExerciseSlot, values: ExerciseValues 
  * travel, faffing). Otherwise the exercises are summed, each falling back
  * to `DEFAULT_EXERCISE_MINUTES` only when it offers nothing at all.
  */
-export function estimateSessionDuration(workout: Pick<Workout, "plannedDuration" | "exercises" | "groups">): number {
+export function estimateSessionDuration(workout: Pick<Workout, "plannedDuration" | "exercises" | "groups" | "warmup" | "changeover" | "plannedBreaks">): number {
   const planned = positive(workout.plannedDuration);
   if (planned !== undefined) return planned;
 
   const exercises = workout.exercises ?? [];
   if (exercises.length === 0) return DEFAULT_SESSION_MINUTES;
 
-  return sumExercises(workout, "estimate", (slot) => estimateSlotDuration(slot) ?? DEFAULT_EXERCISE_MINUTES);
+  // What the session itself plans beside its exercises: a warm-up, its own changeover between items, planned breaks.
+  // (The default changeover is a live-session setting, not part of the plan, so a session without these estimates as before.)
+  const gaps = Math.max(0, workoutItems(workout).length - 1);
+  const extra = (positive(workout.warmup?.minutes) ?? 0)
+    + (typeof workout.changeover === "number" && workout.changeover > 0 ? workout.changeover * gaps : 0)
+    + (workout.plannedBreaks ?? []).reduce((t, b) => t + (positive(b.minutes) ?? 0), 0);
+  return sumExercises(workout, "estimate", (slot) => estimateSlotDuration(slot) ?? DEFAULT_EXERCISE_MINUTES) + extra;
 }
 
 /**

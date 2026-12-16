@@ -92,6 +92,15 @@ export interface CSSession {
   exercises: CSItem[];
   /** Planned breaks (dinner, a long rest): after how many entries of "exercises". */
   breaks?: CSBreak[];
+  /** The warm-up before the first exercise: minutes and/or what to do. */
+  warmup?: CSWarmup;
+  /** Minutes between exercises. */
+  changeover?: number;
+}
+
+export interface CSWarmup {
+  minutes?: number;
+  notes?: string;
 }
 
 /** A planned break in a session: after the `after`-th entry of its "exercises" (a circuit is one entry; 0 = before the first). */
@@ -142,6 +151,10 @@ export interface CSSessionFields {
   place?: string;
   /** Replaces the session's planned breaks; [] removes them all. */
   breaks?: CSBreak[];
+  /** Replaces the warm-up; null removes it. */
+  warmup?: CSWarmup | null;
+  /** Minutes between exercises; null goes back to the default. */
+  changeover?: number | null;
 }
 
 export type CSSessionChange =
@@ -426,6 +439,8 @@ function validateSession(raw: unknown, path: string, issues: Issues): CSSession 
     place: validatePlaceName(raw.place, `${path}.place`, issues),
     exercises: raw.exercises === undefined ? [] : validateItems(raw.exercises, `${path}.exercises`, issues),
     ...(raw.breaks !== undefined ? { breaks: validateBreaks(raw.breaks, `${path}.breaks`, issues) } : {}),
+    ...(raw.warmup !== undefined && raw.warmup !== null ? (() => { const w = validateWarmup(raw.warmup, `${path}.warmup`, issues); return w ? { warmup: w } : {}; })() : {}),
+    ...(raw.changeover !== undefined && raw.changeover !== null ? (() => { const c = validateChangeover(raw.changeover, `${path}.changeover`, issues); return c !== undefined ? { changeover: c } : {}; })() : {}),
   };
   return name ? session : null;
 }
@@ -553,7 +568,28 @@ function validateSessionFields(raw: unknown, path: string, issues: Issues): CSSe
   if (raw.notes !== undefined) fields.notes = typeof raw.notes === "string" ? raw.notes.trim() : validateNote(raw.notes, `${path}.notes`, issues);
   if (raw.place !== undefined) fields.place = validatePlaceName(raw.place, `${path}.place`, issues, true);
   if (raw.breaks !== undefined) fields.breaks = validateBreaks(raw.breaks, `${path}.breaks`, issues);
+  if (raw.warmup === null) fields.warmup = null;
+  else if (raw.warmup !== undefined) { const w = validateWarmup(raw.warmup, `${path}.warmup`, issues); if (w) fields.warmup = w; }
+  if (raw.changeover === null) fields.changeover = null;
+  else if (raw.changeover !== undefined) { const c = validateChangeover(raw.changeover, `${path}.changeover`, issues); if (c !== undefined) fields.changeover = c; }
   return fields;
+}
+
+/** A session's warm-up: "minutes" (1-120) and/or "notes" (what to do, up to 600 characters). */
+function validateWarmup(raw: unknown, path: string, issues: Issues): CSWarmup | undefined {
+  if (!isPlainObject(raw)) { issues.push({ path, message: `Expected { "minutes": 15, "notes": "..." }, got ${JSON.stringify(raw)}.` }); return undefined; }
+  const m = raw.minutes === undefined ? undefined : typeof raw.minutes === "number" && Number.isFinite(raw.minutes) ? Math.round(raw.minutes) : NaN;
+  if (m !== undefined && !(m >= 1 && m <= 120)) { issues.push({ path: `${path}.minutes`, message: "A warm-up is 1-120 whole minutes." }); return undefined; }
+  const notes = typeof raw.notes === "string" ? raw.notes.trim().slice(0, 600) : undefined;
+  if (raw.notes !== undefined && typeof raw.notes !== "string") pushRepair(issues, `${path}.notes`, "Not text - dropped.");
+  if (m === undefined && !notes) { issues.push({ path, message: 'A warm-up needs "minutes" or "notes" (null removes it).' }); return undefined; }
+  return { ...(m !== undefined ? { minutes: m } : {}), ...(notes ? { notes } : {}) };
+}
+
+/** Minutes between exercises, 0-30. */
+function validateChangeover(raw: unknown, path: string, issues: Issues): number | undefined {
+  if (typeof raw !== "number" || !Number.isFinite(raw) || raw < 0 || raw > 30) { issues.push({ path, message: "A changeover is 0-30 minutes." }); return undefined; }
+  return Math.round(raw);
 }
 
 const BREAK_KINDS: BreakReason[] = ["food", "rest", "interrupted", "moving", "pain", "other"];

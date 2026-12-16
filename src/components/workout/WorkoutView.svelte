@@ -16,6 +16,8 @@
   import { loggedDateFor } from '../../lib/planning/scheduledDate';
   import { formatDay } from '../../lib/dateUtils';
   import ExerciseCard from './ExerciseCard.svelte';
+  import SessionTimeline from './SessionTimeline.svelte';
+  import WarmupNote from './WarmupNote.svelte';
   import { openQuickLog } from '../../lib/session/quickLogHost.svelte';
   import GroupCard from './GroupCard.svelte';
   import { workoutItems, groupMinutes } from '../../lib/exercise/groups';
@@ -239,8 +241,11 @@
     {/if}
 
     {#if isCompleted}
+      <SessionTimeline {workout} />
       <SessionReviewCard {workout} />
     {/if}
+
+    <WarmupNote warmup={workout.warmup} />
 
     {#each items as item (item.kind === 'slot' ? item.slot.id : `group:${item.group.id}`)}
       {#if item.kind === 'slot'}

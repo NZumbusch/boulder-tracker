@@ -1,5 +1,6 @@
 <script lang="ts">
   import PlannedBreaksList from '../workout/PlannedBreaksList.svelte';
+  import WarmupRow from '../workout/WarmupRow.svelte';
   import { storage } from '../../lib/storage';
   import { reinsertById, reinsertSlot } from '../../lib/exercise/reinsert';
   import { motionMs } from '../../lib/motion';
@@ -265,6 +266,8 @@
         />
       </label>
       <div class="space-y-2">
+        <WarmupRow warmup={workout.warmup} changeover={workout.changeover}
+          onChange={(w, c) => { templates[phaseId][wIndex] = { ...templates[phaseId][wIndex], warmup: w, changeover: c }; }} />
         <section
           class="space-y-2 min-h-[40px] outline-none"
           use:dragHandleZone={{items: workout.exercises || [], dropTargetStyle: {}}}

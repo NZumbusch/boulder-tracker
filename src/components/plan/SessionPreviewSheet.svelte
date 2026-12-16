@@ -54,13 +54,15 @@
   });
 
   /** The exercises by name; a circuit as one line with its members. */
-  const overview = $derived(
-    workoutItems({ exercises: w.exercises, groups: w.groups }).map((item) =>
+  const overview = $derived([
+    // The warm-up first, when the session plans one.
+    ...(w.warmup && (w.warmup.minutes || w.warmup.notes?.trim()) ? [{ text: `Warm-up${w.warmup.minutes ? ` · ${w.warmup.minutes} min` : ''}${w.warmup.notes?.trim() ? `: ${w.warmup.notes.trim().split('\n')[0]}` : ''}`, circuit: false }] : []),
+    ...workoutItems({ exercises: w.exercises, groups: w.groups }).map((item) =>
       item.kind === 'slot'
         ? { text: slotTypeName(item.slot, trainingState.exerciseTypes), circuit: false }
         : { text: `${item.group.name || 'Circuit'}: ${item.members.map((m) => slotTypeName(m.slot, trainingState.exerciseTypes)).join(', ')}`, circuit: true },
     ),
-  );
+  ]);
   const note = $derived((w.description ?? '').trim());
   const running = $derived(trainingState.sessionStore.isRunning(w.id));
   /** Start, Catch up (a day or so late) or nothing (missed, or the Plan B side not chosen) - `startKind`. */

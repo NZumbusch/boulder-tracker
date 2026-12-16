@@ -46,6 +46,7 @@ import type {
   GoalSet,
   MealPlan,
   PlannedBreak,
+  SessionWarmup,
 } from "../types";
 import { workoutPlannedLoad } from "../analytics/load";
 import { generateId } from "../utils";
@@ -450,6 +451,8 @@ function templateFromSession(ctx: Ctx, s: CSSession, item: ChangeItem): WorkoutT
     exercises: built.exercises,
     ...(built.groups?.length ? { groups: built.groups } : {}),
     ...(plannedBreaks ? { plannedBreaks } : {}),
+    ...(s.warmup ? { warmup: { ...s.warmup } } : {}),
+    ...(s.changeover !== undefined ? { changeover: s.changeover } : {}),
   };
 }
 
@@ -473,6 +476,8 @@ function workoutFromSession(ctx: Ctx, weekId: string, s: CSSession, item: Change
     exercises,
     ...(groups?.length ? { groups } : {}),
     ...(plannedBreaks ? { plannedBreaks } : {}),
+    ...(s.warmup ? { warmup: { ...s.warmup } } : {}),
+    ...(s.changeover !== undefined ? { changeover: s.changeover } : {}),
   };
 }
 
@@ -492,6 +497,8 @@ interface EditableSession {
   exercises: ExerciseSlot[];
   groups?: ExerciseGroup[];
   plannedBreaks?: PlannedBreak[];
+  warmup?: SessionWarmup;
+  changeover?: number;
 }
 
 function matchSessions<T extends EditableSession>(sessions: T[], match: CSSessionMatch): T[] {
@@ -671,6 +678,15 @@ function applySessionChanges<T extends EditableSession>(
       next.exercises = r.slots;
       next.groups = r.groups;
       fieldLines.push(...r.lines);
+    }
+    if (set.warmup !== undefined) {
+      const was = target.warmup ? `${target.warmup.minutes ? `${target.warmup.minutes} min` : ""}${target.warmup.notes ? ` "${target.warmup.notes.split("\n")[0]}"` : ""}`.trim() : "—";
+      if (set.warmup === null) { if (target.warmup) fieldLines.push("warm-up removed"); delete next.warmup; }
+      else { fieldLines.push(`warm-up ${was} → ${[set.warmup.minutes ? `${set.warmup.minutes} min` : "", set.warmup.notes ? `"${set.warmup.notes.split("\n")[0]}"` : ""].filter(Boolean).join(" ")}`); next.warmup = { ...set.warmup }; }
+    }
+    if (set.changeover !== undefined && set.changeover !== target.changeover) {
+      fieldLines.push(`changeover ${show(target.changeover)} → ${set.changeover ?? "default"} min`);
+      if (set.changeover === null) delete next.changeover; else next.changeover = set.changeover;
     }
     if (set.breaks !== undefined) {
       const items = workoutItems(next).length;
@@ -1654,7 +1670,7 @@ function sessionLabelsDiff(before: Workout[], after: Workout[]): string[] {
 }
 
 function asEditable(templates: WorkoutTemplate[]): EditableSession[] {
-  return templates.map((t) => ({ id: t.id, notes: t.name, description: t.description, dayOfWeek: t.dayOfWeek, startTime: t.startTime, ...(t.location ? { location: t.location } : {}), plannedDuration: t.plannedDuration, exercises: t.exercises, ...(t.groups ? { groups: t.groups } : {}), ...(t.plannedBreaks?.length ? { plannedBreaks: t.plannedBreaks } : {}) }));
+  return templates.map((t) => ({ id: t.id, notes: t.name, description: t.description, dayOfWeek: t.dayOfWeek, startTime: t.startTime, ...(t.location ? { location: t.location } : {}), plannedDuration: t.plannedDuration, exercises: t.exercises, ...(t.groups ? { groups: t.groups } : {}), ...(t.plannedBreaks?.length ? { plannedBreaks: t.plannedBreaks } : {}), ...(t.warmup ? { warmup: t.warmup } : {}), ...(typeof t.changeover === "number" ? { changeover: t.changeover } : {}) }));
 }
 
 function fromEditable(sessions: EditableSession[]): WorkoutTemplate[] {
@@ -1669,6 +1685,8 @@ function fromEditable(sessions: EditableSession[]): WorkoutTemplate[] {
     exercises: s.exercises,
     ...(s.groups?.length ? { groups: s.groups } : {}),
     ...(s.plannedBreaks?.length ? { plannedBreaks: s.plannedBreaks } : {}),
+    ...(s.warmup ? { warmup: s.warmup } : {}),
+    ...(typeof s.changeover === "number" ? { changeover: s.changeover } : {}),
   }));
 }
 

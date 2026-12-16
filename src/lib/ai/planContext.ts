@@ -60,6 +60,8 @@ type Session = {
   exercises: (Exercise | { circuit: Record<string, unknown>; exercises: Exercise[] })[];
   /** Planned breaks, in the change-set shape: after how many entries of "exercises". */
   breaks?: { after: number; minutes: number; kind: string; note?: string }[];
+  warmup?: { minutes?: number; notes?: string };
+  changeover?: number;
 };
 
 /** A session's planned breaks as the change set writes them. */
@@ -105,11 +107,11 @@ function exercisesOf(w: { exercises: ExerciseSlot[]; groups?: ExerciseGroup[] },
 }
 
 function templateSession(t: WorkoutTemplate, types: ExerciseTypeDef[], tests: TestLookup, noNotes = false): Session {
-  return compact({ name: t.name, dayOfWeek: t.dayOfWeek, startTime: t.startTime, place: t.location, plannedDuration: t.plannedDuration, notes: t.description, exercises: exercisesOf({ exercises: t.exercises ?? [], groups: t.groups }, types, tests, noNotes), breaks: breaksOf({ exercises: t.exercises ?? [], groups: t.groups, plannedBreaks: t.plannedBreaks }) }) as Session;
+  return compact({ name: t.name, dayOfWeek: t.dayOfWeek, startTime: t.startTime, place: t.location, plannedDuration: t.plannedDuration, notes: t.description, warmup: t.warmup, changeover: t.changeover, exercises: exercisesOf({ exercises: t.exercises ?? [], groups: t.groups }, types, tests, noNotes), breaks: breaksOf({ exercises: t.exercises ?? [], groups: t.groups, plannedBreaks: t.plannedBreaks }) }) as Session;
 }
 
 function workoutSession(w: Workout, types: ExerciseTypeDef[], tests: TestLookup): Session {
-  return compact({ name: w.notes, dayOfWeek: w.dayOfWeek, startTime: w.startTime, place: w.location, plannedDuration: w.plannedDuration, notes: w.description, exercises: exercisesOf(w, types, tests), breaks: breaksOf(w) }) as Session;
+  return compact({ name: w.notes, dayOfWeek: w.dayOfWeek, startTime: w.startTime, place: w.location, plannedDuration: w.plannedDuration, notes: w.description, warmup: w.warmup, changeover: w.changeover, exercises: exercisesOf(w, types, tests), breaks: breaksOf(w) }) as Session;
 }
 
 export function buildPlanContext(input: PlanContextInput): string {

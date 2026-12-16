@@ -110,7 +110,7 @@ describe("what the AI sees", () => {
   it("the contract teaches breaks", () => {
     for (const key of ['"breaks"', '"after"', '"minutes"', '"kind"', '"food"', '"rest"', '"moving"', "BREAK"]) expect(AI_CHANGESET_INSTRUCTIONS, key).toContain(key);
     expect(AI_CHANGESET_INSTRUCTIONS).toContain(BREAKS_RULES);
-    expect(AI_CHANGESET_INSTRUCTIONS).toContain('"breaks" replaces the session\'s planned breaks; [] removes them');
+    expect(AI_CHANGESET_INSTRUCTIONS).toContain('"breaks" replaces the session\'s planned breaks, [] removes them');
     // The example in it validates.
     const ex = JSON.parse(BREAKS_RULES.match(/\{ "after".*?\}/)![0]);
     expect(validateChangeSet({ phases: [{ action: "add", name: "X", sessions: [longSession({ breaks: [ex] })] }] }).valid).toBe(true);

@@ -1,0 +1,17 @@
+<script lang="ts">
+  /** A session's planned warm-up, read-only, above its exercises (the session view, the preview). */
+  import type { SessionWarmup } from '../../lib/types';
+  import Icon from '@iconify/svelte';
+  let { warmup }: { warmup?: SessionWarmup } = $props();
+  const notes = $derived(warmup?.notes?.trim() ?? '');
+</script>
+
+{#if warmup && (warmup.minutes || notes)}
+  <div class="flex gap-3 p-3.5 bg-surface-elevated/50 rounded-card">
+    <Icon icon="ic:baseline-whatshot" class="text-lg text-tertiary shrink-0 mt-0.5" />
+    <div class="min-w-0 space-y-0.5">
+      <p class="text-label text-content">Warm-up{warmup.minutes ? ` · ${warmup.minutes} min` : ''}</p>
+      {#if notes}<p class="text-body text-content-muted whitespace-pre-line leading-relaxed">{notes}</p>{/if}
+    </div>
+  </div>
+{/if}

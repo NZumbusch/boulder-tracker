@@ -1,3 +1,4 @@
+import { segmentTotals } from "../session/phases";
 import type {
   SessionBreak,
   PlannedBreak,
@@ -196,6 +197,8 @@ export interface RecentWorkoutSummary {
   planNote?: string;
   /** Breaks taken in it, in order ("after 2 items: food 32 min (planned 30) - pasta"), with the "how it went" notes switch. */
   breaks?: string[];
+  /** Where a live session's time went: "warm-up 14m, exercises 98m, changeovers 11m, breaks 30m" (`Workout.segments`). */
+  timeSplit?: string;
   exercises: RecentWorkoutExerciseSummary[];
 }
 
@@ -219,6 +222,15 @@ export function breakSummary(b: SessionBreak, planned: PlannedBreak[] | undefine
   return `${where}${clock}: ${b.reason ?? "no reason given"} ${Math.round(b.minutes)} min${plan ? ` (planned ${plan.minutes})` : " (unplanned)"}${b.note ? ` - ${b.note}` : ""}`;
 }
 
+/** "warm-up 14m, exercises 98m, changeovers 11m, breaks 30m" - the parts over half a minute. */
+export function timeSplitOf(w: Pick<Workout, "segments">): string {
+  const t = segmentTotals(w);
+  return (["warmup", "exercise", "changeover", "break"] as const)
+    .filter((k) => t[k] >= 0.5)
+    .map((k) => `${k === "warmup" ? "warm-up" : k === "exercise" ? "exercises" : k === "changeover" ? "changeovers" : "breaks"} ${Math.round(t[k])}m`)
+    .join(", ");
+}
+
 export function summarizeWorkout(w: Workout, exerciseTypes: ExerciseTypeDef[], notes: WorkoutNoteSharing = { logNotes: true, planNotes: false }): RecentWorkoutSummary {
   return {
     date: w.date ? w.date.slice(0, 10) : null,
@@ -238,6 +250,7 @@ export function summarizeWorkout(w: Workout, exerciseTypes: ExerciseTypeDef[], n
     ...(notes.logNotes && w.logNotes?.trim() ? { howItWent: w.logNotes.trim() } : {}),
     ...(notes.planNotes && w.description?.trim() ? { planNote: w.description.trim() } : {}),
     ...(notes.logNotes && w.breaks?.length ? { breaks: w.breaks.map((b) => breakSummary(b, w.plannedBreaks)) } : {}),
+    ...(w.segments?.length ? { timeSplit: timeSplitOf(w) } : {}),
     exercises: w.exercises.map((e) => {
       const v = slotValues(e);
       const group = e.groupId ? w.groups?.find((g) => g.id === e.groupId) : undefined;

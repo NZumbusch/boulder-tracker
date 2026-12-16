@@ -46,6 +46,7 @@
   import { reportError } from '../../lib/log';
   import Icon from '@iconify/svelte';
   import PlannedBreaksList from './PlannedBreaksList.svelte';
+  import WarmupRow from './WarmupRow.svelte';
 
   let {
     workout: initial,
@@ -497,6 +498,9 @@
           </ExerciseCard>
         </div>
       {/snippet}
+      {#if workout.status === 'planned'}
+        <WarmupRow warmup={workout.warmup} changeover={workout.changeover} onChange={(w, c) => { workout.warmup = w; workout.changeover = c; }} />
+      {/if}
       {#each items as item (item.kind === 'slot' ? item.slot.id : `group:${item.group.id}`)}
         {#if item.kind === 'slot'}
           {@render card(item.slot, item.index)}
