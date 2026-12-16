@@ -113,9 +113,14 @@
           <p class="name" title={name(current)}>{name(current)}</p>
           {#if slotSummary(current)}<p class="summary text-content-subtle tabular-nums">{slotSummary(current)}</p>{/if}
         {/if}
-        {#if pending && !circuit}
+        {#if pending && !circuit && store.activeSlotId === current.id}
           <p class="clock tabular-nums flex items-center gap-1 {store.isPaused ? 'text-content-subtle' : 'text-primary'}" aria-label="Time on this exercise: {formatClock(store.slotElapsedMs(current.id))}" title="Time on this exercise">
             <Icon icon={store.isPaused ? 'ic:baseline-pause' : 'ic:baseline-timer'} class="text-[0.7em] shrink-0" />{formatClock(store.slotElapsedMs(current.id))}
+          </p>
+        {:else if pending && !circuit && !store.isPaused}
+          <!-- Not started yet: the time is warm-up or changeover (Done credits the exercise with it, less a changeover). -->
+          <p class="clock tabular-nums flex items-center gap-1 text-content-subtle" title="Not started yet">
+            <span class="text-[0.6em] font-bold uppercase tracking-wide">{store.phase?.kind === 'warmup' ? 'Warm-up' : 'Changeover'}</span>{formatClock(store.phaseMs)}
           </p>
         {/if}
         {#if next}<p class="next text-content-subtle">Next: <span class="text-content-muted">{next}</span></p>{/if}

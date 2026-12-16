@@ -65,10 +65,13 @@
   import { showUndo, toast } from '../../lib/toast.svelte';
   import PainHeadsUp from '../health/PainHeadsUp.svelte';
   import BreakPanel from './BreakPanel.svelte';
+  import WarmupCard from './WarmupCard.svelte';
   import BreakRow from './BreakRow.svelte';
   import BreakReasonSheet from './BreakReasonSheet.svelte';
   import PlannedBreakSheet from './PlannedBreakSheet.svelte';
   import { plannedBreaksOf, positionOfSlot, BREAK_REASONS, breakEndAlert } from '../../lib/session/breaks';
+  import { changeoverMinutes } from '../../lib/session/phases';
+  import { paceSettings } from '../../lib/session/sessionPace';
   import { scheduleBreakEndAlert, cancelBreakEndAlert, ensureTimerAlertPermission } from '../../lib/notifications/timerAlerts';
   import type { PlannedBreak } from '../../lib/types';
   import Icon from '@iconify/svelte';
@@ -201,7 +204,25 @@
     if (!circuitGroupId && live.circuitRunning) { toast.show('Finish the timer that is running first'); return; } // a quick timer from outside the session
     circuitGroupId = groupId;
     circuitVisible = true;
+    startForRun(groupId);
   }
+
+  /** Opening an exercise's timer or a circuit starts it (lib/session/phases): no separate Start needed. */
+  function startForRun(groupId: string) {
+    const id = groupId.startsWith(SOLO_PREFIX) ? groupId.slice(SOLO_PREFIX.length) : store.exercises.find((e) => e.groupId === groupId && slotStatus(e) === 'pending')?.id;
+    if (id && store.workout?.exercises.some((e) => e.id === id)) startSlot(id);
+  }
+
+  /** Start (or resume) an exercise; during a break, the break ends first (asking its reason if it needs one). */
+  function startSlot(id: string) {
+    if (store.isPaused) {
+      if (store.needsReason) { pendingStart = id; askingReason = true; return; }
+      store.resume();
+    }
+    store.startExercise(id);
+  }
+  /** An exercise to start once the break's reason is given. */
+  let pendingStart: string | null = null;
 
   /** Puts the run that is open away (what it recorded is lost) and opens another. */
   function replaceRun(groupId: string) {
@@ -209,6 +230,7 @@
     circuitGroupId = groupId;
     circuitVisible = true;
     switchingTo = null;
+    startForRun(groupId);
   }
 
   /**
@@ -299,7 +321,7 @@
   let notificationSent = false;
   $effect(() => {
     const s = session;
-    void [live.timerPlan, live.timerFinished, s?.runningSince, s?.accumulatedMs, store.currentIndex, store.progress.settled,
+    void [live.timerPlan, live.timerFinished, s?.runningSince, s?.accumulatedMs, store.currentIndex, store.progress.settled, ph,
       s?.workout.notes, s?.workout.exercises.length, trainingState.exerciseTypes.length, trainingState.sessionNotification,
       trainingState.timerBeepEnabled, cueMute.muted, trainingState.timerVibrateEnabled, trainingState.timerCues.volume, trainingState.timerCues.volumeSetsMedia, trainingState.timerCues.sound, trainingState.timerCues.otherAudio, trainingState.timerCountdownTicks, trainingState.timerWarnBeforeEnd, JSON.stringify(trainingState.timerCues.announce), JSON.stringify(trainingState.timerCues.speech)];
     untrack(() => {
@@ -307,7 +329,8 @@
       const cur = store.currentSlot;
       const info = s ? {
         name: s.workout.notes || 'Session',
-        exercise: cur ? slotTypeName(cur, trainingState.exerciseTypes) : undefined,
+        // Between exercises it says so, and what is next.
+        exercise: cur ? (ph === 'warmup' ? `Warm-up · next: ${slotTypeName(cur, trainingState.exerciseTypes)}` : ph === 'changeover' && store.activeSlotId === null && !store.isComplete ? `Next: ${slotTypeName(cur, trainingState.exerciseTypes)}` : slotTypeName(cur, trainingState.exerciseTypes)) : undefined,
         done: store.progress.settled,
         total: store.progress.total,
         running: !store.isPaused,
@@ -443,6 +466,8 @@
   backWhile(() => sessionOpen, () => store.minimize());
   backWhile(() => formOpen, () => { isAddingExercise = false; editingSlotId = null; addToGroupId = null; startingCircuit = false; });
   const exercises = $derived(store.exercises);
+  /** What the session's time counts as now (lib/session/phases). */
+  const ph = $derived(store.phase?.kind ?? 'exercise');
 
   // --- Breaks (lib/session/breaks.ts): a pause is a break; planned ones sit between the items ---
   /** The planned break being added or changed. */
@@ -553,7 +578,8 @@
    * at least half a minute of it, so a quick tick-off keeps the planned value.
    */
   function openFinish(slot: ExerciseSlot) {
-    const ms = store.slotElapsedMs(slot.id);
+    // Never started (the tap forgotten): what logging it will credit it - the time since the last thing ended, less a changeover.
+    const ms = store.wasStarted(slot.id) ? store.slotElapsedMs(slot.id) : store.phase?.kind === 'changeover' || store.phase?.kind === 'warmup' ? store.phaseMs - changeoverMinutes(store.workout ?? {}, paceSettings.changeoverMin) * 60_000 : 0;
     const params = slot.activeParameters ?? trainingState.exerciseTypes.find((t) => t.id === slot.typeId)?.parameters ?? [];
     if (seedFor?.slotId !== slot.id) {
       seedFor = Array.isArray(params) && params.includes('duration') && ms >= 30_000
@@ -894,12 +920,15 @@
           </button>
           <!-- In a low window the clock gives way while editing (the list needs the room), and the name comes back. -->
           <div class="min-w-0 flex-1 {isEditingPlan ? '' : 'cramped:hidden'}">
-            <!-- The dot says it runs (green) or is paused (amber, with the word); no separate status line. -->
+            <!-- What the time counts as, on the title line - no separate status row: an exercise is a green dot (its own clock
+                 is on its card); warm-up and changeover say so with their time; a break is amber. -->
             <h2 class="text-title text-content truncate flex items-center gap-1.5">
-              <span class="shrink-0 w-2 h-2 rounded-full {store.isPaused ? 'bg-warning' : 'bg-success animate-pulse'}" aria-hidden="true"></span>
-              {#if store.isPaused}<span class="shrink-0 text-label font-bold text-warning">Paused</span>{/if}
+              <span class="shrink-0 w-2 h-2 rounded-full {ph === 'break' ? 'bg-warning' : ph === 'exercise' ? 'bg-success animate-pulse' : 'bg-content-subtle'}" aria-hidden="true"></span>
+              {#if ph !== 'exercise'}
+                <span class="shrink-0 text-label font-bold tabular-nums {ph === 'break' ? 'text-warning' : 'text-content-muted'}">{ph === 'break' ? 'Break' : ph === 'warmup' ? 'Warm-up' : 'Changeover'}{ph === 'break' ? '' : ` ${clock(store.phaseMs)}`}</span>
+              {/if}
               <span class="truncate">{session.workout.notes || 'Session'}</span>
-              <span class="sr-only">{store.isPaused ? '' : '(running)'}</span>
+              <span class="sr-only">{ph === 'exercise' ? '(an exercise running)' : ''}</span>
             </h2>
             {#if session.workout.description}
               <!-- The clamp sits on a span: a button's own display overrides line-clamp, which let long notes fill half the screen. -->
@@ -960,6 +989,7 @@
       <div class="max-w-lg mx-auto w-full px-4 py-4 pb-40 short:pb-24 short:py-2 space-y-2.5">
         <PainHeadsUp workout={session.workout} variant="line" />
         {#if store.openBreak && !isEditingPlan}<BreakPanel onResume={resumeSession} />{/if}
+        {#if !isEditingPlan && exercises.length > 0}<WarmupCard />{/if}
         {#if exercises.length === 0}
           <div class="py-10 px-6 text-center space-y-4">
             <p class="text-body text-content-muted">Nothing in this session yet.</p>
@@ -1266,15 +1296,16 @@
 
                     {#if isCurrent && status === 'pending' && groupIdOf(slot) && circuitGroupId !== slot.groupId}
                       <!-- A circuit member waits for the circuit to start: no clock running yet (it sits under its circuit's card). -->
-                    {:else if isCurrent && status === 'pending'}
-                      <!-- This exercise's own clock: stops with the session pause,
+                    {:else if isCurrent && status === 'pending' && store.wasStarted(slot.id)}
+                      <!-- This exercise's own clock, from its Start: it stops with Pause (here or the session's)
                            and carries on from here if you come back to it. -->
+                      {@const running = store.activeSlotId === slot.id && !store.isPaused}
                       <span
-                        class="shrink-0 flex items-center gap-1 px-2 py-1 rounded-control text-caption tabular-nums {store.isPaused ? 'bg-surface-elevated text-content-subtle' : 'bg-primary/10 text-primary'}"
+                        class="shrink-0 flex items-center gap-1 px-2 py-1 rounded-control text-caption tabular-nums {running ? 'bg-primary/10 text-primary' : 'bg-surface-elevated text-content-subtle'}"
                         title="Time on this exercise"
-                        aria-label="Time on this exercise: {clock(store.slotElapsedMs(slot.id))}"
+                        aria-label="Time on this exercise: {clock(store.slotElapsedMs(slot.id))}{running ? '' : ', paused'}"
                       >
-                        <Icon icon={store.isPaused ? 'ic:baseline-pause' : 'ic:baseline-timer'} class="text-sm" />
+                        <Icon icon={running ? 'ic:baseline-timer' : 'ic:baseline-pause'} class="text-sm" />
                         {clock(store.slotElapsedMs(slot.id))}
                       </span>
                     {:else if store.slotElapsedMs(slot.id) >= 60_000}
@@ -1295,22 +1326,37 @@
 
                   <!-- The current exercise opens up: what to do, then the actions -->
                   {#if isCurrent && status === 'pending'}
+                    {@const active = store.activeSlotId === slot.id}
+                    {@const begun = store.wasStarted(slot.id)}
                     <div class="px-3.5 pb-3.5 space-y-3 animate-in fade-in duration-200">
                       <ExerciseDetails {slot} showHowTo lastTime={lastTimeFor(slot)} />
 
+                      <!-- Only the buttons for where it stands: not started (Skip · Start), running (Pause · Finish), paused (Finish · Resume).
+                           Swiping still does as prescribed (right) or skips (left); logging it without Start credits its time. -->
                       <div class="flex gap-2">
-                        <button
-                          onclick={() => swipeSkip(slot)}
-                          disabled={lockedByRun(slot)}
-                          class="btn shrink-0 py-3 bg-surface-elevated/50 hover:bg-surface-elevated text-content-subtle hover:text-content border border-border-strong/50 active:scale-[0.98]"
-                        >
-                          Skip
-                        </button>
+                        {#if active}
+                          <button
+                            onclick={() => store.pauseExercise()}
+                            disabled={store.isPaused}
+                            class="btn-icon shrink-0 w-12 h-12 rounded-control bg-surface-elevated/50 hover:bg-surface-elevated text-content border border-border-strong/50 active:scale-[0.98] disabled:opacity-40"
+                            aria-label="Pause this exercise (the session runs on)"
+                            title="Pause this exercise - the session runs on"
+                          >
+                            <Icon icon="ic:baseline-pause" class="text-xl" />
+                          </button>
+                        {:else if !begun}
+                          <button
+                            onclick={() => swipeSkip(slot)}
+                            disabled={lockedByRun(slot)}
+                            class="btn shrink-0 py-3 bg-surface-elevated/50 hover:bg-surface-elevated text-content-subtle hover:text-content border border-border-strong/50 active:scale-[0.98]"
+                          >
+                            Skip
+                          </button>
+                        {/if}
                         <!-- A circuit's exercise: the circuit card above starts the circuit; here it can only be finished on its own. -->
                         {#if !groupIdOf(slot) && hasRunnableTiming(slotValues(slot))}
                           <!-- The exercise's own timer - a repeater, rest-timed sets or a pacer - the same
-                               runner as a circuit's. It waits for Start. The floating pill also offers a
-                               stopwatch and countdown for anything else. -->
+                               runner as a circuit's. Opening it starts the exercise; the timer waits for its own Start. -->
                           <button
                             onclick={() => openSolo(slot.id)}
                             class="btn shrink-0 py-3 gap-1.5 bg-surface-elevated/50 hover:bg-surface-elevated text-content hover:text-primary border border-border-strong/50 active:scale-[0.98]"
@@ -1320,16 +1366,36 @@
                             {circuitGroupId === `${SOLO_PREFIX}${slot.id}` ? 'Resume' : isPacer(slotValues(slot)) ? 'Pacer' : 'Timer'}
                           </button>
                         {/if}
-                        <button
-                          onclick={() => openFinish(slot)}
-                          disabled={lockedByRun(slot)}
-                          class={groupIdOf(slot)
-                            ? 'btn flex-1 min-w-0 py-3 bg-surface-elevated/50 hover:bg-surface-elevated text-content hover:text-content border border-border-strong/50 active:scale-[0.98]'
-                            : 'btn btn-primary flex-1 min-w-0 py-3 active:scale-[0.98]'}
-                        >
-                          <Icon icon="ic:baseline-check" class="text-base" />
-                          {groupIdOf(slot) ? 'Finish' : 'Finish exercise'}
-                        </button>
+                        {#if active || groupIdOf(slot)}
+                          <button
+                            onclick={() => openFinish(slot)}
+                            disabled={lockedByRun(slot)}
+                            class={groupIdOf(slot)
+                              ? 'btn flex-1 min-w-0 py-3 bg-surface-elevated/50 hover:bg-surface-elevated text-content hover:text-content border border-border-strong/50 active:scale-[0.98]'
+                              : 'btn btn-primary flex-1 min-w-0 py-3 active:scale-[0.98]'}
+                          >
+                            <Icon icon="ic:baseline-check" class="text-base" />
+                            {groupIdOf(slot) ? 'Finish' : 'Finish exercise'}
+                          </button>
+                        {:else}
+                          {#if begun}
+                            <button
+                              onclick={() => openFinish(slot)}
+                              disabled={lockedByRun(slot)}
+                              class="btn shrink-0 py-3 gap-1.5 bg-surface-elevated/50 hover:bg-surface-elevated text-content border border-border-strong/50 active:scale-[0.98]"
+                            >
+                              <Icon icon="ic:baseline-check" class="text-base" /> Finish
+                            </button>
+                          {/if}
+                          <button
+                            onclick={() => startSlot(slot.id)}
+                            disabled={lockedByRun(slot)}
+                            class="btn btn-primary flex-1 min-w-0 py-3 active:scale-[0.98]"
+                          >
+                            <Icon icon="ic:baseline-play-arrow" class="text-base" />
+                            {begun ? 'Resume' : 'Start'}
+                          </button>
+                        {/if}
                       </div>
                     </div>
                   {/if}
@@ -1431,7 +1497,7 @@
   <PlannedBreakSheet initial={editingBreak} {itemNames} onSave={saveBreak} onRemove={editingBreak.id ? () => removeBreak(editingBreak!.id!) : undefined} onClose={() => (editingBreak = null)} />
 {/if}
 {#if askingReason && store.openBreak}
-  <BreakReasonSheet minutes={store.breakMs / 60_000} onAnswer={(reason, note) => { askingReason = false; store.resume({ reason, note }); }} onClose={() => (askingReason = false)} />
+  <BreakReasonSheet minutes={store.breakMs / 60_000} onAnswer={(reason, note) => { askingReason = false; store.resume({ reason, note }); if (pendingStart) { store.startExercise(pendingStart); pendingStart = null; } }} onClose={() => { askingReason = false; pendingStart = null; }} />
 {:else if store.askReasonFor && store.isModalOpen}
   {@const b = store.workout?.breaks?.find((x) => x.id === store.askReasonFor)}
   {#if b}<BreakReasonSheet minutes={b.minutes} onAnswer={(reason, note) => store.explainBreak(b.id, reason, note)} onClose={() => store.explainBreak(b.id)} />{/if}

@@ -30,7 +30,7 @@ import {
   slotElapsedMs,
 } from '../session/activeSession';
 import { sessionPace, paceSettings, type SessionPace } from '../session/sessionPace';
-import { startExercise, pauseExercise, endWarmup, creditUnstarted, changeoverMinutes, wasStarted } from '../session/phases';
+import { startExercise, pauseExercise, endWarmup, creditUnstarted, changeoverMinutes, wasStarted, segmentTotals } from '../session/phases';
 import { startBreak, endBreak, describeOpenBreak, needsReason, explainBreak, unexplainedBreak, openBreakMs, duePlannedBreak } from '../session/breaks';
 import { generateId } from '../utils';
 import { ACTIVE_SESSION_KEY, serializeSession, parseStoredSession } from '../session/persistSession';
@@ -308,6 +308,21 @@ export class SessionStore {
   /** Ends (or skips) the warm-up without starting an exercise yet. */
   endWarmup() {
     this.#apply((s) => endWarmup(s));
+  }
+
+  /** The warm-up is over. */
+  get warmupDone(): boolean {
+    return this.session?.warmupDone !== false;
+  }
+
+  /** Minutes the warm-up has taken so far (recorded, and under way). */
+  get warmupMinutes(): number {
+    return this.session ? segmentTotals(this.session.workout, this.session.segment, this.now).warmup : 0;
+  }
+
+  /** The exercise being worked on (started), or null. */
+  get activeSlotId(): string | null {
+    return this.session?.activeSlotId ?? null;
   }
 
   /** What the time counts as now. */
