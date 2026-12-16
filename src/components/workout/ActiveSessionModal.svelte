@@ -925,7 +925,7 @@
             <h2 class="text-title text-content truncate flex items-center gap-1.5">
               <span class="shrink-0 w-2 h-2 rounded-full {ph === 'break' ? 'bg-warning' : ph === 'exercise' ? 'bg-success animate-pulse' : 'bg-content-subtle'}" aria-hidden="true"></span>
               {#if ph !== 'exercise'}
-                <span class="shrink-0 text-label font-bold tabular-nums {ph === 'break' ? 'text-warning' : 'text-content-muted'}">{ph === 'break' ? 'Break' : ph === 'warmup' ? 'Warm-up' : 'Changeover'}{ph === 'break' ? '' : ` ${clock(store.phaseMs)}`}</span>
+                <span class="shrink-0 text-label font-bold tabular-nums {ph === 'break' ? 'text-warning' : 'text-content-muted'}">{ph === 'break' ? 'Break' : ph === 'warmup' ? 'Warm-up' : store.isComplete ? 'Cool-down' : 'Changeover'}{ph === 'break' ? '' : ` ${clock(store.phaseMs)}`}</span>
               {/if}
               <span class="truncate">{session.workout.notes || 'Session'}</span>
               <span class="sr-only">{ph === 'exercise' ? '(an exercise running)' : ''}</span>

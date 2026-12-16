@@ -45,7 +45,11 @@
       {#if picked !== null && segments[picked]}
         <span class="text-content">{nameOf(segments[picked])}</span> · {mins(segments[picked].minutes)} · from {new Date(segments[picked].start).toTimeString().slice(0, 5)}
       {:else}
-        {#each ORDER.filter((k) => totals[k] >= 0.5) as k, i}{#if i > 0} · {/if}<span class="inline-flex items-center gap-1"><span class="inline-block w-2 h-2 rounded-full {COLOR[k]}" aria-hidden="true"></span>{SEGMENT_LABEL[k]} {mins(totals[k])}</span>{/each}
+        <span class="flex flex-wrap gap-x-3 gap-y-0.5">
+          {#each ORDER.filter((k) => totals[k] >= 0.5) as k}
+            <span class="inline-flex items-center gap-1"><span class="inline-block w-2 h-2 rounded-full {COLOR[k]}" aria-hidden="true"></span>{SEGMENT_LABEL[k]} {mins(totals[k])}</span>
+          {/each}
+        </span>
       {/if}
     </p>
   </section>

@@ -270,6 +270,8 @@ export function startSession(
   };
   const firstPending = nextPendingIndex(session, 0);
   session.currentIndex = firstPending === -1 ? 0 : firstPending;
+  // Started again with exercises already logged: the warm-up was done the first time.
+  if (copy.exercises.some((s) => slotStatus(s) !== "pending")) session.warmupDone = true;
   return syncSlotClock(session, session, now);
 }
 

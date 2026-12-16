@@ -143,3 +143,12 @@ describe("a planned session's length", () => {
     expect(estimateSessionDuration({ ...base, plannedDuration: 120, warmup: { minutes: 15 } })).toBe(120);
   });
 });
+
+describe("restarting a session", () => {
+  it("with exercises already logged: the warm-up was done the first time", () => {
+    const s = startSession(workout([{ ...slot("a"), logged: { duration: 20 } }, slot("b")]), T0);
+    expect(s.warmupDone).toBe(true);
+    expect(phaseOf(s)).toEqual({ kind: "changeover" });
+    expect(startSession(workout([slot("a")]), T0).warmupDone).toBe(false);
+  });
+});
