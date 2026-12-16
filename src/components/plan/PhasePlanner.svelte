@@ -334,7 +334,7 @@
       {:else if blocks.length === 0}
         <p class="text-content-subtle">No phases yet. Tap + to add one, or tap the timeline on a day.</p>
       {:else if !selected}
-        <p class="text-content-subtle">Tap a phase, then drag its ends to change the days (zoomed out, they snap to whole weeks). Tap an empty day to start one there.</p>
+        <p class="text-content-subtle">Tap a phase, then drag its ends to change the days{trainingState.tunableOn('plan.phaseHoldToMove') ? ', or hold it and drag to move it' : ', or drag it to move it'} (zoomed out, they snap to whole weeks). A move can be undone. Tap an empty day to start one there.</p>
       {/if}
     </div>
 

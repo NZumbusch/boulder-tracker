@@ -10,7 +10,9 @@
   import type { PhaseDef, TrainingBlock } from '../../lib/types';
   import { addDaysIso, toUtcDayIndex } from '../../lib/dateUtils';
   import { dayIndexToIso } from '../../lib/analytics/recoverySeries';
-  import { assignLanes, blockLength, dragDays, daysBetween, snapToWeek } from '../../lib/planning/phaseTimeline';
+  import { assignLanes, blockLength, dragDaysPastSlop, daysBetween, snapToWeek, DRAG_SLOP_PX } from '../../lib/planning/phaseTimeline';
+  import { trainingState } from '../../lib/state.svelte';
+  import { haptic } from '../../lib/native/haptics';
   import { swipeGuard } from '../../lib/analytics/swipe';
 
   let {
@@ -89,6 +91,12 @@
   type Mode = 'start' | 'end' | 'move';
   let suppressClickUntil = 0;
   let drag = $state<{ id: string; mode: Mode; x0: number; delta: number } | null>(null);
+  /** Hold-to-move (setting `plan.phaseHoldToMove`): the body waits this long before it lifts and follows the finger. */
+  const HOLD_MS = 350;
+  let pending = $state<{ id: string; x0: number; timer: ReturnType<typeof setTimeout> } | null>(null);
+  /** The phase that has been held and now follows the finger. */
+  let lifted = $state<string | null>(null);
+  function clearPending() { if (pending) clearTimeout(pending.timer); pending = null; }
 
   /** Zoomed out (Quarter, Year) a day is a few pixels wide: dragging snaps to whole weeks instead of asking for a steady finger. */
   const snap = $derived(pxPerDay <= 6);
@@ -119,18 +127,33 @@
     if (e.pointerType === 'mouse' && e.button !== 0) return;
     e.stopPropagation();
     (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
-    drag = { id: b.id, mode, x0: e.clientX, delta: 0 };
     swipeGuard.until = Date.now() + 60_000;
+    // Moving the whole phase waits for a hold (a mouse drags at once - no tap to mistake); the ends always drag at once.
+    if (mode === 'move' && e.pointerType !== 'mouse' && trainingState.tunableOn('plan.phaseHoldToMove')) {
+      const x0 = e.clientX;
+      pending = { id: b.id, x0, timer: setTimeout(() => {
+        pending = null;
+        lifted = b.id;
+        haptic('select');
+        drag = { id: b.id, mode, x0, delta: 0 };
+      }, HOLD_MS) };
+      return;
+    }
+    drag = { id: b.id, mode, x0: e.clientX, delta: 0 };
   }
   function move(e: PointerEvent) {
+    // Moved before the hold was up: it was not a hold - nothing moves.
+    if (pending && Math.abs(e.clientX - pending.x0) >= DRAG_SLOP_PX) { clearPending(); swipeGuard.until = 0; return; }
     if (!drag) return;
-    const delta = dragDays(e.clientX - drag.x0, pxPerDay);
+    const delta = dragDaysPastSlop(e.clientX - drag.x0, pxPerDay);
     if (delta === drag.delta) return;
     drag.delta = delta;
     const b = blocks.find((x) => x.id === drag!.id);
     if (b) { const d = draftOf(b, drag.mode, delta); onDraft?.({ id: b.id, start: d.start, end: d.end }); }
   }
   function end() {
+    if (pending) { clearPending(); swipeGuard.until = 0; return; }
+    lifted = null;
     if (!drag) return;
     const { id, mode, delta } = drag;
     drag = null;
@@ -141,6 +164,8 @@
     if (b && delta !== 0) { const d = draftOf(b, mode, delta); if (d.start !== b.startDate || d.end !== b.endDate) onCommit(id, d.start, d.end); }
   }
   function cancel() {
+    clearPending();
+    lifted = null;
     drag = null;
     swipeGuard.until = 0;
     onDraft?.(null);
@@ -210,9 +235,9 @@
           onpointermove={move}
           onpointerup={end}
           onpointercancel={cancel}
-          class="relative overflow-hidden w-full h-full rounded-control text-left px-2 flex items-center cal-ink {selected ? 'ring-2 ring-content/70 shadow-card' : ''} {dragging ? 'opacity-90' : ''}"
+          class="relative overflow-hidden w-full h-full rounded-control text-left px-2 flex items-center cal-ink transition-transform {selected ? 'ring-2 ring-content/70 shadow-card' : ''} {dragging ? 'opacity-90' : ''} {lifted === b.id ? 'scale-y-110 shadow-lg' : ''}"
           style={selected ? 'touch-action: none' : undefined}
-          aria-label="{b.name}, {b.startDate} to {b.endDate}{selected ? '. Drag to move' : ''}"
+          aria-label="{b.name}, {b.startDate} to {b.endDate}{selected ? (trainingState.tunableOn('plan.phaseHoldToMove') ? '. Hold, then drag to move' : '. Drag to move') : ''}"
           aria-pressed={selected}
         >
           <span class="absolute inset-0 cal-fill {colorOf(b)}"></span>

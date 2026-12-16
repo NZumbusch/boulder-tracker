@@ -222,6 +222,7 @@ const SEARCH_ENTRIES: SearchEntry[] = [
   { label: "Motion", page: "general", words: "animations reduced" },
   { label: "Weight, temperature and grade units", page: "units", words: "kg lb celsius fahrenheit font v-scale" },
   { label: "Home cards and order", page: "home", words: "sections reorder hide simple" },
+  { label: "Catch up a missed session", page: "live", words: "start past missed late nachholen yesterday" },
   { label: "Daily habits", page: "habits", words: "creatine supplements protein water vitamins tracker checklist routine" },
   { label: "Bodyweight goal", page: "bodyGoals", words: "gain lose bulk cut weight rate target hypertrophy" },
   { label: "Habit targets per phase", page: "bodyGoals", words: "protein water goal phase override" },

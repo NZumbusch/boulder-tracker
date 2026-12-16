@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { startKind, START_LABEL } from '../../lib/planning/startable';
   import { formatClockText } from '../../lib/timeFormat';
   import AppBar from '../nav/AppBar.svelte';
   import { fabActions } from '../../lib/navigation/fabActions.svelte';
@@ -844,14 +845,15 @@
                         </select>
                       {:else if workout.status === 'completed'}
                         <span class="flex items-center gap-1 text-caption text-success shrink-0"><Icon icon="ic:baseline-check" class="text-sm" />Done</span>
-                      {:else}
+                      {:else if isThisRunning || startKind(workout, trainingState.todayIso, Number(trainingState.tunable('session.catchUpDays')))}
+                        {@const kind = isThisRunning ? 'start' : startKind(workout, trainingState.todayIso, Number(trainingState.tunable('session.catchUpDays')))!}
                         <button
                           onclick={() => trainingState.startSession(workout)}
                           disabled={trainingState.isSessionActive && !isThisRunning}
                           title={trainingState.isSessionActive && !isThisRunning ? 'Finish or discard the running session first' : undefined}
                           class="flex items-center gap-1 px-3 min-h-10 rounded-control text-label font-semibold shrink-0 transition-colors disabled:opacity-40 disabled:cursor-not-allowed {isThisRunning ? 'bg-success/15 text-success' : 'bg-primary/10 text-primary hover:bg-primary/20'}"
                         >
-                          <Icon icon="ic:baseline-play-arrow" class="text-sm" />{isThisRunning ? 'Resume' : 'Start'}
+                          <Icon icon={kind === 'catchUp' && !isThisRunning ? 'ic:baseline-history' : 'ic:baseline-play-arrow'} class="text-sm" />{isThisRunning ? 'Resume' : START_LABEL[kind]}
                         </button>
                       {/if}
                     {/snippet}

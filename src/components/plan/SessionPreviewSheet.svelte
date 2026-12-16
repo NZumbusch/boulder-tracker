@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { startKind, START_LABEL } from '../../lib/planning/startable';
   /**
    * A session at a glance, as the calendar app shows an event: its name and whether it is done, when, where (with the
    * place's price and hours, and the forecast there when the weather knows the place), the note about what it is for,
@@ -62,7 +63,9 @@
   );
   const note = $derived((w.description ?? '').trim());
   const running = $derived(trainingState.sessionStore.isRunning(w.id));
-  const canStart = $derived(!session.done && (!trainingState.isSessionActive || running));
+  /** Start, Catch up (a day or so late) or nothing (missed, or the Plan B side not chosen) - `startKind`. */
+  const kind = $derived(running ? 'start' : startKind(w, trainingState.todayIso, Number(trainingState.tunable('session.catchUpDays'))));
+  const canStart = $derived(!session.done && !!kind && (!trainingState.isSessionActive || running));
 </script>
 
 <Sheet title="Session" icon="ic:baseline-event" {onClose}>
@@ -114,7 +117,7 @@
     {#if canStart}
       <button onclick={onOpen} class="btn btn-secondary">Open</button>
       <button onclick={() => { trainingState.startSession(w); onClose(); }} class="btn btn-primary flex-1">
-        <Icon icon="ic:baseline-play-arrow" class="text-lg" />{running ? 'Resume' : 'Start'}
+        <Icon icon={kind === 'catchUp' && !running ? 'ic:baseline-history' : 'ic:baseline-play-arrow'} class="text-lg" />{running ? 'Resume' : kind ? START_LABEL[kind] : 'Start'}
       </button>
     {:else}
       <button onclick={onOpen} class="btn btn-primary flex-1">Open</button>

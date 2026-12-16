@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { TrainingBlock } from "../types";
-import { openGaps, assignLanes, cycleBlocks, placeCycle, snapToWeek, canSplitAt, cycleSpan, dragDays, gapsBetween, gapsInPlan, overlaps, repeatCycle, repeatEnd, setBlockDays, shiftBlock, splitBlock } from "./phaseTimeline";
+import { openGaps, assignLanes, cycleBlocks, placeCycle, snapToWeek, canSplitAt, cycleSpan, dragDays, dragDaysPastSlop, gapsBetween, gapsInPlan, overlaps, repeatCycle, repeatEnd, setBlockDays, shiftBlock, splitBlock } from "./phaseTimeline";
 
 const blk = (id: string, startDate: string, endDate: string, priority = 0): TrainingBlock => ({ id, name: id, phaseId: "p-" + id, startDate, endDate, priority });
 let n = 0;
@@ -97,6 +97,15 @@ describe("gaps and overlaps", () => {
     expect(lanes.get("a")).toBe(0);
     expect(lanes.get("b")).toBe(0);
     expect(lanes.get("c")).toBe(1);
+  });
+});
+
+describe("dragDaysPastSlop", () => {
+  it("a tap's wobble moves nothing; past the slop it counts from the slop's edge", () => {
+    expect(dragDaysPastSlop(6, 4)).toBe(0);
+    expect(dragDaysPastSlop(-9, 4)).toBe(0);
+    expect(dragDaysPastSlop(14, 4)).toBe(1);
+    expect(dragDaysPastSlop(-30, 4)).toBe(-5);
   });
 });
 

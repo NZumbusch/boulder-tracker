@@ -20,6 +20,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    id: "2026-12-16-fixes",
+    title: "Missed sessions, session times, moving phases",
+    points: [
+      "A session you didn't do keeps a Catch up button for a day after its day, then shows only as missed (Settings → Live sessions; open it to start it anyway). The Plan B side you didn't choose has no Start any more.",
+      "The session's Time sheet shows each exercise with its own planned time (Board 50 min stays 50); the rest of the session's length is its own line - warm-up, changeovers and rests.",
+      "Phases: a tap can no longer move a phase. Hold it for a moment, then drag (the ends still drag at once); a setting turns the hold off. A move can still be undone.",
+    ],
+  },
+  {
     id: "2026-12-12-breaks",
     title: "Breaks in a session",
     points: [

@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { startKind } from '../../../lib/planning/startable';
   import { fabActions } from '../../../lib/navigation/fabActions.svelte';
   import { formatClockText } from '../../../lib/timeFormat';
   import PainHeadsUp from '../../health/PainHeadsUp.svelte';
@@ -83,6 +84,7 @@
         <!-- Start goes live: it begins the session and opens the session
              modal. While a session is running, only that one can be
              resumed from here. -->
+        {#if isThisRunning || startKind(workout, trainingState.todayIso, Number(trainingState.tunable('session.catchUpDays')))}
         <button
           onclick={() => trainingState.startSession(workout)}
           disabled={trainingState.isSessionActive && !isThisRunning}
@@ -91,6 +93,7 @@
         >
           <Icon icon="ic:baseline-play-arrow" class="text-base" /> {isThisRunning ? 'Resume' : 'Start'}
         </button>
+        {/if}
       {/snippet}
     </ListRow>
   {:else}

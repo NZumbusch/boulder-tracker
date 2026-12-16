@@ -19,14 +19,14 @@ export const PAGE_TUNABLES: Partial<Record<PageId, string[]>> = {
   general: ["ui.raisedCards", "ui.flatCards"],
   home: ["home.recentActivityCount", "home.progressBenchmarks"],
   planCalendar: [
-    "plan.weekAgenda", "plan.weekListOnPhone", "plan.exerciseList", "plan.highContrast", "plan.eventEdges", "plan.calendarPhases",
+    "plan.weekAgenda", "plan.phaseHoldToMove", "plan.weekListOnPhone", "plan.exerciseList", "plan.highContrast", "plan.eventEdges", "plan.calendarPhases",
     "plan.calendarPhaseNames", "plan.calendarPhaseTint", "plan.calendarCategoryColors", "plan.calendarActivities", "plan.hideMissed", "plan.weekPatterns", "plan.weekGridClear", "plan.gridWholeWords", "plan.gridTextSize", "plan.gridWide", "plan.gridPeek", "plan.goalsInCalendar",
     "day.startHour", "ui.clock12",
   ],
   history: ["analytics.plannedOutline"],
   // The import page has imported data, so it has no page reset; the Maps card's own reset covers this.
   activityImport: ["activities.mapDefault"],
-  live: ["session.paceAlert", "session.miniView", "circuit.askSkip"],
+  live: ["session.catchUpDays", "session.paceAlert", "session.miniView", "circuit.askSkip"],
   timer: ["timer.leadIn", "timer.setRest", "timer.openNext"],
   model: TUNABLES.filter((t) => t.topic === "model").map((t) => t.id),
   // The places page has a data list, so it has no page reset; its own card still resets these.

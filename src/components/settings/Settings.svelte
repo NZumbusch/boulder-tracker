@@ -356,7 +356,7 @@
     </div>
   {:else if page === 'planCalendar'}
     <div class="space-y-4">
-      <TunablesSettings topic="layout" title="Views" ids={['plan.weekAgenda', 'plan.weekListOnPhone', 'plan.exerciseList', 'plan.highContrast', 'plan.eventEdges', 'plan.calendarPhases', 'plan.calendarPhaseNames', 'plan.calendarPhaseTint', 'plan.calendarCategoryColors', 'plan.calendarActivities', 'plan.hideMissed', 'plan.weekGridClear', 'plan.gridWholeWords', 'plan.gridTextSize', 'plan.gridWide', 'plan.gridPeek', 'plan.weekPatterns', 'plan.goalsInCalendar']} />
+      <TunablesSettings topic="layout" title="Views" ids={['plan.weekAgenda', 'plan.weekListOnPhone', 'plan.exerciseList', 'plan.highContrast', 'plan.eventEdges', 'plan.calendarPhases', 'plan.calendarPhaseNames', 'plan.calendarPhaseTint', 'plan.calendarCategoryColors', 'plan.calendarActivities', 'plan.hideMissed', 'plan.weekGridClear', 'plan.gridWholeWords', 'plan.gridTextSize', 'plan.gridWide', 'plan.gridPeek', 'plan.weekPatterns', 'plan.goalsInCalendar', 'plan.phaseHoldToMove']} />
       <TunablesSettings topic="layout" title="Day" ids={['day.startHour', 'ui.clock12']} />
     </div>
   {:else if page === 'history'}
@@ -373,6 +373,7 @@
   {:else if page === 'live'}
     <div class="space-y-4">
       <SessionSettings />
+      <TunablesSettings topic="layout" title="Missed sessions" ids={['session.catchUpDays']} />
       <TunablesSettings topic="layout" title="Pace" ids={['session.paceAlert']} />
       <TunablesSettings topic="layout" title="Small windows" ids={['session.miniView']} />
       <TunablesSettings topic="layout" title="Circuits" ids={['circuit.askSkip']} />

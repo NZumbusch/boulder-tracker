@@ -145,6 +145,15 @@ export function assignLanes(blocks: TrainingBlock[]): Map<string, number> {
 /** Whole days a drag of `dx` pixels is worth at `pxPerDay`. */
 export const dragDays = (dx: number, pxPerDay: number): number => Math.round(dx / pxPerDay);
 
+/** How far a finger must travel before a phase moves at all: a tap's wobble never moves it (Nathan moved one by tapping it). */
+export const DRAG_SLOP_PX = 10;
+
+/** `dragDays` past the slop: 0 inside it, and counted from its edge beyond it, so the phase doesn't jump when it starts to move. */
+export function dragDaysPastSlop(dx: number, pxPerDay: number, slop = DRAG_SLOP_PX): number {
+  if (Math.abs(dx) < slop) return 0;
+  return dragDays(dx - Math.sign(dx) * slop, pxPerDay);
+}
+
 /** `iso` pulled to the Monday of its week (a block's first day) or the Sunday (its last), for dragging at a zoomed-out scale. */
 export const snapToWeek = (iso: string, edge: "start" | "end"): string => (edge === "start" ? weekMondayIso(weekIdOfIso(iso)) : weekSundayIso(weekIdOfIso(iso)));
 
