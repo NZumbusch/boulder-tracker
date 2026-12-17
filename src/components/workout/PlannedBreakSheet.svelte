@@ -41,8 +41,9 @@
 <Sheet title={initial.id ? 'Planned break' : 'Plan a break'} level="nested" {onClose}>
   <form class="space-y-4" id="planned-break-form" onsubmit={(e) => { e.preventDefault(); save(); }}>
     <div class="space-y-1">
+      <!-- "Moving" here: "Moving spots" wraps in a four-way selector on a small phone; the session and the AI keep the full name. -->
       <span class="text-label text-content-subtle ml-1">For</span>
-      <Segmented full label="Kind of break" value={kind} onChange={(v) => (kind = v)} options={PLANNED_BREAK_KINDS.map((k) => ({ value: k, label: breakReasonLabel(k) }))} />
+      <Segmented full label="Kind of break" value={kind} onChange={(v) => (kind = v)} options={PLANNED_BREAK_KINDS.map((k) => ({ value: k, label: k === 'moving' ? 'Moving' : breakReasonLabel(k) }))} />
     </div>
     <!-- Minutes needs two digits; When gets the rest, so "After Core A" fits on a narrow phone. -->
     <div class="grid grid-cols-[5.5rem_1fr] gap-2">

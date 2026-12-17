@@ -27,6 +27,8 @@ export const RELEASE_NOTES: ReleaseNote[] = [
       "The session's time line keeps to one line beside the clock: on a small phone it leaves out the difference to the plan first (it's in the Time sheet).",
       "Session editor: Duration and Where are just their icons until set, so the row stays one row; a circuit's Rounds, Switch and Rest line up; \"Take out of the circuit\" is in the exercise's details now.",
       "Planning a break: When gets the room to show \"After Core A\"; the session view's line no longer counts the exercises listed right below it.",
+      "On a small phone the live session's state (Warm-up 3:10, Exercise, Changeover) is a small line above the session name, so the name isn't cut off.",
+      "A circuit exercise's own Rest sits beside its Time on, lined up; Plan a break says \"Moving\" so the four kinds fit on one line.",
     ],
   },
   {

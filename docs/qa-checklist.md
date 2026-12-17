@@ -608,4 +608,6 @@ The Java was never compiled or run (no Android SDK in the cloud session); the re
 - 43.16 A finished session: short values are one line under the name; many or long values keep the grid; notes still show.
 - 43.17 Session editor at 320 px: Duration and Where chips are icons until set (one row); circuit Rounds/Switch/Rest boxes line up; a circuit member's details have "Take out of the circuit" and the card has only open + delete.
 - 43.18 Plan a break at 320 px: When shows "After <name>" in full; the session view's subtitle has no exercise count.
+- 43.19 Live session below ~400 px: a small line above the name reads Warm-up 0:12 / Exercise (green) / Changeover / Break / Cool-down; the name has the full width; starting or pausing an exercise doesn't change the header's height. Wider: one line as before.
+- 43.20 A circuit member's details at 320 px: Time on (s) and Rest (s) boxes line up; Plan a break's kinds fit on one line (Moving).
 

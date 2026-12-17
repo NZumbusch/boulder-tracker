@@ -576,10 +576,11 @@
     {/if}
 
     {#if inGroup && mode === 'prescribed'}
-      <div class="space-y-1.5 pt-4 border-t border-border/50">
-        <label for="ex-rest-after" class="text-label text-content-subtle ml-1">Rest after it (s)</label>
-        <input id="ex-rest-after" type="number" min="0" inputmode="numeric" placeholder="Same as the circuit's switch time" value={restAfterText} oninput={(e) => (restAfterText = e.currentTarget.value)} class="w-full bg-surface-elevated/50 text-content p-3.5 rounded-control border border-border-strong outline-none text-sm placeholder:text-content-subtle" />
-        <p class="text-caption text-content-subtle ml-1">Only for this exercise, in this circuit. Leave empty to use the circuit's.</p>
+      <!-- A half-width field like Time on, which it usually sits beside (the grid pairs number fields). -->
+      <div class="space-y-1.5">
+        <div class="flex justify-between items-center ml-1"><label for="ex-rest-after" class="text-label text-content-subtle">Rest (s)</label></div>
+        <input id="ex-rest-after" type="number" min="0" inputmode="numeric" placeholder="Circuit's" value={restAfterText} oninput={(e) => (restAfterText = e.currentTarget.value)} class="field" />
+        <p class="text-caption text-content-subtle ml-1">After this exercise only; empty uses the circuit's switch.</p>
       </div>
     {/if}
 

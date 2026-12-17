@@ -920,15 +920,21 @@
             <Icon icon="ic:baseline-keyboard-arrow-down" class="text-2xl" />
           </button>
           <!-- In a low window the clock gives way while editing (the list needs the room), and the name comes back. -->
-          <div class="min-w-0 flex-1 {isEditingPlan ? '' : 'cramped:hidden'}">
+          <div class="@container min-w-0 flex-1 {isEditingPlan ? '' : 'cramped:hidden'}">
             <!-- What the time counts as, on the title line - no separate status row: an exercise is a green dot (its own clock
-                 is on its card); warm-up and changeover say so with their time; a break is amber. -->
-            <h2 class="text-title text-content truncate flex items-center gap-1.5">
-              <span class="shrink-0 w-2 h-2 rounded-full {ph === 'break' ? 'bg-warning' : ph === 'exercise' ? 'bg-success animate-pulse' : 'bg-content-subtle'}" aria-hidden="true"></span>
-              {#if ph !== 'exercise'}
-                <span class="shrink-0 text-label font-bold tabular-nums {ph === 'break' ? 'text-warning' : 'text-content-muted'}">{ph === 'break' ? 'Break' : ph === 'warmup' ? 'Warm-up' : store.isComplete ? 'Cool-down' : 'Changeover'}{ph === 'break' ? '' : ` ${clock(store.phaseMs)}`}</span>
-              {/if}
-              <span class="truncate">{session.workout.notes || 'Session'}</span>
+                 is on its card); warm-up and changeover say so with their time; a break is amber. On a narrow phone the
+                 state is a small line above the name (always there, so the header doesn't jump when an exercise starts),
+                 and the name gets the full width. -->
+            <h2 class="text-title text-content flex flex-wrap items-center gap-x-1.5 min-w-0">
+              <span class="shrink-0 inline-flex items-center gap-1.5 @max-[17rem]:basis-full">
+                <span class="shrink-0 w-2 h-2 rounded-full {ph === 'break' ? 'bg-warning' : ph === 'exercise' ? 'bg-success animate-pulse' : 'bg-content-subtle'}" aria-hidden="true"></span>
+                {#if ph !== 'exercise'}
+                  <span class="text-label font-bold tabular-nums {ph === 'break' ? 'text-warning' : 'text-content-muted'}">{ph === 'break' ? 'Break' : ph === 'warmup' ? 'Warm-up' : store.isComplete ? 'Cool-down' : 'Changeover'}{ph === 'break' ? '' : ` ${clock(store.phaseMs)}`}</span>
+                {:else}
+                  <span class="hidden @max-[17rem]:inline text-label font-bold text-success">Exercise</span>
+                {/if}
+              </span>
+              <span class="min-w-0 flex-1 truncate">{session.workout.notes || 'Session'}</span>
               <span class="sr-only">{ph === 'exercise' ? '(an exercise running)' : ''}</span>
             </h2>
             {#if session.workout.description}
