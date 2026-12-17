@@ -23,13 +23,13 @@ ok(!!name && !String(name).startsWith('no workout'), `a live session runs (${nam
 await sleep(800);
 
 // --- 1. A short pause is a breather ---
-await clickLabel('Pause session');
+await clickLabel('Take a break');
 ok((await text()).includes('Why the break?'), 'pausing shows the break panel');
 await clickLabel('Resume session');
 ok(!(await text()).includes('Why the break?') && ((await W()).breaks ?? []).length === 0, 'a short pause is not kept and not asked about');
 
 // --- 2. A break with the reason picked in the panel: no question on resume ---
-await clickLabel('Pause session');
+await clickLabel('Take a break');
 await ev(`[...document.querySelectorAll('[role=radiogroup][aria-label="Reason for the break"] [role=radio]')].find(b=>b.textContent.trim()==='Rest')?.click()`); await sleep(300);
 await type('input[placeholder^="A note - what you ate"]', 'drink and stretch');
 await sleep(200);
@@ -40,7 +40,7 @@ ok(w.breaks?.length === 1 && w.breaks[0].reason === 'rest' && w.breaks[0].note =
 ok(!(await ev(`[...document.querySelectorAll('[role=dialog]')].some(d=>d.innerText.startsWith('Why the break?'))`)), 'no question when the reason was given');
 
 // --- 3. No reason: resuming asks (always ask) ---
-await clickLabel('Pause session');
+await clickLabel('Take a break');
 await age(6);
 await clickLabel('Resume session', 700);
 ok(await ev(`[...document.querySelectorAll('h3,h2')].some(h=>h.textContent.trim()==='Why the break?')`), 'resuming without a reason asks why');
@@ -50,13 +50,13 @@ w = await W();
 ok(w.breaks?.length === 2 && w.breaks[1].reason === 'food', 'picked in the question: recorded as food');
 ok(!(await S(`return s.sessionStore.isPaused`)), 'and the session runs on');
 // Skip
-await clickLabel('Pause session'); await age(3);
+await clickLabel('Take a break'); await age(3);
 await clickLabel('Resume session', 600); await dclick('Skip', 600);
 w = await W();
 ok(w.breaks?.length === 3 && !w.breaks[2].reason, 'Skip keeps the break without a reason');
 
 // --- 4. The notification's Resume: asked afterwards ---
-await clickLabel('Pause session'); await age(5);
+await clickLabel('Take a break'); await age(5);
 await S(`s.sessionStore.resume(); return 1`); await sleep(700);
 ok(await ev(`[...document.querySelectorAll('h3,h2')].some(h=>h.textContent.trim()==='Why the break?')`), 'a resume that could not ask asks afterwards');
 await dclick('Interrupted', 600);
@@ -104,7 +104,7 @@ ok(!(await ev(`[...document.querySelectorAll('h3,h2')].some(h=>h.textContent.tri
 ok((await text()).includes('(planned 40)') || (await text()).includes('41 min'), 'the row shows it taken');
 
 // --- 7. Finishing during a break records it; the saved session keeps breaks ---
-await clickLabel('Pause session'); await age(2);
+await clickLabel('Take a break'); await age(2);
 const done = await J(`return s.sessionStore.buildCompletedWorkout()`);
 ok(done.breaks.length === 6 && done.plannedBreaks.length === 1, `finishing during a break records it: ${done.breaks.length} breaks`);
 const summary = await S(`const mod=await import(performance.getEntriesByType('resource').map(r=>r.name).filter(n=>/ai\\/context\\.ts/.test(n)).pop()||'/src/lib/ai/context.ts'); return JSON.stringify(mod.summarizeWorkout(${JSON.stringify(done)}, s.exerciseTypes).breaks)`);

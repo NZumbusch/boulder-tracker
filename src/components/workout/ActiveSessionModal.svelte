@@ -1281,6 +1281,8 @@
                         <span class="block text-body font-bold truncate {status === 'pending' ? 'text-content' : 'text-content-muted'}">
                           {slotTypeName(slot, trainingState.exerciseTypes)}
                         </span>
+                        <!-- The open card shows its values in full below, so the one-line summary would say it twice. -->
+                        {#if !(isCurrent && status === 'pending' && slot.prescribed)}
                         <span class="text-caption text-content-subtle truncate flex items-center gap-1.5">
                           {#if status === 'skipped'}
                             <span class="text-content-subtle">Skipped</span>
@@ -1291,6 +1293,7 @@
                             {slotSummary(slot) || '—'}
                           {/if}
                         </span>
+                        {/if}
                       </span>
                     </button>
 
@@ -1448,10 +1451,12 @@
         <button
           onclick={() => (store.isPaused ? resumeSession() : store.pause())}
           class="btn flex-1 short:flex-none short:px-5 {store.isPaused ? 'bg-success hover:bg-success-hover text-on-primary' : 'btn-secondary'}"
-          aria-label={store.isPaused ? 'Resume session' : 'Pause session'}
+          aria-label={store.isPaused ? 'Resume session' : 'Take a break'}
+          title={store.isPaused ? undefined : 'Take a break - pauses the whole session'}
         >
-          <Icon icon={store.isPaused ? 'ic:baseline-play-arrow' : 'ic:baseline-pause'} class="text-xl" />
-          {store.isPaused ? 'Resume' : 'Pause'}
+          <!-- "Break", not "Pause": the card's pause icon stops one exercise; this stops the session and keeps it as a break. -->
+          <Icon icon={store.isPaused ? 'ic:baseline-play-arrow' : 'ic:baseline-free-breakfast'} class="text-xl" />
+          {store.isPaused ? 'Resume' : 'Break'}
         </button>
         <button
           onclick={() => isExiting = true}

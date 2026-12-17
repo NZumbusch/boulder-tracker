@@ -224,19 +224,29 @@
     {/if}
 
     {#if isCompleted}
-      <div class="p-3.5 bg-surface-elevated/50 rounded-card flex items-center gap-3">
-        <div class="flex-1 grid grid-cols-4 gap-2">
-          {#each RATING_AXES as r}
-            <div class="min-w-0 text-center">
-              <p class="text-caption text-content-subtle truncate">{r.label}</p>
-              <p class="text-label font-bold text-content tabular-nums" aria-label="{r.label}: {workout[r.key] ?? 'not rated'}">{workout[r.key] ?? '–'}</p>
-            </div>
-          {/each}
-        </div>
+      {@const rated = RATING_AXES.some((r) => workout[r.key] != null)}
+      <!-- Unrated: one line and Rate, not four dashes. Rated: the four values; on a narrow card Re-rate is an icon so the
+           labels keep their room. -->
+      <div class="@container p-3.5 bg-surface-elevated/50 rounded-card flex items-center gap-3">
+        {#if rated}
+          <div class="flex-1 grid grid-cols-4 gap-1">
+            {#each RATING_AXES as r}
+              <div class="min-w-0 text-center">
+                <p class="text-caption text-content-subtle truncate">{r.label}</p>
+                <p class="text-label font-bold text-content tabular-nums" aria-label="{r.label}: {workout[r.key] ?? 'not rated'}">{workout[r.key] ?? '–'}</p>
+              </div>
+            {/each}
+          </div>
+        {:else}
+          <p class="flex-1 text-body text-content-subtle">Not rated yet</p>
+        {/if}
         <button
           onclick={() => trainingState.openFatigueModal(workout)}
-          class="btn btn-quiet shrink-0 px-3 text-label text-primary bg-primary/10 hover:bg-primary/20"
-        >Re-rate</button>
+          class="btn btn-quiet shrink-0 px-3 @max-[18rem]:px-2.5 text-label text-primary bg-primary/10 hover:bg-primary/20 gap-1.5"
+          aria-label={rated ? 'Re-rate' : 'Rate'}
+        >
+          {#if rated}<Icon icon="ic:baseline-edit" class="text-base hidden @max-[18rem]:block" /><span class="@max-[18rem]:sr-only">Re-rate</span>{:else}Rate{/if}
+        </button>
       </div>
     {/if}
 
@@ -245,7 +255,7 @@
       <SessionReviewCard {workout} />
     {/if}
 
-    <WarmupNote warmup={workout.warmup} />
+    <WarmupNote warmup={workout.warmup} done={workout.status === 'completed'} />
 
     {#each items as item (item.kind === 'slot' ? item.slot.id : `group:${item.group.id}`)}
       {#if item.kind === 'slot'}

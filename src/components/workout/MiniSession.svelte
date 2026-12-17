@@ -131,15 +131,15 @@
 
     <div class="actions">
       {#if store.isComplete}
-        <button onclick={() => store.togglePause()} class="act btn-secondary" aria-label={store.isPaused ? 'Resume session' : 'Pause session'}>
-          <Icon icon={store.isPaused ? 'ic:baseline-play-arrow' : 'ic:baseline-pause'} class="text-2xl" /><span class="lbl">{store.isPaused ? 'Resume' : 'Pause'}</span>
+        <button onclick={() => store.togglePause()} class="act btn-secondary" aria-label={store.isPaused ? 'Resume session' : 'Take a break'}>
+          <Icon icon={store.isPaused ? 'ic:baseline-play-arrow' : 'ic:baseline-free-breakfast'} class="text-2xl" /><span class="lbl">{store.isPaused ? 'Resume' : 'Break'}</span>
         </button>
         <button onclick={onFinishSession} class="act primary bg-success hover:bg-success-hover text-on-primary">
           <Icon icon="ic:baseline-arrow-forward" class="text-2xl" /><span class="lbl">Finish</span>
         </button>
       {:else if current && pending}
-        <button onclick={() => store.togglePause()} class="act {store.isPaused ? 'bg-success text-on-primary' : 'btn-secondary'}" aria-label={store.isPaused ? 'Resume session' : 'Pause session'}>
-          <Icon icon={store.isPaused ? 'ic:baseline-play-arrow' : 'ic:baseline-pause'} class="text-2xl" /><span class="lbl">{store.isPaused ? 'Resume' : 'Pause'}</span>
+        <button onclick={() => store.togglePause()} class="act {store.isPaused ? 'bg-success text-on-primary' : 'btn-secondary'}" aria-label={store.isPaused ? 'Resume session' : 'Take a break'}>
+          <Icon icon={store.isPaused ? 'ic:baseline-play-arrow' : 'ic:baseline-free-breakfast'} class="text-2xl" /><span class="lbl">{store.isPaused ? 'Resume' : 'Break'}</span>
         </button>
         <button onclick={() => onSkip(current)} class="act btn-secondary" aria-label="Skip {group ? (group.group.name || 'the circuit') : name(current)}">
           <Icon icon="ic:baseline-skip-next" class="text-2xl" /><span class="lbl">Skip</span>

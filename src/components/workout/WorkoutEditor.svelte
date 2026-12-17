@@ -92,6 +92,7 @@
   let addingToGroup = $state<string | null>(null);
   /** The circuit picker ("Add circuit") is open. */
   let pickingCircuit = $state(false);
+  let breaksList = $state<ReturnType<typeof PlannedBreaksList>>();
   /** The test sheet: planning one (a new slot, or an existing one's conditions) or recording a result. */
   let testSheet = $state<{ mode: 'plan' | 'result'; slot?: ExerciseSlot } | null>(null);
   /** The form open for a circuit's first exercise: saving it makes the circuit. */
@@ -547,17 +548,22 @@
             <Icon icon="ic:baseline-repeat" class="text-base" /> Add circuit
           </button>
         </div>
-        <div class="grid grid-cols-2 border-t border-border divide-x divide-border">
+        <div class="grid {workout.status === 'planned' ? 'grid-cols-3' : 'grid-cols-2'} border-t border-border divide-x divide-border">
           <button onclick={() => testSheet = { mode: 'plan' }} class="py-3 text-label font-bold text-content-subtle hover:text-content hover:bg-surface/40 transition-colors flex items-center justify-center gap-1.5" title="Plan a test in this session">
             <Icon icon="ic:baseline-flag" class="text-base" /> Test
           </button>
+          {#if workout.status === 'planned'}
+            <button onclick={() => breaksList?.add()} class="py-3 text-label font-bold text-content-subtle hover:text-content hover:bg-surface/40 transition-colors flex items-center justify-center gap-1.5" title="Plan a break in this session - a meal, a rest">
+              <Icon icon="ic:baseline-free-breakfast" class="text-base" /> Break
+            </button>
+          {/if}
           <button onclick={() => isImportingAI = true} class="py-3 text-label font-bold text-content-subtle hover:text-content hover:bg-surface/40 transition-colors flex items-center justify-center gap-1.5" title="Build or log this session with an AI chat">
             <Icon icon="ic:baseline-auto-awesome" class="text-base" /> Ask AI
           </button>
         </div>
       </div>
     {/if}
-    <PlannedBreaksList exercises={workout.exercises} groups={workout.groups} breaks={workout.plannedBreaks} taken={workout.breaks ?? []}
+    <PlannedBreaksList bind:this={breaksList} showAdd={false} exercises={workout.exercises} groups={workout.groups} breaks={workout.plannedBreaks} taken={workout.breaks ?? []}
       onChange={workout.status === 'planned' ? (b) => { workout.plannedBreaks = b.length ? b : undefined; } : undefined} />
   </div>
 </div>
@@ -573,14 +579,10 @@
       <Icon icon={isReordering ? 'ic:baseline-check' : 'ic:baseline-swap-vert'} class="text-base" />
       {isReordering ? 'Done' : 'Reorder'}
     </button>
-    {#if !isReordering}
-      <button
-        onclick={() => { isGrouping = !isGrouping; picked = []; }}
-        disabled={workout.exercises.length === 0}
-        class="btn px-3 disabled:opacity-40 {isGrouping ? 'bg-primary/15 text-primary' : 'text-content-subtle hover:text-content'}"
-      >
-        <Icon icon={isGrouping ? 'ic:baseline-close' : 'ic:baseline-repeat'} class="text-base" />
-        {isGrouping ? 'Cancel' : 'Circuit'}
+    <!-- Grouping starts from Add circuit → "From exercises already here"; the bar only offers the way out. -->
+    {#if isGrouping && !isReordering}
+      <button onclick={() => { isGrouping = false; picked = []; }} class="btn px-3 bg-primary/15 text-primary">
+        <Icon icon="ic:baseline-close" class="text-base" /> Cancel
       </button>
     {/if}
     <div class="flex-1"></div>

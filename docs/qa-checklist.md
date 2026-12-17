@@ -601,4 +601,7 @@ The Java was never compiled or run (no Android SDK in the cloud session); the re
 - 43.9 Session editor and Phases → a template: "+ Warm-up" row → notes, minutes, changeover; weeks following the phase get it; the session's estimated length includes it.
 - 43.10 AI Coach → Change plan: a reply with "warmup": {"minutes": 15, "notes": "..."} and "changeover": 3 shows in the review ("warm-up — → 15 min ...") and is applied; no warm-up exercises are proposed. The prompt's recent sessions carry timeSplit.
 - 43.11 MiniSession (minimised): shows the exercise clock only while one runs, otherwise the phase word and its time.
+- 43.12 (2026-12-17) The session's bottom button reads Break (cup icon), also in the minimised bar; the card's pause icon is the only Pause.
+- 43.13 A finished, unrated session: "Not rated yet" + Rate, and "Against the plan" has no load comparison. Rated at 320 px: the four labels fit, Re-rate is a pencil.
+- 43.14 Session editor (planned): the add box reads Add exercise · Add circuit / Test · Break · Ask AI; no Circuit in the bottom bar; grouping starts from Add circuit → From exercises already here and the bar shows Cancel.
 

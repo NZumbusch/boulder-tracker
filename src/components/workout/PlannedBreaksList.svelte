@@ -12,12 +12,14 @@
   import PlannedBreakSheet from './PlannedBreakSheet.svelte';
   import Icon from '@iconify/svelte';
 
-  let { exercises, groups, breaks, taken = [], onChange }: {
+  let { exercises, groups, breaks, taken = [], onChange, showAdd = true }: {
     exercises: ExerciseSlot[];
     groups?: ExerciseGroup[];
     breaks?: PlannedBreak[];
     taken?: SessionBreak[];
     onChange?: (breaks: PlannedBreak[]) => void;
+    /** false: the host has its own "Break" button that calls `add()` (the session editor's add box). */
+    showAdd?: boolean;
   } = $props();
 
   const items = $derived(workoutItems({ exercises, groups }));
@@ -26,13 +28,18 @@
   const where = (at: number) => (at === 0 ? 'before the first' : `after ${itemNames[at - 1] ?? 'the last'}`);
   let editing = $state<Partial<PlannedBreak> | null>(null);
 
+  /** Opens the sheet for a new break, after the last item. */
+  export function add() {
+    if (onChange) editing = { at: itemNames.length };
+  }
+
   function save(b: PlannedBreak) {
     onChange?.([...list.filter((x) => x.id !== b.id), b]);
     editing = null;
   }
 </script>
 
-{#if list.length || taken.length || onChange}
+{#if list.length || taken.length || (onChange && showAdd)}
   <div class="space-y-1.5">
     {#if list.length || taken.length}<h4 class="text-caption uppercase tracking-wide text-content-subtle px-1">Breaks</h4>{/if}
     {#each list as b (b.id)}
@@ -43,8 +50,8 @@
     {#each taken.filter((t) => !t.plannedId) as t (t.id)}
       <BreakRow taken={{ ...t, note: [where(t.at), t.note].filter(Boolean).join(' · ') }} />
     {/each}
-    {#if onChange}
-      <button type="button" onclick={() => (editing = { at: itemNames.length })} class="w-full min-h-11 py-2.5 rounded-control border border-dashed border-border-strong text-label text-content-muted hover:text-content transition-colors flex items-center justify-center gap-1.5">
+    {#if onChange && showAdd}
+      <button type="button" onclick={add} class="w-full min-h-11 py-2.5 rounded-control border border-dashed border-border-strong text-label text-content-muted hover:text-content transition-colors flex items-center justify-center gap-1.5">
         <Icon icon="ic:baseline-free-breakfast" class="text-base" /> Plan a break
       </button>
     {/if}

@@ -20,6 +20,17 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    id: "2026-12-17-polish",
+    title: "Clearer session screens",
+    points: [
+      "In a session the button at the bottom is now Break (it pauses the whole session); the pause on an exercise card stops just that exercise.",
+      "A finished session you haven't rated says \"Not rated yet\" with Rate, and no longer compares a load it doesn't have (\"-100%\").",
+      "The warm-up of a finished session says \"planned 15 min\"; the time it really took is in the bar above.",
+      "Session editor: the warm-up row shows a changeover you set; Break sits with Test and Ask AI; the second Circuit button is gone (Add circuit → From exercises already here).",
+      "The open exercise card no longer repeats its planned time above the values.",
+    ],
+  },
+  {
     id: "2026-12-16-phases",
     title: "Warm-up, exercises and the time between",
     points: [
