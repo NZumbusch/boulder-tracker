@@ -85,9 +85,10 @@ export function buildSessionReview(opts: {
   const categories = [...byCategory.entries()].map(([name, load]) => ({ name, load, share: total > 0 ? load / total : 0 })).sort((a, b) => b.load - a.load);
 
   const key = (workout.notes ?? "").trim().toLowerCase();
-  const similar = key
+  const similar = key && (workout.loadFactor ?? 0) > 0
     ? opts.workouts
-        .filter((w) => w.id !== workout.id && w.status === "completed" && (w.notes ?? "").trim().toLowerCase() === key && w.date && (!workout.date || w.date < workout.date))
+        // Only rated sessions have a load: an unrated one would read as "-100%".
+        .filter((w) => w.id !== workout.id && w.status === "completed" && (w.loadFactor ?? 0) > 0 && (w.notes ?? "").trim().toLowerCase() === key && w.date && (!workout.date || w.date < workout.date))
         .sort((a, b) => (b.date ?? "").localeCompare(a.date ?? ""))
         .slice(0, MAX_SIMILAR)
     : [];

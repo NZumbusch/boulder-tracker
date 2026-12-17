@@ -54,6 +54,13 @@ describe("buildSessionReview", () => {
     expect(r.similar!.loadChange).toBeCloseTo((1500 / 1100 - 1) * 100, 5);
   });
 
+  it("compares only rated sessions: an unrated one has no load to compare", () => {
+    const others = [w({ id: "x1", date: "2026-10-02T12:00:00Z", loadFactor: 1000 }), w({ id: "x2", date: "2026-09-25T12:00:00Z", loadFactor: 0 })];
+    expect(review([], others, { loadFactor: 0 }).similar).toBeUndefined();
+    expect(review([], others, { loadFactor: undefined }).similar).toBeUndefined();
+    expect(review([], others).similar).toMatchObject({ count: 1, avgLoad: 1000 });
+  });
+
   it("has no comparison for a session with no name or no earlier one", () => {
     expect(review([], [], { notes: "" }).similar).toBeUndefined();
     expect(review([]).similar).toBeUndefined();
