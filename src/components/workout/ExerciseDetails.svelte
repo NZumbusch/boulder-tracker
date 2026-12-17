@@ -7,7 +7,7 @@
   import { trainingState } from '../../lib/state.svelte';
   import Icon from '@iconify/svelte';
 
-  let { slot, values, inGroup = false, showHowTo = false, lastTime = null, showLog = false }: {
+  let { slot, values, inGroup = false, showHowTo = false, lastTime = null, showLog = false, hidePairs = false }: {
     slot: ExerciseSlot;
     values?: ExerciseValues;
     inGroup?: boolean;
@@ -17,6 +17,8 @@
     lastTime?: LastTime | null;
     /** A finished session: the plan's note and the "how it went" note are shown apart. */
     showLog?: boolean;
+    /** The host already shows the values as one line (a finished session's short values). */
+    hidePairs?: boolean;
   } = $props();
   const lastLine = $derived(lastTime ? valuesLine(lastTime.values) : '');
 
@@ -27,7 +29,7 @@
   let howToOpen = $state(false);
 </script>
 
-{#if pairs.length > 0}
+{#if pairs.length > 0 && !hidePairs}
   <div class="grid grid-cols-2 gap-x-3 gap-y-2 p-3 bg-surface-elevated/40 rounded-control border border-border-strong/30">
     {#each pairs as pair}
       <div class="min-w-0">

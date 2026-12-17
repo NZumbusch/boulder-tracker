@@ -137,3 +137,14 @@ export function valuesLine(v: ExerciseValues): string {
   if (typeof v.difficulty === 'number') parts.push(`felt ${v.difficulty}/10`);
   return parts.join(' · ');
 }
+
+/**
+ * A finished session's few short values as one line ("60 min · 6A–7A · Power"), or null when they need the grid
+ * (many, or long). A bare number keeps its label so it still reads ("12 reps", "3 sets").
+ */
+export function compactDetails(pairs: { label: string; value: string }[], maxPairs = 4, maxChars = 48): string | null {
+  if (pairs.length === 0 || pairs.length > maxPairs) return null;
+  const parts = pairs.map((p) => (/^[\d.,]+$/.test(p.value.trim()) ? `${p.value.trim()} ${p.label.toLowerCase()}` : p.value.trim()));
+  const line = parts.join(" · ");
+  return line.length <= maxChars ? line : null;
+}

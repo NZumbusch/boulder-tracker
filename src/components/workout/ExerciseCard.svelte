@@ -9,7 +9,7 @@
   import type { ExerciseSlot, ExerciseValues } from '../../lib/types';
   import { trainingState } from '../../lib/state.svelte';
   import { slotTypeName } from '../../lib/exerciseSlot';
-  import { detailPairs } from '../../lib/session/slotDetails';
+  import { compactDetails, detailPairs } from '../../lib/session/slotDetails';
   import { planNote, logNote } from '../../lib/exerciseSlot';
   import ExerciseDetails from './ExerciseDetails.svelte';
   import Icon from '@iconify/svelte';
@@ -23,6 +23,7 @@
     actions,
     inGroup = false,
     showLog = false,
+    compact = false,
   }: {
     slot: ExerciseSlot;
     index: number;
@@ -37,10 +38,13 @@
     inGroup?: boolean;
     /** Shows the plan's note and the "how it went" note apart (a finished session). */
     showLog?: boolean;
+    /** A finished session: a few short values read as one line under the name instead of a grid. */
+    compact?: boolean;
   } = $props();
 
   const pairs = $derived(detailPairs(slot, values, { inGroup }));
   const notes = $derived(showLog ? planNote(slot) || logNote(slot) : (values ?? slot.prescribed ?? slot.logged)?.notes);
+  const line = $derived(compact && status !== 'skipped' ? compactDetails(pairs) : null);
 </script>
 
 <div class="rounded-card border transition-colors {status === 'skipped' ? 'bg-surface/20 border-border/60' : inGroup ? 'bg-surface/60 border-border/70' : 'bg-surface/40 border-border'} {onclick ? 'hover:border-border-strong' : ''}">
@@ -63,13 +67,14 @@
       <div class="min-w-0 flex-1">
         <p class="text-body font-bold break-words {status === 'skipped' ? 'text-content-muted' : 'text-content'}">{slotTypeName(slot, trainingState.exerciseTypes)}</p>
         {#if status === 'skipped'}<p class="text-caption text-content-subtle">Skipped</p>{/if}
+        {#if line}<p class="text-label text-content-muted tabular-nums break-words">{line}</p>{/if}
       </div>
     {/if}
     {@render actions?.()}
   </div>
-  {#if status !== 'skipped' && (pairs.length > 0 || notes)}
-    <div class="px-3.5 pb-3.5 space-y-2">
-      <ExerciseDetails {slot} {values} {inGroup} {showLog} />
+  {#if status !== 'skipped' && ((pairs.length > 0 && !line) || notes)}
+    <div class="px-3.5 pb-3.5 space-y-2 {line ? '-mt-1.5 pl-[3.625rem]' : ''}">
+      <ExerciseDetails {slot} {values} {inGroup} {showLog} hidePairs={!!line} />
     </div>
   {/if}
 </div>
