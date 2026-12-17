@@ -305,19 +305,21 @@
         aria-label="Session name"
       />
 
-      <!-- Schedule chips: read like the viewer's subtitle, tap one to set it. -->
-      <div class="flex flex-wrap gap-1.5 mt-2.5">
+      <!-- Schedule chips: read like the viewer's subtitle, tap one to set it. On a narrow screen an unset chip is just its
+           icon, so the row stays one row; a set one shows its value. -->
+      <div class="@container flex flex-wrap gap-1.5 mt-2.5">
         {#snippet chip(id: 'day' | 'time' | 'duration' | 'place', icon: string, label: string, isSet: boolean)}
           <button
             onclick={() => toggleChip(id)}
-            class="px-3 min-h-10 rounded-full text-caption font-bold border transition-colors flex items-center gap-1 {openChip === id
+            class="px-3 min-h-10 min-w-10 justify-center rounded-full text-caption font-bold border transition-colors flex items-center gap-1 {openChip === id
               ? 'bg-primary/15 border-primary/50 text-primary'
               : isSet
                 ? 'bg-surface-elevated border-border-strong text-content'
                 : 'bg-transparent border-dashed border-border-strong text-content-subtle'}"
             aria-expanded={openChip === id}
+            aria-label={label}
           >
-            <Icon {icon} class="text-sm" /> {label}
+            <Icon {icon} class="text-sm" /> <span class={isSet ? '' : '@max-[24rem]:sr-only'}>{label}</span>
           </button>
         {/snippet}
         {#if pastLog}
@@ -478,16 +480,7 @@
         <div>
           <ExerciseCard slot={exercise} {index} inGroup={!!exercise.groupId} values={exercise[bucket]} showLog={bucket === 'logged'} onclick={() => openSlot(exercise)}>
             {#snippet actions()}
-              {#if exercise.groupId}
-                <button
-                  onclick={() => regroup(takeOutOfGroup(workout, exercise.id))}
-                  class="btn-icon shrink-0"
-                  aria-label="Take out of the circuit"
-                  title="Take out of the circuit"
-                >
-                  <Icon icon="ic:baseline-logout" class="text-lg" />
-                </button>
-              {/if}
+              <!-- "Take out of the circuit" is in the exercise's details: a third icon here squeezed the name. -->
               <button
                 onclick={() => removeExercise(exercise)}
                 class="btn-icon shrink-0 -mr-1 hover:text-danger"
@@ -620,6 +613,12 @@
           <Icon icon="ic:baseline-repeat" class="text-sm shrink-0 mt-0.5" />
           <span>Part of <b class="text-content-muted">{formGroup.name || 'a circuit'}</b>: set up one set of it (a time, or reps). Rounds and rests come from the circuit; sets only matter if it should drop out early.</span>
         </p>
+        {#if formSlot !== 'new'}
+          {@const leaving = formSlot}
+          <button onclick={() => { regroup(takeOutOfGroup(workout, leaving.id)); formSlot = null; }} class="btn-quiet -ml-1 px-2 gap-1.5 text-label font-bold text-content-subtle hover:text-content">
+            <Icon icon="ic:baseline-logout" class="text-base" /> Take out of the circuit
+          </button>
+        {/if}
       {/if}
       <ExerciseForm initialSlot={formSlot === 'new' ? null : formSlot} mode={bucket} inGroup={!!formGroup || startingCircuit} onSave={saveExercise} />
     </div>

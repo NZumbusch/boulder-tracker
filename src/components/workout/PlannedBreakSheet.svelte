@@ -44,7 +44,8 @@
       <span class="text-label text-content-subtle ml-1">For</span>
       <Segmented full label="Kind of break" value={kind} onChange={(v) => (kind = v)} options={PLANNED_BREAK_KINDS.map((k) => ({ value: k, label: breakReasonLabel(k) }))} />
     </div>
-    <div class="grid grid-cols-2 gap-2">
+    <!-- Minutes needs two digits; When gets the rest, so "After Core A" fits on a narrow phone. -->
+    <div class="grid grid-cols-[5.5rem_1fr] gap-2">
       <label class="block space-y-1 min-w-0">
         <span class="text-label text-content-subtle ml-1">Minutes</span>
         <input type="text" inputmode="numeric" bind:value={minutes} class="field" oninput={() => (error = '')} />

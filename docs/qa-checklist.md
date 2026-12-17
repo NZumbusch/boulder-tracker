@@ -604,4 +604,8 @@ The Java was never compiled or run (no Android SDK in the cloud session); the re
 - 43.12 (2026-12-17) The session's bottom button reads Break (cup icon), also in the minimised bar; the card's pause icon is the only Pause.
 - 43.13 A finished, unrated session: "Not rated yet" + Rate, and "Against the plan" has no load comparison. Rated at 320 px: the four labels fit, Re-rate is a pencil.
 - 43.14 Session editor (planned): the add box reads Add exercise · Add circuit / Test · Break · Ask AI; no Circuit in the bottom bar; grouping starts from Add circuit → From exercises already here and the bar shows Cancel.
+- 43.15 (2026-12-17) 320 px: the live time line stays one line (difference to plan, then the break, then "left"/"done" drop only when they don't fit; at 360 px and up all of it shows, also at 1:05:00).
+- 43.16 A finished session: short values are one line under the name; many or long values keep the grid; notes still show.
+- 43.17 Session editor at 320 px: Duration and Where chips are icons until set (one row); circuit Rounds/Switch/Rest boxes line up; a circuit member's details have "Take out of the circuit" and the card has only open + delete.
+- 43.18 Plan a break at 320 px: When shows "After <name>" in full; the session view's subtitle has no exercise count.
 

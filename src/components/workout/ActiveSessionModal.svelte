@@ -61,6 +61,7 @@
   import { ScreenWakeLock } from '../../lib/timer/screenWakeLock';
   import { haptic } from '../../lib/native/haptics';
   import { findLastLogged } from '../../lib/exercise/lastTime';
+  import { fitLine } from '../../lib/ui/fitLine';
   import { swipeRow } from '../../lib/ui/swipeRow';
   import { showUndo, toast } from '../../lib/toast.svelte';
   import PainHeadsUp from '../health/PainHeadsUp.svelte';
@@ -964,11 +965,13 @@
               <span class="text-metric text-content tabular-nums shrink-0 {overrun ? 'text-warning' : ''}">
                 {formatClock(store.elapsedMs)}
               </span>
-              <span class="min-w-0 text-label text-content-subtle tabular-nums truncate">
+              <!-- When it doesn't fit beside the clock, the difference to the plan goes first, then the break, then the words
+                   "left"/"done" (fitLine); the Time sheet has it all. -->
+              <span class="fit-stats min-w-0 text-label text-content-subtle tabular-nums truncate" use:fitLine={3}>
                 {#if progress.total === 0}
                   No exercises yet
                 {:else}
-                  {#if pace && pace.pendingCount > 0}~{formatMinutes(pace.remainingMin)} left{#if pace.breakMin >= 1}&nbsp;+&nbsp;{formatMinutes(Math.round(pace.breakMin))} break{/if}{#if Math.round(pace.deltaMin) !== 0}&nbsp;<span class={pace.deltaMin > 0 ? 'text-warning' : 'text-success'}>({formatDelta(pace.deltaMin)})</span>{/if}{' · '}{/if}{progress.settled}/{progress.total} done
+                  {#if pace && pace.pendingCount > 0}~{formatMinutes(pace.remainingMin)}<span class="fit-word">{' left'}</span>{#if pace.breakMin >= 1}<span class="fit-break">&nbsp;+&nbsp;{formatMinutes(Math.round(pace.breakMin))} break</span>{/if}{#if Math.round(pace.deltaMin) !== 0}<span class="fit-delta">&nbsp;<span class={pace.deltaMin > 0 ? 'text-warning' : 'text-success'}>({formatDelta(pace.deltaMin)})</span></span>{/if}{' · '}{/if}{progress.settled}/{progress.total}<span class="fit-word">{' done'}</span>
                 {/if}
               </span>
             </div>
@@ -1710,3 +1713,12 @@
     onCancel={() => (switchingTo = null)}
   />
 {/if}
+
+<style>
+  /* fitLine levels for the header's time line: 1 drops the difference to the plan, 2 the break, 3 the words. */
+  :global(.fit-stats:is([data-fit='1'], [data-fit='2'], [data-fit='3']) .fit-delta),
+  :global(.fit-stats:is([data-fit='2'], [data-fit='3']) .fit-break),
+  :global(.fit-stats[data-fit='3'] .fit-word) {
+    display: none;
+  }
+</style>

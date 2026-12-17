@@ -20,6 +20,16 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    id: "2026-12-17-narrow",
+    title: "Tidier on small phones",
+    points: [
+      "A finished session shows each exercise's few values as one line under its name (\"45 min · Slab · 6A–7A\"); longer ones keep their box.",
+      "The session's time line keeps to one line beside the clock: on a small phone it leaves out the difference to the plan first (it's in the Time sheet).",
+      "Session editor: Duration and Where are just their icons until set, so the row stays one row; a circuit's Rounds, Switch and Rest line up; \"Take out of the circuit\" is in the exercise's details now.",
+      "Planning a break: When gets the room to show \"After Core A\"; the session view's line no longer counts the exercises listed right below it.",
+    ],
+  },
+  {
     id: "2026-12-17-polish",
     title: "Clearer session screens",
     points: [

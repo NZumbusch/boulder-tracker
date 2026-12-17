@@ -66,21 +66,22 @@
     {/if}
   </div>
 
-  <div class="grid grid-cols-3 gap-2">
+  <!-- One-word labels so the three boxes line up on a narrow phone; the line below says what Switch and Rest are. -->
+  <div class="grid grid-cols-[1.3fr_1fr_1fr] gap-2 items-end">
     <div class="min-w-0">
       <p class="text-caption text-content-subtle mb-1">Rounds</p>
       <div class="flex items-center bg-surface-elevated/50 border border-border-strong rounded-control">
-        <button onclick={() => set({ rounds: Math.max(1, group.rounds - 1) })} class="btn-quiet min-w-11 text-content-subtle hover:text-content" aria-label="One round fewer">
+        <button onclick={() => set({ rounds: Math.max(1, group.rounds - 1) })} class="btn-quiet min-w-8 min-h-11 shrink-0 px-0 text-content-subtle hover:text-content" aria-label="One round fewer">
           <Icon icon="ic:baseline-remove" class="text-xl" />
         </button>
         <span class="flex-1 text-center text-body font-bold text-content tabular-nums">{group.rounds}</span>
-        <button onclick={() => set({ rounds: group.rounds + 1 })} class="btn-quiet min-w-11 text-content-subtle hover:text-content" aria-label="One more round">
+        <button onclick={() => set({ rounds: group.rounds + 1 })} class="btn-quiet min-w-8 min-h-11 shrink-0 px-0 text-content-subtle hover:text-content" aria-label="One more round">
           <Icon icon="ic:baseline-add" class="text-xl" />
         </button>
       </div>
     </div>
     <label class="min-w-0 block">
-      <span class="block text-caption text-content-subtle mb-1">Switch (s)</span>
+      <span class="block text-caption text-content-subtle mb-1 truncate">Switch (s)</span>
       <input
         type="number" min="0" step="5" inputmode="numeric" placeholder="0"
         value={group.transition ?? ''}
@@ -89,7 +90,7 @@
       />
     </label>
     <label class="min-w-0 block">
-      <span class="block text-caption text-content-subtle mb-1">Rest after round (s)</span>
+      <span class="block text-caption text-content-subtle mb-1 truncate">Rest (s)</span>
       <input
         type="number" min="0" step="15" inputmode="numeric" placeholder={group.transition ? String(group.transition) : '0'}
         value={group.roundRest ?? ''}
@@ -99,7 +100,7 @@
     </label>
   </div>
 
-  <p class="text-caption text-content-subtle">Switch is the pause between exercises; set an exercise's own rest in its details. Each exercise sets its own time or reps.</p>
+  <p class="text-caption text-content-subtle">Switch is the pause between exercises, Rest the pause after each round; set an exercise's own rest in its details. Each exercise sets its own time or reps.</p>
 
   {#if dropouts.length > 0}
     <div class="space-y-0.5">

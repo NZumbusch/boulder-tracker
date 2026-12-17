@@ -52,7 +52,7 @@
       if (workout.plannedDuration) parts.push(`~${formatMinutes(workout.plannedDuration)}`);
     }
     if (workout.location) parts.push(workout.location);
-    parts.push(`${workout.exercises.length} exercise${workout.exercises.length === 1 ? '' : 's'}`);
+    // No exercise count: the list right below shows them, and the line stays one line on a phone.
     return parts.join(' · ');
   });
 
@@ -264,6 +264,7 @@
           index={item.index}
           values={isCompleted ? item.slot.logged : undefined}
           showLog={isCompleted}
+          compact={isCompleted}
           status={isCompleted ? (item.slot.logged ? 'done' : 'skipped') : 'pending'}
         />
       {:else}
@@ -275,6 +276,7 @@
               inGroup
               values={isCompleted ? m.slot.logged : undefined}
               showLog={isCompleted}
+          compact={isCompleted}
               status={isCompleted ? (m.slot.logged ? 'done' : 'skipped') : 'pending'}
             />
           {/each}
