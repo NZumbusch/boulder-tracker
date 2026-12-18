@@ -20,6 +20,18 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    id: "2026-12-18-breaks-in-place",
+    title: "Breaks show before you start",
+    points: [
+      "A session's planned breaks (a food break, a rest) show in their place between the exercises when you open the session and when you edit it, not only once it runs. In Edit, tap one to change it.",
+      "A finished session shows the breaks you took where you took them, and a planned break you skipped as \"Not taken\".",
+      "The session view says how long a session runs even without a set length (its estimate, warm-up and breaks included); Today and the plan write lengths as 1h 38m.",
+      "Editing a finished session: the day shows its date, and the two notes are labelled Plan and How it went.",
+      "The minimised session says what's going on: \"Warm-up · next: Hangs\", \"Next: Rows\" between exercises, \"Break\".",
+      "The PDF of your plan lists each session's warm-up and breaks in place.",
+    ],
+  },
+  {
     id: "2026-12-17-narrow",
     title: "Tidier on small phones",
     points: [

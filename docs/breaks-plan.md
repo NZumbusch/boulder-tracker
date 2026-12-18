@@ -31,6 +31,8 @@ Nathan, during a long session: a pause should not just stop the clock. It should
 - The planned-break end alert: in the app a buzz and a message; in the background an Android notification on the session timer's loud channel (`scheduleBreakEndAlert`, its own reminder type `breakEnd` so the timer's scheduling never wipes it), scheduled when the app goes to the background during a planned break and taken back when it returns or the break ends. Follows the timer's "alerts in the background" setting; notification permission is asked on the first Start of a planned break.
 - Updating mid-session is safe: the running session is kept on the device in the same shape, an old one has no open break (a session paused by the old version resumes without a question), and the updater only installs on a tap (after a safety backup). Tested in `sessionStore.test.ts`.
 
+- **Shown in place everywhere a session is shown** (2026-12-18): the session view, its editor (tap a break to change it) and the live session draw each break between the items it sits between (`breaksAtPosition`, `InlineBreaks`); a finished session marks a skipped planned break "Not taken" and shows unplanned ones where they were taken. The PDF lists them the same way (`breakInWords`, unnumbered rows). Judgment call: the phase template editor keeps its list under the exercises - its drag-and-drop zone can't hold rows between the items, and each break there already says "after X".
+
 ## Not verified
 
 Headless only, like everything recent: not on a phone (haptics, the notification's Pause/Resume during a break, the app being killed during a break).

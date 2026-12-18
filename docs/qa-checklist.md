@@ -610,4 +610,10 @@ The Java was never compiled or run (no Android SDK in the cloud session); the re
 - 43.18 Plan a break at 320 px: When shows "After <name>" in full; the session view's subtitle has no exercise count.
 - 43.19 Live session below ~400 px: a small line above the name reads Warm-up 0:12 / Exercise (green) / Changeover / Break / Cool-down; the name has the full width; starting or pausing an exercise doesn't change the header's height. Wider: one line as before.
 - 43.20 A circuit member's details at 320 px: Time on (s) and Rest (s) boxes line up; Plan a break's kinds fit on one line (Moving).
+- 43.21 A planned session with a planned food break after its first exercise: tapping it in the plan shows the break between exercise 1 and 2 (dashed row); Edit shows it in the same place with a chevron, and tapping it opens the break sheet. Changing "When" in the sheet moves the row.
+- 43.22 A finished session where a planned break was skipped and an unplanned one taken: the view shows "Not taken" for the planned one, the taken one with its time and reason, each in its place.
+- 43.23 A planned session without a set length: the view's line under the name shows ~1h 43m (the estimate); Today's card and the plan list write 1h 38m, not 98 min.
+- 43.24 Edit a finished session: the day chip shows its date (Fri, Dec 18), not the planned weekday; the notes are labelled Plan and How it went.
+- 43.25 Minimise a session during the warm-up, between exercises and during a break: the bar's button (and its read-out) says Warm-up · next: X / Next: X / Break.
+- 43.26 Export a week as PDF with a session that has a warm-up and a planned break: both are listed in place in grey, without numbers; the exercises are numbered 1, 2, … without gaps.
 
