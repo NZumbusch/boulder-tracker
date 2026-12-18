@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { startSession, logSlot, pause, resume, syncSlotClock, slotElapsedMs, toCompletedWorkout, phaseOf, type ActiveSession } from "./activeSession";
-import { startExercise, pauseExercise, endWarmup, creditUnstarted, segmentTotals, plannedChangeoverTotal, changeoverMinutes, phaseLabel, wasStarted } from "./phases";
+import { startExercise, pauseExercise, endWarmup, creditUnstarted, segmentTotals, plannedChangeoverTotal, changeoverMinutes, phaseLabel, wasStarted, nowLine } from "./phases";
 import { parseStoredSession, serializeSession } from "./persistSession";
 import { generateWorkoutsFromTemplate } from "../planning/generateWorkoutsFromTemplate";
 import type { ExerciseSlot, Workout } from "../types";
@@ -151,4 +151,14 @@ describe("restarting a session", () => {
     expect(phaseOf(s)).toEqual({ kind: "changeover" });
     expect(startSession(workout([slot("a")]), T0).warmupDone).toBe(false);
   });
+});
+
+describe("nowLine", () => {
+  const o = { between: false, complete: false };
+  it("names the exercise under way", () => expect(nowLine("exercise", "Max hangs", o)).toBe("Max hangs"));
+  it("says what follows the warm-up", () => expect(nowLine("warmup", "Max hangs", o)).toBe("Warm-up · next: Max hangs"));
+  it("says Next between exercises", () => expect(nowLine("changeover", "Rows", { between: true, complete: false })).toBe("Next: Rows"));
+  it("drops Next once everything is done", () => expect(nowLine("changeover", "Rows", { between: true, complete: true })).toBe("Rows"));
+  it("says Break during one, with or without a current exercise", () => { expect(nowLine("break", "Rows", o)).toBe("Break"); expect(nowLine("break", undefined, o)).toBe("Break"); });
+  it("has nothing to say without an exercise", () => expect(nowLine("exercise", undefined, o)).toBeUndefined());
 });

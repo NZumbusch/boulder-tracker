@@ -71,7 +71,7 @@
   import BreakReasonSheet from './BreakReasonSheet.svelte';
   import PlannedBreakSheet from './PlannedBreakSheet.svelte';
   import { plannedBreaksOf, positionOfSlot, BREAK_REASONS, breakEndAlert } from '../../lib/session/breaks';
-  import { changeoverMinutes } from '../../lib/session/phases';
+  import { changeoverMinutes, nowLine } from '../../lib/session/phases';
   import { paceSettings } from '../../lib/session/sessionPace';
   import { scheduleBreakEndAlert, cancelBreakEndAlert, ensureTimerAlertPermission } from '../../lib/notifications/timerAlerts';
   import type { PlannedBreak } from '../../lib/types';
@@ -331,7 +331,7 @@
       const info = s ? {
         name: s.workout.notes || 'Session',
         // Between exercises it says so, and what is next.
-        exercise: cur ? (ph === 'warmup' ? `Warm-up · next: ${slotTypeName(cur, trainingState.exerciseTypes)}` : ph === 'changeover' && store.activeSlotId === null && !store.isComplete ? `Next: ${slotTypeName(cur, trainingState.exerciseTypes)}` : slotTypeName(cur, trainingState.exerciseTypes)) : undefined,
+        exercise: nowLine(ph, cur ? slotTypeName(cur, trainingState.exerciseTypes) : undefined, { between: store.activeSlotId === null, complete: store.isComplete }),
         done: store.progress.settled,
         total: store.progress.total,
         running: !store.isPaused,

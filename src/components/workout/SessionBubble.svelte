@@ -17,6 +17,7 @@
   import Icon from '@iconify/svelte';
   import { circuitHud } from '../../lib/session/circuitHud.svelte';
   import { accentClasses } from '../../lib/navigation/accent';
+  import { nowLine } from '../../lib/session/phases';
 
   let { variant }: { variant: 'button' | 'strip' } = $props();
 
@@ -30,8 +31,11 @@
   const planned = $derived(progress.total > 0 && expected > 0);
   const ratio = $derived(planned ? Math.min(1, elapsed / expected) : 0);
   const overrun = $derived(planned && elapsed > expected);
+  // Phase-aware like the notification: "Warm-up · next: X", "Next: X" between exercises, "Break".
   const current = $derived(
-    circuitHud.active ? circuitHud.exercise : store.currentSlot ? slotTypeName(store.currentSlot, trainingState.exerciseTypes) : 'Session',
+    circuitHud.active
+      ? circuitHud.exercise
+      : nowLine(store.phase?.kind ?? 'exercise', store.currentSlot ? slotTypeName(store.currentSlot, trainingState.exerciseTypes) : undefined, { between: store.activeSlotId === null, complete: store.isComplete }) ?? 'Session',
   );
   const accent = $derived(accentClasses(trainingState.navAccent));
   const summary = $derived(

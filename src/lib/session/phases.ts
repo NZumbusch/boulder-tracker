@@ -94,4 +94,16 @@ export function phaseLabel(session: ActiveSession, exerciseName: (slotId: string
   return p.kind === "warmup" ? "Warm-up" : p.kind === "changeover" ? "Changeover" : "Break";
 }
 
+/**
+ * The one line that says where a running session is, for the notification and the minimised strip: the exercise under
+ * way, "Warm-up · next: X" before it, "Next: X" between exercises, "Break" during one.
+ */
+export function nowLine(phase: SegmentKind, current: string | undefined, opts: { between: boolean; complete: boolean }): string | undefined {
+  if (phase === "break") return "Break";
+  if (!current) return undefined;
+  if (phase === "warmup") return `Warm-up · next: ${current}`;
+  if (phase === "changeover" && opts.between && !opts.complete) return `Next: ${current}`;
+  return current;
+}
+
 export const SEGMENT_LABEL: Record<SegmentKind, string> = { warmup: "Warm-up", exercise: "Exercises", changeover: "Changeovers", break: "Breaks" };
