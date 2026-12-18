@@ -12,12 +12,13 @@
   import type { Workout } from '../../lib/types';
   import { trainingState } from '../../lib/state.svelte';
   import { formatMinutes } from '../../lib/session/formatSession';
-  import { sessionDuration } from '../../lib/planning/sessionDuration';
+  import { estimateSessionDuration, sessionDuration } from '../../lib/planning/sessionDuration';
   import { loggedDateFor } from '../../lib/planning/scheduledDate';
   import { formatDay } from '../../lib/dateUtils';
   import ExerciseCard from './ExerciseCard.svelte';
   import SessionTimeline from './SessionTimeline.svelte';
   import WarmupNote from './WarmupNote.svelte';
+  import InlineBreaks from './InlineBreaks.svelte';
   import { openQuickLog } from '../../lib/session/quickLogHost.svelte';
   import GroupCard from './GroupCard.svelte';
   import { workoutItems, groupMinutes } from '../../lib/exercise/groups';
@@ -49,7 +50,9 @@
     } else {
       if (workout.dayOfWeek) parts.push(workout.dayOfWeek);
       if (workout.startTime) parts.push(formatClockText(workout.startTime, trainingState.clock12));
-      if (workout.plannedDuration) parts.push(`~${formatMinutes(workout.plannedDuration)}`);
+      // Without a set length, the estimate (exercises, warm-up, changeovers, breaks) still says how long it runs.
+      const mins = workout.plannedDuration || estimateSessionDuration(workout);
+      if (mins > 0) parts.push(`~${formatMinutes(mins)}`);
     }
     if (workout.location) parts.push(workout.location);
     // No exercise count: the list right below shows them, and the line stays one line on a phone.
@@ -257,7 +260,9 @@
 
     <WarmupNote warmup={workout.warmup} done={workout.status === 'completed'} />
 
-    {#each items as item (item.kind === 'slot' ? item.slot.id : `group:${item.group.id}`)}
+    <!-- Breaks sit in place between the items, as in the live session. -->
+    {#each items as item, k (item.kind === 'slot' ? item.slot.id : `group:${item.group.id}`)}
+      <InlineBreaks {workout} at={k} />
       {#if item.kind === 'slot'}
         <ExerciseCard
           slot={item.slot}
@@ -276,12 +281,13 @@
               inGroup
               values={isCompleted ? m.slot.logged : undefined}
               showLog={isCompleted}
-          compact={isCompleted}
+              compact={isCompleted}
               status={isCompleted ? (m.slot.logged ? 'done' : 'skipped') : 'pending'}
             />
           {/each}
         </GroupCard>
       {/if}
+      {#if k === items.length - 1}<InlineBreaks {workout} at={items.length} />{/if}
     {:else}
       <div class="py-10 border-2 border-dashed border-border rounded-card text-center space-y-2">
         <p class="text-label text-content-subtle">No exercises in this session.</p>

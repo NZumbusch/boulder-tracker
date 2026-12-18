@@ -46,6 +46,7 @@
   import { reportError } from '../../lib/log';
   import Icon from '@iconify/svelte';
   import PlannedBreaksList from './PlannedBreaksList.svelte';
+  import InlineBreaks from './InlineBreaks.svelte';
   import WarmupRow from './WarmupRow.svelte';
 
   let {
@@ -71,6 +72,8 @@
 
   /** A session being logged after the fact: its day is a date (and moves its week), not just a weekday. */
   const pastLog = $derived(isNew && workout.status === 'completed' && !!workout.date);
+  /** A finished session's day chip is the date it happened (its weekday is the planned one, and changing that moved nothing). */
+  const datedLog = $derived(workout.status === 'completed' && !!workout.date);
   const pastDay = $derived(workout.date ? localIsoDate(new Date(workout.date)) : '');
   let dateProblem = $state<string | null>(null);
   function setPastDay(day: string) {
@@ -322,7 +325,7 @@
             <Icon {icon} class="text-sm" /> <span class={isSet ? '' : '@max-[24rem]:sr-only'}>{label}</span>
           </button>
         {/snippet}
-        {#if pastLog}
+        {#if datedLog}
           {@render chip('day', 'ic:baseline-calendar-today', formatDay(workout.date!, { weekday: 'short' }), true)}
         {:else}
           {@render chip('day', 'ic:baseline-calendar-today', workout.dayOfWeek ? workout.dayOfWeek.slice(0, 3) : 'Day', !!workout.dayOfWeek)}
@@ -332,7 +335,7 @@
         {@render chip('place', 'ic:baseline-place', workout.location || 'Where', !!workout.location)}
       </div>
 
-      {#if openChip === 'day' && pastLog}
+      {#if openChip === 'day' && datedLog}
         <div class="mt-2 space-y-1 animate-in fade-in duration-150">
           <input type="date" value={pastDay} max={localIsoDate()} aria-label="Day it happened" onchange={(e) => setPastDay(e.currentTarget.value)} class="field w-full" />
           {#if dateProblem}<p class="text-caption text-warning" role="alert">{dateProblem}</p>{/if}
@@ -414,6 +417,8 @@
 
 <div class="flex-1 overflow-y-auto no-scrollbar">
   <div class="max-w-lg mx-auto w-full px-4 py-4 pb-32 space-y-2.5">
+    <!-- A finished session has two notes, the plan's and how it went: with text in them they look alike, so they get names. -->
+    {#if workout.status === 'completed'}<p class="text-caption uppercase tracking-wide text-content-subtle px-1">Plan</p>{/if}
     <textarea
       bind:value={workout.description}
       use:autosize={workout.description}
@@ -423,6 +428,7 @@
       class="block w-full p-3.5 bg-surface/40 border border-border rounded-card text-body text-content leading-relaxed outline-none focus:border-primary/40 transition-colors resize-none overflow-hidden placeholder:text-content-subtle"
     ></textarea>
     {#if workout.status === 'completed'}
+      <p class="text-caption uppercase tracking-wide text-content-subtle px-1 pt-1">How it went</p>
       <textarea
         bind:value={workout.logNotes}
         use:autosize={workout.logNotes}
@@ -495,7 +501,9 @@
       {#if workout.status === 'planned'}
         <WarmupRow warmup={workout.warmup} changeover={workout.changeover} onChange={(w, c) => { workout.warmup = w; workout.changeover = c; }} />
       {/if}
-      {#each items as item (item.kind === 'slot' ? item.slot.id : `group:${item.group.id}`)}
+      <!-- Breaks sit in place between the items, as in the live session and the session view; tap a planned one to change it. -->
+      {#each items as item, k (item.kind === 'slot' ? item.slot.id : `group:${item.group.id}`)}
+        <InlineBreaks {workout} at={k} onEdit={(b) => breaksList?.edit(b)} />
         {#if item.kind === 'slot'}
           {@render card(item.slot, item.index)}
         {:else}
@@ -529,6 +537,7 @@
             </button>
           </GroupCard>
         {/if}
+        {#if k === items.length - 1}<InlineBreaks {workout} at={items.length} onEdit={(b) => breaksList?.edit(b)} />{/if}
       {/each}
 
       <div class="border-2 border-dashed border-border rounded-card overflow-hidden">
@@ -556,7 +565,7 @@
         </div>
       </div>
     {/if}
-    <PlannedBreaksList bind:this={breaksList} showAdd={false} exercises={workout.exercises} groups={workout.groups} breaks={workout.plannedBreaks} taken={workout.breaks ?? []}
+    <PlannedBreaksList bind:this={breaksList} showAdd={false} listed={false} exercises={workout.exercises} groups={workout.groups} breaks={workout.plannedBreaks} taken={workout.breaks ?? []}
       onChange={workout.status === 'planned' ? (b) => { workout.plannedBreaks = b.length ? b : undefined; } : undefined} />
   </div>
 </div>

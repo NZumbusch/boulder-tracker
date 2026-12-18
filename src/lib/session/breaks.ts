@@ -51,6 +51,21 @@ export function plannedBreaksOf(workout: Pick<Workout, "exercises" | "groups" | 
     .map((x) => x.b);
 }
 
+/**
+ * The breaks that sit before item `at` (at = items: after the last), in order: each planned break with the break taken
+ * for it (if any), then the breaks taken there unplanned. For the session view and the editor, which show them in place.
+ */
+export function breaksAtPosition(
+  workout: Pick<Workout, "exercises" | "groups" | "plannedBreaks" | "breaks">,
+  at: number,
+): { planned?: PlannedBreak; taken?: SessionBreak }[] {
+  const taken = workout.breaks ?? [];
+  const planned = plannedBreaksOf(workout).filter((b) => b.at === at).map((b) => ({ planned: b, taken: taken.find((t) => t.plannedId === b.id) }));
+  const plannedIds = new Set((workout.plannedBreaks ?? []).map((b) => b.id));
+  const unplanned = taken.filter((t) => !(t.plannedId && plannedIds.has(t.plannedId)) && clampAt(workout, t.at) === at).map((t) => ({ taken: t }));
+  return [...planned, ...unplanned];
+}
+
 /** Items before the one with this slot index - where a break taken now sits. */
 export function positionOfSlot(workout: Pick<Workout, "exercises" | "groups">, slotIndex: number): number {
   const items = workoutItems(workout);
@@ -202,6 +217,22 @@ export function cleanPlannedBreak(raw: Partial<PlannedBreak> & { id: string }, i
 /** "Food · 30 min", "Rest · 10 min · after Board". */
 export function plannedBreakLabel(b: Pick<PlannedBreak, "kind" | "minutes">): string {
   return `${b.kind === "food" ? "Food break" : b.kind === "rest" ? "Rest" : breakReasonLabel(b.kind)} · ${b.minutes} min`;
+}
+
+/**
+ * One break of a session in words, for a printout: "Food break · 30 min" with "35 min (planned 30) · lunch", "Not taken"
+ * for a planned one a finished session skipped, or an unplanned one's reason and length.
+ */
+export function breakInWords(e: { planned?: PlannedBreak; taken?: SessionBreak }, done: boolean): { title: string; detail?: string } {
+  const title = e.planned ? plannedBreakLabel(e.planned) : `Break · ${breakReasonLabel(e.taken?.reason).replace("Break", "no reason")}`;
+  const t = e.taken;
+  const mins = t ? Math.max(1, Math.round(t.minutes)) : 0;
+  const detail = t
+    ? `${mins} min${e.planned && mins !== e.planned.minutes ? ` (planned ${e.planned.minutes})` : ""}${t.note ? ` · ${t.note}` : ""}`
+    : done && e.planned
+      ? `Not taken${e.planned.note ? ` · ${e.planned.note}` : ""}`
+      : e.planned?.note;
+  return detail ? { title, detail } : { title };
 }
 
 /**

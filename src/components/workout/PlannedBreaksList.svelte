@@ -12,7 +12,7 @@
   import PlannedBreakSheet from './PlannedBreakSheet.svelte';
   import Icon from '@iconify/svelte';
 
-  let { exercises, groups, breaks, taken = [], onChange, showAdd = true }: {
+  let { exercises, groups, breaks, taken = [], onChange, showAdd = true, listed = true }: {
     exercises: ExerciseSlot[];
     groups?: ExerciseGroup[];
     breaks?: PlannedBreak[];
@@ -20,6 +20,8 @@
     onChange?: (breaks: PlannedBreak[]) => void;
     /** false: the host has its own "Break" button that calls `add()` (the session editor's add box). */
     showAdd?: boolean;
+    /** false: the host shows the breaks itself (in place, InlineBreaks) and uses this only for its sheet: `add()`, `edit()`. */
+    listed?: boolean;
   } = $props();
 
   const items = $derived(workoutItems({ exercises, groups }));
@@ -33,13 +35,18 @@
     if (onChange) editing = { at: itemNames.length };
   }
 
+  /** Opens the sheet on a planned break to change or remove it. */
+  export function edit(b: PlannedBreak) {
+    if (onChange) editing = { ...b };
+  }
+
   function save(b: PlannedBreak) {
     onChange?.([...list.filter((x) => x.id !== b.id), b]);
     editing = null;
   }
 </script>
 
-{#if list.length || taken.length || (onChange && showAdd)}
+{#if listed && (list.length || taken.length || (onChange && showAdd))}
   <div class="space-y-1.5">
     {#if list.length || taken.length}<h4 class="text-caption uppercase tracking-wide text-content-subtle px-1">Breaks</h4>{/if}
     {#each list as b (b.id)}

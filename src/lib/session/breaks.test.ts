@@ -2,6 +2,8 @@ import { describe, it, expect } from "vitest";
 import { startSession, logSlot, skipSlot, elapsedMs, isPaused, syncSlotClock, type ActiveSession } from "./activeSession";
 import { sessionPace } from "./sessionPace";
 import {
+  breaksAtPosition,
+  breakInWords,
   startBreak, endBreak, describeOpenBreak, needsReason, explainBreak, unexplainedBreak, closeBreak,
   pendingPlannedBreaks, duePlannedBreak, pendingBreakMinutes, plannedBreaksOf, positionOfSlot, settledItems,
   cleanPlannedBreak, breakMinutesTaken, MIN_BREAK_MS,
@@ -175,4 +177,42 @@ describe("the background alert for a planned break", () => {
     expect(breakEndAlert(startSession(w(), T0), T0)).toBeNull();
     expect(breakEndAlert(startBreak(startSession(w(), T0), T0, "din"), T0 + 31 * MIN)).toBeNull();
   });
+});
+
+describe("breaksAtPosition", () => {
+  const ex = (id: string) => ({ id, typeId: "t", prescribed: {} }) as never;
+  const w = {
+    exercises: [ex("a"), ex("b"), ex("c")],
+    plannedBreaks: [
+      { id: "p1", at: 1, minutes: 25, kind: "food" as const },
+      { id: "p2", at: 9, minutes: 5, kind: "rest" as const },
+    ],
+    breaks: [
+      { id: "t1", startedAt: "2026-12-18T10:00:00Z", minutes: 22, at: 1, plannedId: "p1" },
+      { id: "t2", startedAt: "2026-12-18T10:40:00Z", minutes: 4, at: 1, reason: "interrupted" as const },
+      { id: "t3", startedAt: "2026-12-18T11:00:00Z", minutes: 3, at: 2, plannedId: "gone" },
+    ],
+  };
+  it("puts each planned break with the one taken for it, then the unplanned ones", () => {
+    expect(breaksAtPosition(w, 1).map((b) => [b.planned?.id, b.taken?.id])).toEqual([["p1", "t1"], [undefined, "t2"]]);
+  });
+  it("clamps a position past the end to after the last item", () => {
+    expect(breaksAtPosition(w, 3).map((b) => b.planned?.id)).toEqual(["p2"]);
+  });
+  it("shows a break taken for a planned break that was since removed as an unplanned one", () => {
+    expect(breaksAtPosition(w, 2).map((b) => b.taken?.id)).toEqual(["t3"]);
+  });
+  it("has nothing where there is nothing", () => {
+    expect(breaksAtPosition(w, 0)).toEqual([]);
+  });
+});
+
+describe("breakInWords", () => {
+  const planned = { id: "p", at: 1, minutes: 30, kind: "food" as const, note: "lunch" };
+  it("says a planned break with its note", () => expect(breakInWords({ planned }, false)).toEqual({ title: "Food break · 30 min", detail: "lunch" }));
+  it("marks a skipped planned break once the session is done", () => expect(breakInWords({ planned }, true).detail).toBe("Not taken · lunch"));
+  it("gives the time taken and the plan when they differ", () =>
+    expect(breakInWords({ planned, taken: { id: "t", startedAt: "2026-12-18T10:00:00Z", minutes: 34.6, at: 1, plannedId: "p" } }, true).detail).toBe("35 min (planned 30)"));
+  it("names an unplanned break by its reason", () =>
+    expect(breakInWords({ taken: { id: "t", startedAt: "2026-12-18T10:00:00Z", minutes: 5, at: 2, reason: "rest", note: "phone" } }, true)).toEqual({ title: "Break · Rest", detail: "5 min · phone" }));
 });

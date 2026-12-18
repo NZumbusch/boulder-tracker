@@ -138,6 +138,20 @@ const wk = await J(`const ws=s.getWorkoutsForWeek(s.currentWeekId).filter(w=>w.n
 // Only sessions still generated from the phase follow it; a saved session (e.g. the example's) keeps its own plan.
 ok(wk.length === 0 || wk.some((b) => b?.[0]?.minutes === 25), `weeks that follow the phase get it: ${JSON.stringify(wk)}`);
 
+// --- 8. Outside the live session: the view and the editor show planned breaks in place ---
+await S(`s.sessionStore.discard?.(); return 1`); await sleep(400);
+const WMOD = `await import(performance.getEntriesByType('resource').map(r=>r.name).filter(n=>/workoutModal\\.svelte\\.ts/.test(n)).pop()||'/src/lib/workoutModal.svelte.ts')`;
+const pid = await S(`const w=s.workouts.find(w=>w.status==='planned'&&w.exercises.length>=2&&!w.exercises[0].groupId); if(!w) return ''; const ex=w.exercises.map((e,i)=>i<2?{...e, prescribed:{...(e.prescribed||{}), notes: i===0?'MARK-ONE':'MARK-TWO'}}:e); await s.saveWorkout({...w, exercises: ex, provisional: undefined, plannedBreaks:[{id:'pb-in-place',at:1,minutes:20,kind:'food',note:'Snack'}]}); return String(w.id)`);
+// The break row's text sits after the first exercise's card and before the second's.
+const order = (mode) => S(`const wm=${WMOD}; wm.openWorkout(s.workouts.find(w=>w.id===${JSON.stringify(pid)}),'${mode}',false); await new Promise(r=>setTimeout(r,1200));
+  const w=s.workouts.find(w=>w.id===${JSON.stringify(pid)}); const d=[...document.querySelectorAll('[role=dialog]')].pop()||document.body; const t=d.innerText;
+  const res={ b: t.indexOf('Food break · 20 min'), first: t.indexOf('MARK-ONE'), second: t.indexOf('MARK-TWO') }; wm.closeWorkout(); await new Promise((done)=>setTimeout(done,500)); return JSON.stringify(res)`).catch((e) => JSON.stringify({ error: String(e) }));
+ok(!!pid, `a planned session to try: ${pid}`);
+for (const mode of ['view', 'edit']) {
+  const raw = await order(mode); const o = typeof raw === "string" ? JSON.parse(raw) : raw;
+  ok(o.first >= 0 && o.first < o.b && o.b < o.second, `${mode}: the planned break sits between the first and second exercise: ${JSON.stringify(o)}`);
+}
+
 console.log('errors:', app.errors.length ? app.errors : 'none');
 console.log(`\n${passes} passed, ${fails.length} failed`);
 if (fails.length) console.log(fails.map((f) => ' - ' + f).join('\n'));
