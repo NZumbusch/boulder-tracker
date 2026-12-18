@@ -17,6 +17,7 @@
   import { slotTypeName } from '../../lib/exerciseSlot';
   import { hasCoordinates, placeByName, placeLine } from '../../lib/places/places';
   import { mapsUrl } from '../../lib/calendar/eventText';
+  import { formatMinutes } from '../../lib/session/formatSession';
   import { describeWeatherCode } from '../../lib/weather/codes';
   import { displayTemp, temperatureUnit } from '../../lib/units';
 
@@ -28,9 +29,9 @@
   const whenText = $derived(
     session.startMin !== undefined
       ? `${dayText} · ${hhmm(session.startMin)} – ${hhmm(session.startMin + session.minutes)}`
-      : `${dayText} · ${session.minutes} min`,
+      : `${dayText} · ${formatMinutes(session.minutes)}`,
   );
-  const lengthText = $derived(`${session.minutes} min${session.plannedMinutes ? ` (${session.plannedMinutes} planned)` : ''}`);
+  const lengthText = $derived(`${formatMinutes(session.minutes)}${session.plannedMinutes ? ` (${formatMinutes(session.plannedMinutes)} planned)` : ''}`);
 
   const place = $derived(w.location ? placeByName(trainingState.places, w.location) : undefined);
   const forecast = $derived(w.location ? trainingState.forecastAt(w.location, dayIndexToIso(session.day)) : null);

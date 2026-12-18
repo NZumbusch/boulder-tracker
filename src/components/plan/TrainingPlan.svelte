@@ -35,6 +35,7 @@
   import NoteSheet from '../common/NoteSheet.svelte';
   import ListRow from '../common/ListRow.svelte';
   import { summarizeSession } from '../../lib/planning/sessionSummary';
+  import { formatMinutes } from '../../lib/session/formatSession';
   import { weekStartDay } from '../../lib/analytics/range';
   import { localDayIndex } from '../../lib/analytics/recoverySeries';
   import PlanBStretch from './PlanBStretch.svelte';
@@ -806,7 +807,7 @@
                     title={workout.notes || 'Session'}
                     meta={[
                       summary.startTime ? formatClockText(summary.startTime, trainingState.clock12) : undefined,
-                      `${summary.estimated ? '~' : ''}${summary.minutes} min`,
+                      `${summary.estimated ? '~' : ''}${formatMinutes(summary.minutes)}`,
                       summary.plannedLoad > 0 ? `load ${summary.plannedLoad} pts` : `${workout.exercises.length} exercise${workout.exercises.length === 1 ? '' : 's'}`,
                       workout.provisional ? 'not saved yet' : undefined,
                     ].filter(Boolean).join(' · ')}

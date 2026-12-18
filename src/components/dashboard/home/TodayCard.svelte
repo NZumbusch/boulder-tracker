@@ -10,6 +10,7 @@
   import type { Workout } from '../../../lib/types';
   import { openWorkout } from '../../../lib/workoutModal.svelte';
   import { summarizeSession } from '../../../lib/planning/sessionSummary';
+  import { formatMinutes } from '../../../lib/session/formatSession';
   import { missedWorkouts } from '../../../lib/planning/weekStatus';
   import { sortWorkoutsBySchedule } from '../../../lib/planning/sortWorkouts';
   import { joinParts } from './format';
@@ -67,7 +68,7 @@
       meta={joinParts(
         workout.planB && `Plan ${workout.planB.side}`,
         showTime && summary.startTime && formatClockText(summary.startTime, trainingState.clock12),
-        showTime && `${summary.estimated ? '~' : ''}${summary.minutes} min`,
+        showTime && `${summary.estimated ? '~' : ''}${formatMinutes(summary.minutes)}`,
         workout.location,
         `${workout.exercises.length} exercise${workout.exercises.length === 1 ? '' : 's'}`,
         showLoad && `load ${summary.plannedLoad}`,
