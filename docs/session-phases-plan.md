@@ -42,3 +42,7 @@ After the survey Nathan asked for the rest to be decided without him, keeping th
 ## Not verified
 
 Headless only: not on a phone (the notification text per phase, killing the app mid-changeover, updating mid-session on the device).
+
+## Survey 3 (2026-12-18)
+
+Nathan chose: the Log-as-planned text as a first-3-times hint; compact value lines in the planned view too (the editor keeps boxes); a finished session's time chip edits `actualDuration` and recomputes the load from the rating (`retimedLoad`; unrated stays unrated); the ring reads 0m / 12m / 1h05.

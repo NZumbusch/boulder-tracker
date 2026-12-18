@@ -616,4 +616,7 @@ The Java was never compiled or run (no Android SDK in the cloud session); the re
 - 43.24 Edit a finished session: the day chip shows its date (Fri, Dec 18), not the planned weekday; the notes are labelled Plan and How it went.
 - 43.25 Minimise a session during the warm-up, between exercises and during a break: the bar's button (and its read-out) says Warm-up · next: X / Next: X / Break.
 - 43.26 Export a week as PDF with a session that has a warm-up and a planned break: both are listed in place in grey, without numbers; the exercises are numbered 1, 2, … without gaps.
+- 43.27 A planned session's view: each exercise is one line ("45 min · Spraywall · 30°"); the text about Log as planned / Quick log shows the first 3 times a planned session is opened, then not.
+- 43.28 Edit a finished, rated session: the time chip shows how long it took (55m); change it to 90 and save: the view's line says 1h 30m and the load is higher (same as Re-rate with 90 min). An unrated session stays "Not rated yet".
+- 43.29 Start a session and minimise it: the bottom bar's ring reads 0m, then 1m…; past an hour 1h05 (smaller, still inside the ring).
 

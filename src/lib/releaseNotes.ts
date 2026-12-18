@@ -29,6 +29,10 @@ export const RELEASE_NOTES: ReleaseNote[] = [
       "Editing a finished session: the day shows its date, and the two notes are labelled Plan and How it went.",
       "The minimised session says what's going on: \"Warm-up · next: Hangs\", \"Next: Rows\" between exercises, \"Break\".",
       "The PDF of your plan lists each session's warm-up and breaks in place.",
+      "A planned session lists each exercise's values as one short line, so the whole session fits on the screen; Edit keeps the boxes.",
+      "What Log as planned and Quick log do is explained the first few times only.",
+      "Editing a finished session, the time chip is how long it took: change it and the session's load follows (as Re-rate does).",
+      "The session button in the bottom bar reads 0m, 12m, 1h05.",
     ],
   },
   {
