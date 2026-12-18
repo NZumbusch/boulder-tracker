@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { calculateLoadFactor, calculatePlannedLoad, slotPlannedLoad, slotActualLoad, workoutPlannedLoad, weightFactor } from "./load";
+import { calculateLoadFactor, calculatePlannedLoad, slotPlannedLoad, slotActualLoad, workoutPlannedLoad, weightFactor, retimedLoad } from "./load";
 import type { ExerciseSlot } from "../types";
 
 describe("calculatePlannedLoad", () => {
@@ -168,5 +168,17 @@ describe("counted reps in the load", () => {
     expect(workoutPlannedLoad([drill])).toBeLessThan(hour / 10);
     // An exercise with nothing to go on keeps the default.
     expect(workoutPlannedLoad([{ id: "x", typeId: "t", prescribed: { plannedLoad: 3 } }])).toBeCloseTo(hour);
+  });
+});
+
+describe("retimedLoad", () => {
+  it("recalculates a rated session's load for the new length", () => {
+    const w = { loadFactor: 500, fingers: 6, core: 4, systemic: 5 };
+    expect(retimedLoad(w, 90)).toBe(calculateLoadFactor(90, 6, 4, 5));
+    expect(retimedLoad(w, 45)).toBeLessThan(retimedLoad(w, 90));
+  });
+  it("leaves an unrated session unrated", () => {
+    expect(retimedLoad({ loadFactor: 0 }, 90)).toBe(0);
+    expect(retimedLoad({ loadFactor: 300 }, 90)).toBe(300);
   });
 });

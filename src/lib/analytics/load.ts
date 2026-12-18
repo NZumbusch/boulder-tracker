@@ -1,4 +1,4 @@
-import type { ExerciseGroup, ExerciseSlot, ExerciseValues } from "../types";
+import type { ExerciseGroup, ExerciseSlot, ExerciseValues, Workout } from "../types";
 import { groupMemberMinutes } from "../exercise/groups";
 import { estimateExerciseDuration, countedRepsMinutes } from "../planning/sessionDuration";
 
@@ -29,6 +29,15 @@ export function calculateLoadFactor(
   // We use Number() to handle potential string inputs from range sliders or legacy data
   const d = duration !== undefined ? Number(duration) : 60;
   return Math.round(d * intensityScale);
+}
+
+/**
+ * A finished session's load after its length is changed in the editor: recalculated from its rating, as the rating
+ * sheet does. An unrated session (load 0) stays unrated.
+ */
+export function retimedLoad(workout: Pick<Workout, "loadFactor" | "fingers" | "core" | "systemic">, minutes: number): number {
+  if (!(workout.loadFactor > 0) || workout.fingers === undefined) return workout.loadFactor || 0;
+  return calculateLoadFactor(minutes, workout.fingers, workout.core ?? 5, workout.systemic ?? 5);
 }
 
 /**

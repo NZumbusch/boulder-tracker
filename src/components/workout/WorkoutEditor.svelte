@@ -48,6 +48,11 @@
   import PlannedBreaksList from './PlannedBreaksList.svelte';
   import InlineBreaks from './InlineBreaks.svelte';
   import WarmupRow from './WarmupRow.svelte';
+  import { sessionDuration } from '../../lib/planning/sessionDuration';
+  import { formatMinutes } from '../../lib/session/formatSession';
+  import { retimedLoad } from '../../lib/analytics/load';
+  /** Same cap as the rating sheet: a longer "session" is a typo. */
+  const MAX_SESSION_MINUTES = 12 * 60;
 
   let {
     workout: initial,
@@ -331,7 +336,12 @@
           {@render chip('day', 'ic:baseline-calendar-today', workout.dayOfWeek ? workout.dayOfWeek.slice(0, 3) : 'Day', !!workout.dayOfWeek)}
         {/if}
         {@render chip('time', 'ic:baseline-schedule', workout.startTime ? formatClockText(workout.startTime, trainingState.clock12) : 'Time', !!workout.startTime)}
-        {@render chip('duration', 'ic:baseline-timer', workout.plannedDuration ? `${workout.plannedDuration} min` : 'Duration', !!workout.plannedDuration)}
+        {#if workout.status === 'completed'}
+          <!-- A finished session's chip is the time it took (its load follows); the plan's length stays as planned. -->
+          {@render chip('duration', 'ic:baseline-timer', formatMinutes(sessionDuration(workout)), true)}
+        {:else}
+          {@render chip('duration', 'ic:baseline-timer', workout.plannedDuration ? `${workout.plannedDuration} min` : 'Duration', !!workout.plannedDuration)}
+        {/if}
         {@render chip('place', 'ic:baseline-place', workout.location || 'Where', !!workout.location)}
       </div>
 
@@ -363,6 +373,26 @@
             class="field flex-1"
           />
           <button onclick={() => { workout.startTime = undefined; if (pastLog) setPastDay(pastDay); openChip = null; }} class="btn btn-ghost px-3">Clear</button>
+        </div>
+      {:else if openChip === 'duration' && workout.status === 'completed'}
+        <div class="flex items-center gap-2 mt-2 animate-in fade-in duration-150">
+          <input
+            type="number"
+            min="1"
+            step="5"
+            inputmode="numeric"
+            placeholder="Minutes"
+            aria-label="How long it took, in minutes"
+            enterkeyhint="done"
+            value={sessionDuration(workout) || ''}
+            onchange={(e) => {
+              const n = Number(e.currentTarget.value);
+              workout.actualDuration = e.currentTarget.value === '' || !Number.isFinite(n) || n <= 0 ? undefined : Math.min(Math.round(n), MAX_SESSION_MINUTES);
+              workout.loadFactor = retimedLoad(workout, sessionDuration(workout));
+            }}
+            class="field flex-1"
+          />
+          <span class="text-label text-content-subtle">min taken</span>
         </div>
       {:else if openChip === 'duration'}
         <div class="flex items-center gap-2 mt-2 animate-in fade-in duration-150">
