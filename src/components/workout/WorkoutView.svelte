@@ -85,6 +85,19 @@
     } catch { /* no storage: no hint */ }
   });
 
+  // What Log as planned / Quick log do is said the first few times a planned session is opened, then the buttons speak for themselves.
+  const LOG_HINT_KEY = 'bt.hint.logButtons';
+  let logHint = $state(false);
+  let logHintCounted = false;
+  $effect(() => {
+    if (logHintCounted || isCompleted || isThisRunning || workout.exercises.length === 0) return;
+    logHintCounted = true;
+    try {
+      const n = Number(localStorage.getItem(LOG_HINT_KEY) ?? 0);
+      if (n < HINT_SHOWS) { logHint = true; localStorage.setItem(LOG_HINT_KEY, String(n + 1)); }
+    } catch { /* no storage: no hint */ }
+  });
+
   const items = $derived(workoutItems(workout));
   const minutesByGroup = $derived(groupMinutes(workout, isCompleted ? 'actual' : 'estimate'));
 
@@ -269,7 +282,7 @@
           index={item.index}
           values={isCompleted ? item.slot.logged : undefined}
           showLog={isCompleted}
-          compact={isCompleted}
+          compact
           status={isCompleted ? (item.slot.logged ? 'done' : 'skipped') : 'pending'}
         />
       {:else}
@@ -281,7 +294,7 @@
               inGroup
               values={isCompleted ? m.slot.logged : undefined}
               showLog={isCompleted}
-              compact={isCompleted}
+              compact
               status={isCompleted ? (m.slot.logged ? 'done' : 'skipped') : 'pending'}
             />
           {/each}
@@ -301,7 +314,7 @@
   <div class="max-w-lg mx-auto w-full px-4 py-3 space-y-1.5">
     {#if blocked && !isCompleted}
       <p class="text-caption text-content-subtle" role="status">Another session is running. Finish or discard it to start this one.</p>
-    {:else if !isCompleted && !isThisRunning && workout.exercises.length > 0}
+    {:else if logHint && !isCompleted && !isThisRunning && workout.exercises.length > 0}
       <p class="text-caption text-content-subtle">Log as planned marks every exercise done as planned; Quick log lets you change the numbers first, as text. Both then ask how it went.</p>
     {/if}
     <div class="flex flex-wrap items-center gap-2">

@@ -44,6 +44,11 @@
       : `${elapsed}${planned ? `/${expected}` : ''} min${progress.total > 0 ? ` · ${progress.settled}/${progress.total} done` : ''}${store.isPaused ? ' · Paused' : ''}`,
   );
 
+  // With its unit, so a just-started session reads as time ("0m"), not a count; past an hour "1h05".
+  const ringText = $derived(
+    circuitHud.active ? circuitHud.time : elapsed < 60 ? `${elapsed}m` : `${Math.floor(elapsed / 60)}h${String(elapsed % 60).padStart(2, '0')}`,
+  );
+
   function open() {
     if (circuitHud.active) circuitHud.openRequested = true;
     store.openModal();
@@ -74,7 +79,7 @@
     {#if store.isPaused}
       <Icon icon="ic:baseline-pause" class="text-base text-warning relative" />
     {:else}
-      <span class="text-caption font-bold text-content tabular-nums relative leading-none">{circuitHud.active ? circuitHud.time : elapsed}</span>
+      <span class="{ringText.length > 3 ? 'text-[0.625rem]' : 'text-caption'} font-bold text-content tabular-nums relative leading-none">{ringText}</span>
     {/if}
   </span>
 {/snippet}
