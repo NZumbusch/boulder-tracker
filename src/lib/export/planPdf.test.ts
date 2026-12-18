@@ -100,3 +100,26 @@ describe("circuits in the PDF", () => {
     expect(doc.indexOf("CORE A")).toBeLessThan(doc.indexOf("Plank"));
   });
 });
+
+describe("warm-up and breaks in the PDF", () => {
+  it("lists them in place, unnumbered, and numbers only the exercises", () => {
+    const doc = buildPlanPdf({
+      range: "x", generatedOn: "x",
+      weeks: [{ title: "Week 1", dates: "d", plannedLoad: 0, sessions: [{ name: "S", exercises: [
+        { name: "Warm-up · 15 min", aside: true },
+        { name: "Board", detail: "45 min" },
+        { name: "Food break · 25 min", detail: "Wrap", aside: true },
+        { name: "Hangs" },
+      ] }] }],
+    });
+    const t = texts(doc.content);
+    const at = (s: string) => t.indexOf(s);
+    expect(at("Warm-up · 15 min")).toBeLessThan(at("Board"));
+    expect(at("Food break · 25 min")).toBeGreaterThan(at("Board"));
+    expect(at("Food break · 25 min")).toBeLessThan(at("Hangs"));
+    // "1" before Board, "2" before Hangs; nothing numbers the warm-up or the break.
+    expect(t[at("Board") - 1]).toBe("1");
+    expect(t[at("Hangs") - 1]).toBe("2");
+    expect(t[at("Warm-up · 15 min") - 1]).toBe("");
+  });
+});

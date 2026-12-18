@@ -18,7 +18,9 @@
   import { planProgress } from '../../lib/planning/weekRecap';
   import { detailPairs } from '../../lib/session/slotDetails';
   import { groupSummary } from '../../lib/exercise/groups';
-  import { buildPlanPdf, type PlanPdfWeek } from '../../lib/export/planPdf';
+  import { buildPlanPdf, type PlanPdfWeek, type PlanPdfExercise } from '../../lib/export/planPdf';
+  import { breaksAtPosition, breakInWords } from '../../lib/session/breaks';
+  import { formatMinutes } from '../../lib/session/formatSession';
   import type { DayOfWeek, Workout } from '../../lib/types';
   import Icon from '@iconify/svelte';
 
@@ -79,6 +81,38 @@
     return `${w.dayOfWeek.slice(0, 3)} ${day.getUTCDate()}`;
   }
 
+  /** A session's rows in order: the warm-up, then its exercises with the breaks in their places, as the app shows them. */
+  function rowsOf(w: Workout, done: boolean): PlanPdfExercise[] {
+    const rows: PlanPdfExercise[] = [];
+    const warm = w.warmup;
+    if (warm && (warm.minutes || warm.notes?.trim())) {
+      rows.push({ aside: true, name: warm.minutes ? `Warm-up · ${warm.minutes} min` : 'Warm-up', ...(warm.notes?.trim() ? { notes: warm.notes.trim() } : {}) });
+    }
+    const breaksAt = (at: number) => {
+      for (const b of breaksAtPosition(w, at)) {
+        const { title, detail } = breakInWords(b, done);
+        rows.push({ aside: true, name: title, ...(detail ? { detail } : {}) });
+      }
+    };
+    let at = 0;
+    w.exercises.forEach((slot, i) => {
+      const values = done ? slot.logged ?? slot.prescribed : slot.prescribed;
+      const group = slot.groupId ? w.groups?.find((g) => g.id === slot.groupId) : undefined;
+      const first = !!group && w.exercises[i - 1]?.groupId !== slot.groupId;
+      // A circuit is one item: its breaks go before its first member.
+      if (!group || first) breaksAt(at++);
+      rows.push({
+        ...(group ? { member: true } : {}),
+        ...(group && first ? { circuit: [group.name || 'Circuit', groupSummary(group)].join(' · ') } : {}),
+        name: slotTypeName(slot, trainingState.exerciseTypes),
+        detail: exerciseDetail(detailPairs(slot, values)),
+        notes: (done ? [planNote(slot), logNote(slot) && `How it went: ${logNote(slot)}`].filter(Boolean).join('\n') : values?.notes?.trim()) || undefined,
+      });
+    });
+    breaksAt(at);
+    return rows;
+  }
+
   function buildWeek(weekId: string): PlanPdfWeek {
     const workouts = sortWorkoutsBySchedule(trainingState.getWorkoutsForWeek(weekId));
     const block = getDominantBlockForWeek(trainingState.trainingBlocks, weekId);
@@ -91,21 +125,10 @@
       return {
         day: dayLabel(w),
         name: w.notes || 'Session',
-        meta: [summary.startTime ? formatClockText(summary.startTime, trainingState.clock12) : undefined, `${summary.estimated ? '~' : ''}${summary.minutes} min`, summary.plannedLoad > 0 ? `load ${summary.plannedLoad}` : undefined].filter(Boolean).join(' · '),
+        meta: [summary.startTime ? formatClockText(summary.startTime, trainingState.clock12) : undefined, `${summary.estimated ? '~' : ''}${formatMinutes(summary.minutes)}`, summary.plannedLoad > 0 ? `load ${summary.plannedLoad}` : undefined].filter(Boolean).join(' · '),
         ...(done ? { done: { load: w.loadFactor } } : {}),
         description: w.description,
-        exercises: w.exercises.map((slot, i) => {
-          const values = done ? slot.logged ?? slot.prescribed : slot.prescribed;
-          const group = slot.groupId ? w.groups?.find((g) => g.id === slot.groupId) : undefined;
-          const first = !!group && w.exercises[i - 1]?.groupId !== slot.groupId;
-          return {
-            ...(group ? { member: true } : {}),
-            ...(group && first ? { circuit: [group.name || 'Circuit', groupSummary(group)].join(' · ') } : {}),
-            name: slotTypeName(slot, trainingState.exerciseTypes),
-            detail: exerciseDetail(detailPairs(slot, values)),
-            notes: (done ? [planNote(slot), logNote(slot) && `How it went: ${logNote(slot)}`].filter(Boolean).join('\n') : values?.notes?.trim()) || undefined,
-          };
-        }),
+        exercises: rowsOf(w, done),
       };
     });
     return {

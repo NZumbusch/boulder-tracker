@@ -25,6 +25,8 @@ export interface PlanPdfExercise {
   circuit?: string;
   /** Part of a circuit: set in a step. */
   member?: boolean;
+  /** Not an exercise - the warm-up or a break, in its place: unnumbered and in grey. */
+  aside?: boolean;
 }
 
 export interface PlanPdfSession {
@@ -154,12 +156,14 @@ function session(s: PlanPdfSession, opts: Required<NonNullable<PlanPdfInput["opt
       table: {
         widths: [12, "*"],
         body: s.exercises.flatMap((e, i): TableCell[][] => {
+          // Exercises are numbered; the warm-up and breaks between them are not.
+          const n = s.exercises.slice(0, i + 1).filter((x) => !x.aside).length;
           const row: TableCell[] = [
-            { text: String(i + 1), color: FAINT, fontSize: 8.5 },
+            { text: e.aside ? "" : String(n), color: FAINT, fontSize: 8.5 },
             {
               margin: [e.member ? 10 : 0, 0, 0, 0],
               stack: [
-                { text: [{ text: e.name, color: INK }, ...(e.detail ? [{ text: `   ${e.detail}`, color: MUTED }] : [])], fontSize: 9 },
+                { text: [{ text: e.name, color: e.aside ? MUTED : INK, italics: !!e.aside }, ...(e.detail ? [{ text: `   ${e.detail}`, color: MUTED }] : [])], fontSize: 9 },
                 ...(opts.notes && e.notes ? [{ text: e.notes, style: "note", fontSize: 8 }] : []),
               ],
             },
