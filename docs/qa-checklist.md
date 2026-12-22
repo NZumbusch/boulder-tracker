@@ -619,4 +619,6 @@ The Java was never compiled or run (no Android SDK in the cloud session); the re
 - 43.27 A planned session's view: each exercise is one line ("45 min · Spraywall · 30°"); the text about Log as planned / Quick log shows the first 3 times a planned session is opened, then not.
 - 43.28 Edit a finished, rated session: the time chip shows how long it took (55m); change it to 90 and save: the view's line says 1h 30m and the load is higher (same as Re-rate with 90 min). An unrated session stays "Not rated yet".
 - 43.29 Start a session and minimise it: the bottom bar's ring reads 0m, then 1m…; past an hour 1h05 (smaller, still inside the ring).
+- 43.30 During a planned food break (25 min, 12 min in), tap the session clock: the Time sheet's Step by step has "Food break" between the exercises it sits between, blue, "Now · ~13m left of 25m · 12m so far"; a later planned break reads "~5m planned"; Breaks reads "12m · ~13m to come"; Ends says "with break".
+- 43.31 Break colours: on time the break panel, its row ("Under way"), the header's Break dot/word, the Time sheet row and the minimised session's pause icon are blue; once the planned time is up all of them turn orange ("Over its time", "time's up"). An unplanned break stays blue however long it runs.
 

@@ -20,6 +20,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    id: "2026-12-22-breaks-in-time",
+    title: "Breaks in the Time overview",
+    points: [
+      "The Time sheet (tap the session clock) lists each break as a step of its own, where it sits between the exercises: the one under way with what's left of it, the ones still to come, and the ones taken with how long they took.",
+      "A Breaks line sums them up: how long you've been on breaks so far, and what the planned ones still need. During a planned break the end time includes the rest of it.",
+      "A break under way is blue now, everywhere: the break panel, its row, the session's header and the minimised session. It only turns orange once a planned break runs past its time.",
+    ],
+  },
+  {
     id: "2026-12-18-breaks-in-place",
     title: "Breaks show before you start",
     points: [

@@ -33,6 +33,9 @@ Nathan, during a long session: a pause should not just stop the clock. It should
 
 - **Shown in place everywhere a session is shown** (2026-12-18): the session view, its editor (tap a break to change it) and the live session draw each break between the items it sits between (`breaksAtPosition`, `InlineBreaks`); a finished session marks a skipped planned break "Not taken" and shows unplanned ones where they were taken. The PDF lists them the same way (`breakInWords`, unnumbered rows). Judgment call: the phase template editor keeps its list under the exercises - its drag-and-drop zone can't hold rows between the items, and each break there already says "after X".
 
+- **The Time sheet lists breaks** (2026-12-22, Nathan: "otherwise it's nebulous where the time is going"): `paceBreaks` gives each break (planned: to come / under way / taken; unplanned: taken / under way) at its place; the sheet draws them between the rows, and a "Breaks" line totals time spent and planned time to come. They stay out of "Left", "Vs plan" and "Expected in total" (breaks are never session time); "Ends" includes them and says "with break" during a planned one.
+- **Colour** (survey, 2026-12-22): a break under way is primary blue everywhere ("now"); orange only once a planned break is past its time (`openBreakOver`, `store.breakOver`), so orange keeps meaning "too long" as in the Time sheet's "+4m". An unplanned break has no time to run past and stays blue.
+
 ## Not verified
 
 Headless only, like everything recent: not on a phone (haptics, the notification's Pause/Resume during a break, the app being killed during a break).
