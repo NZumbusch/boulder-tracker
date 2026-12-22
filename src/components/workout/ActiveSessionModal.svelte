@@ -927,9 +927,9 @@
                  and the name gets the full width. -->
             <h2 class="text-title text-content flex flex-wrap items-center gap-x-1.5 min-w-0">
               <span class="shrink-0 inline-flex items-center gap-1.5 @max-[17rem]:basis-full">
-                <span class="shrink-0 w-2 h-2 rounded-full {ph === 'break' ? 'bg-warning' : ph === 'exercise' ? 'bg-success animate-pulse' : 'bg-content-subtle'}" aria-hidden="true"></span>
+                <span class="shrink-0 w-2 h-2 rounded-full {ph === 'break' ? (store.breakOver ? 'bg-warning' : 'bg-primary') : ph === 'exercise' ? 'bg-success animate-pulse' : 'bg-content-subtle'}" aria-hidden="true"></span>
                 {#if ph !== 'exercise'}
-                  <span class="text-label font-bold tabular-nums {ph === 'break' ? 'text-warning' : 'text-content-muted'}">{ph === 'break' ? 'Break' : ph === 'warmup' ? 'Warm-up' : store.isComplete ? 'Cool-down' : 'Changeover'}{ph === 'break' ? '' : ` ${clock(store.phaseMs)}`}</span>
+                  <span class="text-label font-bold tabular-nums {ph === 'break' ? (store.breakOver ? 'text-warning' : 'text-primary') : 'text-content-muted'}">{ph === 'break' ? 'Break' : ph === 'warmup' ? 'Warm-up' : store.isComplete ? 'Cool-down' : 'Changeover'}{ph === 'break' ? '' : ` ${clock(store.phaseMs)}`}</span>
                 {:else}
                   <span class="hidden @max-[17rem]:inline text-label font-bold text-success">Exercise</span>
                 {/if}
@@ -1502,7 +1502,7 @@
 {#snippet breakRow(b: { planned?: PlannedBreak; taken?: import('../../lib/types').SessionBreak })}
   {@const running = !!b.planned && store.openBreak?.plannedId === b.planned.id}
   {@const due = !!b.planned && !b.taken && !running && store.duePlannedBreak?.id === b.planned.id}
-  <BreakRow planned={b.planned} taken={b.taken} {running} {due}
+  <BreakRow planned={b.planned} taken={b.taken} {running} {due} over={running && store.breakOver}
     onStart={b.planned && !b.taken && !store.isComplete ? () => startPlanned(b.planned!.id) : undefined}
     onEdit={b.planned && !b.taken && !running ? () => (editingBreak = { ...b.planned }) : undefined} />
 {/snippet}

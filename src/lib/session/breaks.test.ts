@@ -4,6 +4,7 @@ import { sessionPace } from "./sessionPace";
 import {
   breaksAtPosition,
   breakInWords,
+  openBreakOver,
   startBreak, endBreak, describeOpenBreak, needsReason, explainBreak, unexplainedBreak, closeBreak,
   pendingPlannedBreaks, duePlannedBreak, pendingBreakMinutes, plannedBreaksOf, positionOfSlot, settledItems,
   cleanPlannedBreak, breakMinutesTaken, MIN_BREAK_MS,
@@ -215,4 +216,18 @@ describe("breakInWords", () => {
     expect(breakInWords({ planned, taken: { id: "t", startedAt: "2026-12-18T10:00:00Z", minutes: 34.6, at: 1, plannedId: "p" } }, true).detail).toBe("35 min (planned 30)"));
   it("names an unplanned break by its reason", () =>
     expect(breakInWords({ taken: { id: "t", startedAt: "2026-12-18T10:00:00Z", minutes: 5, at: 2, reason: "rest", note: "phone" } }, true)).toEqual({ title: "Break · Rest", detail: "5 min · phone" }));
+});
+
+describe("openBreakOver", () => {
+  const plan = { plannedBreaks: [{ id: "pb", at: 1, minutes: 20, kind: "food" as const }] };
+  it("is false on time, true once a planned break runs past its minutes", () => {
+    const s = startBreak(startSession(workout(plan), T0), T0, "pb");
+    expect(openBreakOver(s, T0 + 20 * MIN)).toBe(false);
+    expect(openBreakOver(s, T0 + 21 * MIN)).toBe(true);
+  });
+  it("is never true for an unplanned break or with no break", () => {
+    const live = startSession(workout(plan), T0);
+    expect(openBreakOver(live, T0 + 99 * MIN)).toBe(false);
+    expect(openBreakOver(startBreak(live, T0), T0 + 99 * MIN)).toBe(false);
+  });
 });

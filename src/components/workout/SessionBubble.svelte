@@ -77,7 +77,7 @@
       />
     </svg>
     {#if store.isPaused}
-      <Icon icon="ic:baseline-pause" class="text-base text-warning relative" />
+      <Icon icon="ic:baseline-pause" class="text-base {store.breakOver ? 'text-warning' : 'text-primary'} relative" />
     {:else}
       <span class="{ringText.length > 3 ? 'text-[0.625rem]' : 'text-caption'} font-bold text-content tabular-nums relative leading-none">{ringText}</span>
     {/if}

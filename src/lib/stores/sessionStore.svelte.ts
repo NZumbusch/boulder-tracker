@@ -31,7 +31,7 @@ import {
 } from '../session/activeSession';
 import { sessionPace, paceSettings, type SessionPace } from '../session/sessionPace';
 import { startExercise, pauseExercise, endWarmup, creditUnstarted, changeoverMinutes, wasStarted, segmentTotals } from '../session/phases';
-import { startBreak, endBreak, describeOpenBreak, needsReason, explainBreak, unexplainedBreak, openBreakMs, duePlannedBreak } from '../session/breaks';
+import { startBreak, endBreak, describeOpenBreak, needsReason, explainBreak, unexplainedBreak, openBreakMs, duePlannedBreak, openBreakOver } from '../session/breaks';
 import { generateId } from '../utils';
 import { ACTIVE_SESSION_KEY, serializeSession, parseStoredSession } from '../session/persistSession';
 import { log } from '../log';
@@ -246,6 +246,11 @@ export class SessionStore {
   /** How long the break under way has run, ms (ticks with `now`). */
   get breakMs(): number {
     return this.session ? openBreakMs(this.session, this.now) : 0;
+  }
+
+  /** A planned break under way that has run past its time (shown orange; a break on time is shown blue). */
+  get breakOver(): boolean {
+    return this.session ? openBreakOver(this.session, this.now) : false;
   }
 
   /** The planned break whose turn it is (its items before are done), if any. */

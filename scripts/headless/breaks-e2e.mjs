@@ -91,7 +91,15 @@ await clickLabel('Start the break: Food break · 40 min', 700);
 let t = await text();
 ok(t.includes('FOOD BREAK · 40 MIN') || /food break · 40 min/i.test(t), 'the panel shows the planned break');
 ok(/left/.test(t), 'it counts down');
-await age(41); await sleep(1500);
+// The Time sheet has the break as a row of its own, at its place, with what is left of it.
+await age(10); await sleep(800);
+await ev(`[...document.querySelectorAll('button')].find(b=>(b.getAttribute('aria-label')||'').startsWith('Time against the plan'))?.click()`); await sleep(800);
+const sheet = await ev(`(()=>{const d=[...document.querySelectorAll('[role=dialog]')].pop(); return d ? d.innerText : ''})()`);
+ok(/Food break\s*\n+\s*Now · ~30m left of 40m · 10m so far/.test(sheet), `the Time sheet lists the break under way: ${sheet.slice(sheet.indexOf('Food break'), sheet.indexOf('Food break') + 60)}`);
+ok(/Breaks\s*\n?\s*\d+m · ~30m to come/.test(sheet) && sheet.includes('with break'), `the Time sheet totals the breaks and says the end includes it: ${JSON.stringify(sheet.slice(sheet.indexOf('Breaks'), sheet.indexOf('Breaks') + 40))} / ${sheet.includes('with break')}`);
+console.log(await app.shot('brk-time-sheet'));
+await ev(`[...document.querySelectorAll('[role=dialog]')].pop()?.querySelector('[aria-label="Close"]')?.click()`); await sleep(500);
+await age(31); await sleep(1500);
 t = await text();
 ok(/over/.test(t) && t.includes('Time to go on'), 'over time: says so');
 ok(t.includes('40 min break is over'), 'one message when the time is up');

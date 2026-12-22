@@ -1,7 +1,8 @@
 import { describe, it, expect } from "vitest";
 import { startSession, pause, logSlot, skipSlot, syncSlotClock, addSlot, type ActiveSession } from "./activeSession";
-import { sessionPace, formatDelta, paceSettings } from "./sessionPace";
+import { sessionPace, formatDelta, paceSettings, paceBreaks } from "./sessionPace";
 import { startExercise, pauseExercise, endWarmup } from "./phases";
+import { startBreak, endBreak } from "./breaks";
 import { beforeEach } from "vitest";
 import type { ExerciseSlot, Workout } from "../types";
 
@@ -169,5 +170,57 @@ describe("the pace alert", () => {
     expect(cutSuggestion(pace, 10, "a").map((r) => r.key)).toEqual(["c", "d"]);
     expect(cutSuggestion(pace, 3, "a").map((r) => r.key)).toEqual(["d"]);
     expect(cutSuggestion(pace, 100, "a").map((r) => r.key)).toEqual(["b", "c", "d"]);
+  });
+});
+
+describe("paceBreaks: the breaks in the Time sheet", () => {
+  let n = 0;
+  const ids = () => `b${++n}`;
+  const food = { id: "pb", at: 1, minutes: 25, kind: "food" as const, note: "Wrap" };
+  const w = () => workout([slot("a", 10), slot("b", 20)], { plannedBreaks: [food] });
+
+  it("lists a planned break still to come with its planned minutes, at its place", () => {
+    const s = started(w());
+    expect(paceBreaks(s, T0)).toEqual([{ key: "pb", at: 1, planned: food, reason: "food", note: "Wrap", status: "pending", plannedMin: 25, spentMin: 0, remainingMin: 25 }]);
+    expect(sessionPace(s, T0).breaks).toHaveLength(1);
+  });
+
+  it("shows the one under way with what is left of it, and adds it to the breaks so far", () => {
+    let s = started(w());
+    s = apply(s, (x) => logSlot(x, "a", { duration: 10 }), T0 + 10 * MIN);
+    s = apply(s, (x) => startBreak(x, T0 + 10 * MIN, "pb"), T0 + 10 * MIN);
+    const [b] = paceBreaks(s, T0 + 22 * MIN);
+    expect(b).toMatchObject({ status: "open", spentMin: 12, remainingMin: 13, plannedMin: 25 });
+    const pace = sessionPace(s, T0 + 22 * MIN);
+    expect(pace.breakSpentMin).toBe(12);
+    // Still never session time: what is left of the break is only in the finish.
+    expect(pace.breakMin).toBe(13);
+  });
+
+  it("an overrun break has nothing left, and counts all it took", () => {
+    let s = started(w());
+    s = apply(s, (x) => startBreak(x, T0 + 10 * MIN, "pb"), T0 + 10 * MIN);
+    expect(paceBreaks(s, T0 + 40 * MIN)[0]).toMatchObject({ status: "open", spentMin: 30, remainingMin: 0 });
+  });
+
+  it("a taken planned break is done with the time it took; an unplanned one follows it at its place", () => {
+    let s = started(w());
+    s = apply(s, (x) => logSlot(x, "a", { duration: 10 }), T0 + 10 * MIN);
+    s = apply(s, (x) => startBreak(x, T0 + 10 * MIN, "pb"), T0 + 10 * MIN);
+    s = apply(s, (x) => endBreak(x, T0 + 32 * MIN, ids), T0 + 32 * MIN);
+    s = apply(s, (x) => startBreak(x, T0 + 40 * MIN), T0 + 40 * MIN);
+    s = apply(s, (x) => endBreak(x, T0 + 45 * MIN, ids, { reason: "interrupted" }), T0 + 45 * MIN);
+    const list = paceBreaks(s, T0 + 50 * MIN);
+    expect(list.map((b) => [b.status, b.at, b.plannedMin, Math.round(b.spentMin), b.reason])).toEqual([
+      ["done", 1, 25, 22, "food"],
+      ["done", 1, 0, 5, "interrupted"],
+    ]);
+    expect(Math.round(sessionPace(s, T0 + 50 * MIN).breakSpentMin)).toBe(27);
+  });
+
+  it("an unplanned break under way is listed as open, with no time left to count", () => {
+    let s = started(workout([slot("a", 10)]));
+    s = apply(s, (x) => startBreak(x, T0 + 3 * MIN), T0 + 3 * MIN);
+    expect(paceBreaks(s, T0 + 9 * MIN)).toEqual([{ key: "open", at: 0, status: "open", plannedMin: 0, spentMin: 6, remainingMin: 0 }]);
   });
 });

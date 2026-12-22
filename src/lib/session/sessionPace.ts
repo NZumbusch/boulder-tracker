@@ -1,8 +1,8 @@
-import type { ExerciseSlot } from "../types";
+import type { BreakReason, ExerciseSlot, PlannedBreak } from "../types";
 import { workoutItems, groupMinutes, type GroupMode } from "../exercise/groups";
 import { estimateSlotDuration, DEFAULT_EXERCISE_MINUTES } from "../planning/sessionDuration";
 import { elapsedMs, slotElapsedMs, slotStatus, type ActiveSession } from "./activeSession";
-import { pendingBreakMinutes, plannedBreakMinutes } from "./breaks";
+import { clampAt, openBreakMs, pendingBreakMinutes, plannedBreakMinutes, plannedBreaksOf } from "./breaks";
 import { segmentTotals, plannedChangeoverTotal, DEFAULT_CHANGEOVER_MIN } from "./phases";
 
 /**
@@ -68,6 +68,30 @@ export interface SessionPace {
    * exercises, warm-up and changeovers - rests between) and the time they took. Null when there is nothing to show.
    */
   changeover: PaceLine | null;
+  /** The session's breaks in order (see PaceBreak). */
+  breaks: PaceBreak[];
+  /** Minutes spent in breaks so far (taken ones and the one under way). */
+  breakSpentMin: number;
+}
+
+/**
+ * A break of the running session, for the Time sheet: planned ones (still to come, under way, or taken) and unplanned
+ * ones (taken, or the one under way), each at its place among the rows (`at` = rows before it). Breaks are never
+ * session time: they are not in `remainingMin`/`projectedMin`, only in `finishAt` (what is left of the planned ones).
+ */
+export interface PaceBreak {
+  /** The planned break's id, the taken break's id, or "open". */
+  key: string;
+  at: number;
+  planned?: PlannedBreak;
+  reason?: BreakReason;
+  note?: string;
+  status: "pending" | "open" | "done";
+  /** The planned break's minutes, 0 for an unplanned one. */
+  plannedMin: number;
+  spentMin: number;
+  /** Pending: its planned minutes; under way: what is left of them; else 0. */
+  remainingMin: number;
 }
 
 export interface PaceLine {
@@ -140,6 +164,7 @@ export function sessionPace(session: ActiveSession, now: number): SessionPace {
   const remainingMin = rows.reduce((t, r) => t + r.remainingMin, 0) + (warmup?.remainingMin ?? 0) + (changeover?.remainingMin ?? 0);
   const projectedMin = elapsedMin + remainingMin;
   const breakMin = pendingBreakMinutes(session, now);
+  const breaks = paceBreaks(session, now);
   return {
     rows,
     plannedMin,
@@ -152,7 +177,35 @@ export function sessionPace(session: ActiveSession, now: number): SessionPace {
     breakMin,
     warmup,
     changeover,
+    breaks,
+    breakSpentMin: breaks.reduce((t, b) => t + b.spentMin, 0),
   };
+}
+
+/** The session's breaks for the Time sheet, ordered by place: planned ones first at a place, then unplanned ones. */
+export function paceBreaks(session: ActiveSession, now: number): PaceBreak[] {
+  const workout = session.workout;
+  const taken = workout.breaks ?? [];
+  const open = session.openBreak;
+  const openMin = openBreakMs(session, now) / 60_000;
+  const planned = plannedBreaksOf(workout);
+  const plannedIds = new Set(planned.map((b) => b.id));
+  const out: PaceBreak[] = planned.map((b) => {
+    const t = taken.find((x) => x.plannedId === b.id);
+    const base = { key: b.id, at: b.at, planned: b, reason: b.kind, ...(b.note ? { note: b.note } : {}), plannedMin: b.minutes };
+    if (t) return { ...base, ...(t.note ? { note: t.note } : {}), status: "done" as const, spentMin: t.minutes, remainingMin: 0 };
+    if (open?.plannedId === b.id) return { ...base, ...(open.note ? { note: open.note } : {}), status: "open" as const, spentMin: openMin, remainingMin: Math.max(0, b.minutes - openMin) };
+    return { ...base, status: "pending" as const, spentMin: 0, remainingMin: b.minutes };
+  });
+  for (const t of taken) {
+    if (t.plannedId && plannedIds.has(t.plannedId)) continue;
+    out.push({ key: t.id, at: clampAt(workout, t.at), ...(t.reason ? { reason: t.reason } : {}), ...(t.note ? { note: t.note } : {}), status: "done", plannedMin: 0, spentMin: t.minutes, remainingMin: 0 });
+  }
+  if (open && !(open.plannedId && plannedIds.has(open.plannedId))) {
+    out.push({ key: "open", at: clampAt(workout, open.at), ...(open.reason ? { reason: open.reason } : {}), ...(open.note ? { note: open.note } : {}), status: "open", plannedMin: 0, spentMin: openMin, remainingMin: 0 });
+  }
+  // Stable: at one place the planned ones keep their order, unplanned ones follow.
+  return out.map((b, i) => ({ b, i })).sort((x, y) => x.b.at - y.b.at || x.i - y.i).map((x) => x.b);
 }
 
 /** "+4m" / "−3m" / "on plan" for a difference in minutes (under half a minute is on plan). */

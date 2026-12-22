@@ -115,6 +115,16 @@ export function openBreakMs(session: ActiveSession, now: number): number {
 }
 
 /**
+ * Whether the break under way is a planned one that has run past its time. Only then is a break shown in the warning
+ * colour (orange means "too long" across the app); a break on time is shown in the primary colour, as what is going on now.
+ */
+export function openBreakOver(session: ActiveSession, now: number): boolean {
+  const id = session.openBreak?.plannedId;
+  const planned = id ? plannedBreaksOf(session.workout).find((b) => b.id === id) : undefined;
+  return !!planned && openBreakMs(session, now) > planned.minutes * 60_000;
+}
+
+/**
  * Pauses the session and opens a break where it stands - the planned one
  * if given (its kind becomes the reason). Already paused: the open break
  * stays (a planned one started while paused takes it over).
@@ -216,8 +226,11 @@ export function cleanPlannedBreak(raw: Partial<PlannedBreak> & { id: string }, i
 
 /** "Food · 30 min", "Rest · 10 min · after Board". */
 export function plannedBreakLabel(b: Pick<PlannedBreak, "kind" | "minutes">): string {
-  return `${b.kind === "food" ? "Food break" : b.kind === "rest" ? "Rest" : breakReasonLabel(b.kind)} · ${b.minutes} min`;
+  return `${plannedBreakName(b.kind)} · ${b.minutes} min`;
 }
+
+/** A planned break's name by its kind: "Food break", "Rest", "Moving spots", "Other". */
+export const plannedBreakName = (kind: BreakReason) => (kind === "food" ? "Food break" : kind === "rest" ? "Rest" : breakReasonLabel(kind));
 
 /**
  * One break of a session in words, for a printout: "Food break · 30 min" with "35 min (planned 30) · lunch", "Not taken"

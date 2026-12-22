@@ -37,10 +37,11 @@
 </script>
 
 {#if open}
-  <section class="rounded-card border border-warning/40 bg-warning/5 p-4 space-y-3" aria-label="Break">
+  <!-- Blue while the break is on time (what is going on now); orange only once a planned one runs over (too long). -->
+  <section class="rounded-card border {over ? 'border-warning/40 bg-warning/5' : 'border-primary/30 bg-primary/5'} p-4 space-y-3" aria-label="Break">
     <div class="flex items-start justify-between gap-3">
       <div class="min-w-0">
-        <p class="text-caption uppercase tracking-wide text-warning font-bold">{planned ? plannedBreakLabel(planned) : 'Break'}</p>
+        <p class="text-caption uppercase tracking-wide {over ? 'text-warning' : 'text-primary'} font-bold">{planned ? plannedBreakLabel(planned) : 'Break'}</p>
         {#if planned?.note}<p class="text-body text-content mt-0.5">{planned.note}</p>{/if}
       </div>
       <div class="text-right shrink-0" aria-live="off">
