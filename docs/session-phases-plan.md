@@ -34,10 +34,21 @@ After the survey Nathan asked for the rest to be decided without him, keeping th
 - **Timeline view**: one bar (tap a stretch to read it) and one line of totals, under the ratings of a finished session; nothing shown for sessions recorded before this change.
 - **AI**: change sets take `"warmup"` and `"changeover"` (session and `set`, `null` removes / returns to the default); the prompt says to write the warm-up there, not as exercises; recent sessions carry `timeSplit` (warm-up / exercises / changeovers / breaks minutes).
 
+- **The next exercise starts by itself** (2026-12-28, Nathan: "I often forget to start the next exercise... a bunch of minutes on changeover, not enough on exercises"; survey: "After the changeover" as default, the warm-up as its own setting, off). Settings → Live sessions → Between exercises: *Start the next exercise* - Off: I tap Start / After the changeover (default) / Right away - and *End the warm-up by itself* (off). `autoStartDue` (pure) says which and when; the store checks every tick and after every change. Judgment calls:
+  - **Which**: the exercise in focus (what "Next: X" names) - picking another first changes what starts.
+  - **From when it was due**, not from the tick that noticed: back from the background 7 minutes in, the changeover is the planned 2-3 and the rest is the exercise's.
+  - **The changeover counts from the last log or skip** (`settledAt`), or from a resume after a break - not from a hand pause long before.
+  - **A buzz and "X started" with Undo** wherever you are. Undo gives the time back to the changeover (or warm-up) - or, if anything was entered on the exercise since, only pauses it so nothing is lost.
+  - **A hand pause holds it** (`autoStartHeld`, kept with the running session): pausing an exercise (helping someone, a phone call) means "not now", so nothing starts by itself until one is started, logged or skipped. The same after Undo.
+  - **Right away** starts the next one the moment one is logged; also after a resume.
+  - **Warm-up**: only with its setting and planned minutes; the minutes before a break count. Ended by hand ("Warm-up done"), the changeover rule takes over.
+  - The forgotten-Start credit stays for Off (and for a log before the changeover is up).
+  - Settings got a list kind for tunables (`choices` on a number entry, a select under its label); the weekly check-in day uses it too.
+
 ## Checks
 
-- Unit: `phases.test.ts`, `warmupAI.test.ts`, `slotClock.test.ts`, `sessionPace.test.ts`.
-- Headless: `scripts/headless/phases-e2e.mjs` (light 400 px, dark 320 px, 820 px: 26 checks each), `breaks-e2e.mjs` again.
+- Unit: `phases.test.ts`, `warmupAI.test.ts`, `slotClock.test.ts`, `sessionPace.test.ts`, `sessionStore.test.ts` (auto-start with fake timers).
+- Headless: `scripts/headless/phases-e2e.mjs` (light 400 px, dark 320 px, 820 px: 26 checks each), `breaks-e2e.mjs` again; `autostart-e2e.mjs` (18 checks: the setting, the start after the changeover from when it was due, the toast and Undo, the hold, right away, off, the warm-up).
 
 ## Not verified
 
