@@ -75,7 +75,8 @@ await dclick('Add break', 700);
 w = await W();
 ok(w.plannedBreaks?.length === 1 && w.plannedBreaks[0].minutes === 30 && w.plannedBreaks[0].kind === 'food', `planned break added: ${JSON.stringify(w.plannedBreaks)}`);
 ok((await text()).includes('Food break · 30 min'), 'its row shows in the list');
-ok(/\+\s*30m break/.test(await text()), 'the header adds the planned break to the time left');
+// On a narrow phone the header drops this part when it doesn't fit (data-fit, by design): check the element, not what shows.
+ok(/\+\s*30m break/.test(await ev(`[...document.querySelectorAll('.fit-break')].map(e=>e.textContent).join(' ').replace(/\\u00a0/g,' ')`)), 'the header adds the planned break to the time left');
 console.log(await app.shot('brk-2-planned'));
 // Edit it: 40 min
 await ev(`[...document.querySelectorAll('button')].find(b=>(b.getAttribute('aria-label')||'').startsWith('Food break · 30 min: change'))?.click()`); await sleep(500);
@@ -123,8 +124,10 @@ await S(`s.sessionStore.resume({reason:'rest'}); return 1`);
 await S(`s.sessionStore.discard(); return 1`); await sleep(600);
 const phase = await S(`const b=s.getDominantBlockForWeek(s.currentWeekId); return b ? s.phaseDefs.find(p=>p.id===b.phaseId).name : s.phaseDefs[0].name`);
 const tplName = await S(`const b=s.getDominantBlockForWeek(s.currentWeekId); const pid=b?b.phaseId:s.phaseDefs[0].id; return (s.templates[pid]||[])[0]?.name || ''`);
+// Its weekday too: a phase may have two sessions of the same name (the example's Deload week).
+const tplDay = await S(`const b=s.getDominantBlockForWeek(s.currentWeekId); const pid=b?b.phaseId:s.phaseDefs[0].id; return (s.templates[pid]||[])[0]?.dayOfWeek || ''`);
 ok(!!tplName, `the phase ${phase} has a session (${tplName})`);
-const reply = JSON.stringify({ summary: 'Dinner break in the long session.', phases: [{ action: 'edit', name: phase, sessionChanges: [{ action: 'edit', match: { name: tplName }, set: { breaks: [{ after: 1, minutes: 25, kind: 'food', note: 'Wrap and a banana' }] } }] }] });
+const reply = JSON.stringify({ summary: 'Dinner break in the long session.', phases: [{ action: 'edit', name: phase, sessionChanges: [{ action: 'edit', match: { name: tplName, ...(tplDay ? { dayOfWeek: tplDay } : {}) }, set: { breaks: [{ after: 1, minutes: 25, kind: 'food', note: 'Wrap and a banana' }] } }] }] });
 await S(`s.navigate('plan'); return 1`); await sleep(1200);
 await ev(`window.__copied=''; navigator.clipboard.writeText=async(t)=>{window.__copied=t}`);
 const opened = await S(`const mod=await import(performance.getEntriesByType('resource').map(r=>r.name).filter(n=>/state\\.svelte\\.ts/.test(n)).pop()); return typeof s.uiStore !== 'undefined'`);
@@ -140,7 +143,7 @@ await app.click('Review', 900);
 t = await text();
 ok(/breaks: food break 25 min after item 1/.test(t), 'the review shows the break');
 await ev(`[...document.querySelectorAll('button')].find(b=>/^\\s*Apply \\d+ of/.test(b.textContent))?.click()`); await sleep(2500);
-const tpl = await J(`const b=s.getDominantBlockForWeek(s.currentWeekId); const pid=b?b.phaseId:s.phaseDefs[0].id; return s.templates[pid].find(t=>t.name===${JSON.stringify(tplName)}).plannedBreaks`);
+const tpl = await J(`const b=s.getDominantBlockForWeek(s.currentWeekId); const pid=b?b.phaseId:s.phaseDefs[0].id; return s.templates[pid].find(t=>t.name===${JSON.stringify(tplName)}&&(!${JSON.stringify(tplDay)}||t.dayOfWeek===${JSON.stringify(tplDay)})).plannedBreaks`);
 ok(tpl?.[0]?.minutes === 25 && tpl[0].at === 1 && tpl[0].note === 'Wrap and a banana', `applied to the phase's session: ${JSON.stringify(tpl)}`);
 const wk = await J(`const ws=s.getWorkoutsForWeek(s.currentWeekId).filter(w=>w.notes===${JSON.stringify(tplName)}&&w.status==='planned'&&w.provisional); return ws.map(w=>w.plannedBreaks)`);
 // Only sessions still generated from the phase follow it; a saved session (e.g. the example's) keeps its own plan.

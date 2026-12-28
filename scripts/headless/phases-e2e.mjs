@@ -91,7 +91,8 @@ ok(/· \d+m · from \d\d:\d\d/.test(await text()), 'tapping a stretch reads it')
 await ev(`document.querySelectorAll('[aria-label="Close"]').forEach(b=>b.click())`); await sleep(600);
 
 // --- 8. The editor's warm-up row (a planned session) ---
-const planned = await J(`const w=s.getWorkoutsForWeek(s.currentWeekId).find(w=>w.status==='planned'&&w.exercises.length); return w`);
+// This week, else the next one with a planned session (the example data's current week may be all done).
+const planned = JSON.parse(await S(`const { incrementWeekId } = await import(performance.getEntriesByType('resource').map(r=>r.name).filter(n=>/lib\\/dateUtils\\.ts/.test(n)).pop()||'/src/lib/dateUtils.ts'); let wk=s.currentWeekId; for (let i=0;i<8;i++){ const w=s.getWorkoutsForWeek(wk).find(w=>w.status==='planned'&&w.exercises.length); if(w) return JSON.stringify(w); wk=incrementWeekId(wk); } return 'null'`));
 await S(`const wm=await import(performance.getEntriesByType('resource').map(r=>r.name).filter(n=>/workoutModal\\.svelte\\.ts/.test(n)).pop()||'/src/lib/workoutModal.svelte.ts'); wm.openWorkout(${JSON.stringify(planned)}, 'edit', false); return 1`);
 await sleep(1200);
 ok(await lastBtn('Warm-up'), 'the editor offers + Warm-up');
