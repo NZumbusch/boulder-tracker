@@ -1,7 +1,7 @@
 <script lang="ts">
   // Logic & Storage
   import { trainingState } from './lib/state.svelte';
-  import { hapticsConfig } from './lib/native/haptics';
+  import { hapticsConfig, haptic } from './lib/native/haptics';
   $effect(() => { hapticsConfig.enabled = trainingState.hapticsEnabled; });
   
   import FatigueModal from './components/common/FatigueModal.svelte';
@@ -28,11 +28,13 @@
   import PastSessionSheet from './components/workout/PastSessionSheet.svelte';
   import PainScreens from './components/health/PainScreens.svelte';
   import { sessionDuration } from './lib/planning/sessionDuration';
-  import { onMount } from 'svelte';
+  import { onMount, untrack } from 'svelte';
   import { startWarming } from './lib/analytics/daily';
   import { learnFromWorkouts } from './lib/planning/learnedDurations.svelte';
   import { setDoneByImport } from './lib/planning/doneByImport.svelte';
   import { paceSettings } from './lib/session/sessionPace';
+  import { autoStartSettings, type AutoStartMode } from './lib/session/phases';
+  import { slotTypeName } from './lib/exerciseSlot';
   import { Capacitor } from '@capacitor/core';
   import { shouldAskForNotifications } from './lib/notifications/promptRule';
   import { installAndroidBack } from './lib/navigation/backStack.svelte';
@@ -43,7 +45,7 @@
   import { setGuardListener } from './lib/storage/dataWatch';
   import { quickLog, closeQuickLog } from './lib/session/quickLogHost.svelte';
   import QuickLogSheet from './components/workout/QuickLogSheet.svelte';
-  import { toast } from './lib/toast.svelte';
+  import { toast, showUndo } from './lib/toast.svelte';
   import { settingsPath } from './lib/settings/tree';
   import { healthConnect } from './lib/health/healthConnect.svelte';
   import { deviceCalendar } from './lib/calendar/deviceCalendar.svelte';
@@ -68,6 +70,21 @@
   $effect(() => { setDoneByImport(trainingState.doneByImportIds); });
   // The planned changeover between exercises when a session doesn't set its own (Settings → Live sessions; lib/session/phases).
   $effect(() => { paceSettings.changeoverMin = trainingState.tunable('session.changeoverMin'); });
+  // Whether a forgotten Start is made up for: the next exercise (and the first, after the warm-up) starting by itself.
+  $effect(() => {
+    autoStartSettings.mode = Math.min(2, Math.max(0, Math.round(trainingState.tunable('session.autoStart')))) as AutoStartMode;
+    autoStartSettings.warmup = trainingState.tunableOn('session.autoEndWarmup');
+  });
+  // An exercise that started by itself says so - a buzz and "X started" with Undo (back to the changeover) - wherever you are.
+  $effect(() => {
+    const ev = trainingState.sessionStore.autoStarted;
+    if (!ev) return;
+    untrack(() => {
+      const slot = trainingState.sessionStore.exercises.find((s) => s.id === ev.slotId);
+      haptic('select');
+      showUndo(`${slot ? slotTypeName(slot, trainingState.exerciseTypes) : 'Next exercise'} started`, () => trainingState.sessionStore.undoAutoStart());
+    });
+  });
   // Fill the analytics models in the background once the app has loaded, and again (from the new models) whenever the data
   // or a setting changes - the returned function stops the previous pass. See lib/analytics/daily.
   $effect(() => {

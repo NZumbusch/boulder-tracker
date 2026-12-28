@@ -60,6 +60,10 @@ export interface ActiveSession {
   warmupDone?: boolean;
   /** The stretch of time under way: what it counts as, and since when. Closed into `workout.segments` when it changes. */
   segment?: { kind: SegmentKind; slotId?: string; since: number };
+  /** The exercise was paused by hand (or an auto-start taken back): nothing starts by itself until one is started, logged or skipped (`autoStartDue`). */
+  autoStartHeld?: boolean;
+  /** When an exercise was last logged or skipped (epoch ms): the changeover before the next one counts from here. */
+  settledAt?: number;
 }
 
 /** A break in progress: since when (epoch ms), where in the session, the planned break it is, and why. */

@@ -37,6 +37,8 @@ export interface NumberTunable extends BaseDef {
   percent?: boolean;
   /** A value of 0 means "off" and is labelled so. */
   zeroMeansOff?: boolean;
+  /** A pick from a list: the label of each whole value from `min` up (Settings shows a select). */
+  choices?: string[];
 }
 
 export interface BooleanTunable extends BaseDef {
@@ -70,7 +72,7 @@ export const TUNABLES: TunableDef[] = [
   { id: "fatigue.sumStacking", topic: "model", group: "Fatigue", label: "Add sessions up plainly", hint: "Off: each session uses up its share of the capacity that's still free, so two medium sessions read about 7.5, not 10. On: the faded ratings are simply added (and capped at 10)", kind: "boolean", default: false },
   { id: "fatigue.soften", topic: "model", group: "Fatigue", label: "Soften stacked sessions", hint: "Only when sessions are added up plainly. Off: the sum is capped at 10. On: readings above the point below bend smoothly towards 10 instead of hitting it", kind: "boolean", default: false },
   { id: "fatigue.softKnee", topic: "model", group: "Fatigue", label: "Softening starts at", hint: "Readings up to this are left as they are; lower softens more", kind: "number", default: 6, min: 2, max: 9, step: 0.5, unit: "/10" },
-  { id: "checkin.day", topic: "model", group: "Insights", label: "Weekly check-in from", hint: "Home offers the weekly check-in from this weekday until it is done", kind: "number", default: 7, min: 0, max: 7, step: 1 },
+  { id: "checkin.day", topic: "model", group: "Insights", label: "Weekly check-in from", hint: "Home offers the weekly check-in from this weekday until it is done", kind: "number", default: 7, min: 0, max: 7, step: 1, choices: ["Never", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] },
   { id: "insights.staleDays", topic: "model", group: "Insights", label: "Call a category stale after", hint: "Insights notes a kind of training you do regularly (in 3+ sessions over 12 weeks) once it has been left this long", kind: "number", default: 14, min: 5, max: 60, step: 1, unit: "days" },
   { id: "insights.adherenceLow", topic: "model", group: "Insights", label: "Plan adherence called low under", hint: "Share of planned sessions done over the last 4 weeks", kind: "number", default: 0.6, min: 0.2, max: 0.95, step: 0.05, percent: true },
   { id: "alerts.insightNotify", topic: "layout", group: "Heads-ups", label: "Notify me when something needs attention", hint: "One notification in the morning when Insights finds a load spike, a long run of training days or an HRV dip. Android only; it is worked out whenever the app opens", kind: "boolean", default: false },
@@ -116,6 +118,8 @@ export const TUNABLES: TunableDef[] = [
   { id: "timer.setRest", topic: "layout", group: "Single-exercise timer", label: "Rest between sets", hint: "Used when an exercise with several sets doesn't say; a rest it names (even 0) wins", kind: "number", default: 120, min: 0, max: 600, step: 15, unit: "s" },
   { id: "timer.openNext", topic: "layout", group: "Single-exercise timer", label: "Open the next exercise's timer", hint: "After you log an exercise in a live session, the timer of the next one that has timing opens, ready for Start (it never starts by itself)", kind: "boolean", default: true },
   { id: "session.changeoverMin", topic: "layout", group: "Live session", label: "Changeover between exercises", hint: "Planned minutes between two exercises - setting up, chalking, the short rest - when a session doesn't set its own. Counted in the time left and the finish time; an exercise logged without Start gets the time before it less this", kind: "number", default: 2, min: 0, max: 15, step: 1, unit: "min" },
+  { id: "session.autoStart", topic: "layout", group: "Live session", label: "Start the next exercise", hint: "If you forget to tap Start: after the changeover the exercise in focus starts by itself (a buzz says so, Undo takes it back), so its time isn't counted as changeover. Right away: logging one starts the next at once. Pausing an exercise by hand stops this until you start, log or skip one", kind: "number", default: 1, min: 0, max: 2, step: 1, choices: ["Off: I tap Start", "After the changeover", "Right away"] },
+  { id: "session.autoEndWarmup", topic: "layout", group: "Live session", label: "End the warm-up by itself", hint: "When the warm-up has planned minutes: once they are used up, the first exercise starts by itself. Off: the warm-up runs until you tap Warm-up done or Start", kind: "boolean", default: false },
   { id: "session.catchUpDays", topic: "layout", group: "Live session", label: "Catch up a missed session for", hint: "A planned session not done by the end of its day keeps a Catch up button in the lists for this many days, then shows only as missed (open it to start it anyway). 0: no button once its day is over. The side of a Plan B you didn't choose never has one", kind: "number", default: 1, min: 0, max: 30, step: 1, unit: "days" },
   { id: "session.paceAlert", topic: "layout", group: "Live session", label: "Say when I fall behind", hint: "One quiet message when the session runs 15 minutes behind its plan (and again at 30, 45...), naming what could be left out to catch up", kind: "boolean", default: true },
   { id: "session.miniView", topic: "layout", group: "Live session", label: "Compact view in small windows", hint: "In a pop-up window, split screen or a watch-sized screen the session and its timers show only the clock and the buttons to go on (Done, Skip, Pause, Back). Off: the full screens, squeezed", kind: "boolean", default: true },
@@ -156,7 +160,7 @@ export function validateTunables(raw: unknown): Tunables {
   for (const def of TUNABLES) {
     const value = candidate[def.id];
     if (def.kind === "boolean" && typeof value === "boolean") result[def.id] = value;
-    if (def.kind === "number" && typeof value === "number" && Number.isFinite(value)) result[def.id] = clamp(value, def.min, def.max);
+    if (def.kind === "number" && typeof value === "number" && Number.isFinite(value)) result[def.id] = def.choices ? clamp(Math.round(value), def.min, def.max) : clamp(value, def.min, def.max);
   }
   keepOrdered(result, "acwr.sweetMin", "acwr.caution", 0.05);
   keepOrdered(result, "acwr.caution", "acwr.highRisk", 0.05);

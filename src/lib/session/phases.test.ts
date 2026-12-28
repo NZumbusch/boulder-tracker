@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import { startSession, logSlot, pause, resume, syncSlotClock, slotElapsedMs, toCompletedWorkout, phaseOf, type ActiveSession } from "./activeSession";
-import { startExercise, pauseExercise, endWarmup, creditUnstarted, segmentTotals, plannedChangeoverTotal, changeoverMinutes, phaseLabel, wasStarted, nowLine } from "./phases";
+import { startExercise, pauseExercise, endWarmup, creditUnstarted, segmentTotals, plannedChangeoverTotal, changeoverMinutes, phaseLabel, wasStarted, nowLine, autoStartDue, releaseAutoStart } from "./phases";
 import { parseStoredSession, serializeSession } from "./persistSession";
 import { generateWorkoutsFromTemplate } from "../planning/generateWorkoutsFromTemplate";
 import type { ExerciseSlot, Workout } from "../types";
@@ -161,4 +161,87 @@ describe("nowLine", () => {
   it("drops Next once everything is done", () => expect(nowLine("changeover", "Rows", { between: true, complete: true })).toBe("Rows"));
   it("says Break during one, with or without a current exercise", () => { expect(nowLine("break", "Rows", o)).toBe("Break"); expect(nowLine("break", undefined, o)).toBe("Break"); });
   it("has nothing to say without an exercise", () => expect(nowLine("exercise", undefined, o)).toBeUndefined());
+});
+
+describe("the next exercise starting by itself", () => {
+  const AFTER = { mode: 1 as const, changeoverMin: 2, warmup: false };
+  const afterA = () => {
+    let s = startSession(workout([slot("a"), slot("b"), slot("c")], { warmup: { minutes: 10 } }), T0);
+    s = apply(s, (x) => startExercise(x, "a"), T0 + 10 * MIN);
+    return apply(s, (x) => logSlot(x, "a", { duration: 20 }), T0 + 30 * MIN);
+  };
+
+  it("after the changeover: the exercise in focus, due when the planned changeover is up", () => {
+    const s = afterA();
+    expect(autoStartDue(s, AFTER)).toEqual({ slotId: "b", at: T0 + 32 * MIN });
+    expect(autoStartDue(s, { ...AFTER, changeoverMin: 5 })!.at).toBe(T0 + 35 * MIN);
+    // Another exercise picked first: that one starts.
+    expect(autoStartDue({ ...s, currentIndex: 2 }, AFTER)!.slotId).toBe("c");
+  });
+
+  it("right away: at once; off: never", () => {
+    const s = afterA();
+    expect(autoStartDue(s, { ...AFTER, mode: 2 })).toEqual({ slotId: "b", at: T0 + 30 * MIN });
+    expect(autoStartDue(s, { ...AFTER, mode: 0 })).toBeNull();
+  });
+
+  it("started from when it was due: the changeover is the planned one, the rest is the exercise's", () => {
+    let s = afterA();
+    const due = autoStartDue(s, AFTER)!;
+    // The app comes back 7 minutes into the changeover: b started at 32, not at 37.
+    s = syncSlotClock(s, startExercise(s, due.slotId), due.at);
+    expect(slotElapsedMs(s, "b", T0 + 37 * MIN)).toBe(5 * MIN);
+    expect(kinds(s)).toEqual(["warmup 10", "exercise:a 20", "changeover 2"]);
+    expect(autoStartDue(s, AFTER)).toBeNull();
+  });
+
+  it("never during a break, while an exercise runs, after a hand pause, or with nothing left", () => {
+    let s = afterA();
+    expect(autoStartDue(apply(s, (x) => pause(x, T0 + 31 * MIN), T0 + 31 * MIN), AFTER)).toBeNull();
+    s = apply(s, (x) => startExercise(x, "b"), T0 + 31 * MIN);
+    expect(autoStartDue(s, AFTER)).toBeNull();
+    s = apply(s, (x) => pauseExercise(x), T0 + 40 * MIN);
+    expect(s.autoStartHeld).toBe(true);
+    expect(autoStartDue(s, AFTER)).toBeNull();
+    // Logging (or starting) one lets it work again.
+    s = apply(s, (x) => releaseAutoStart(logSlot(x, "b", { duration: 9 }), T0 + 45 * MIN), T0 + 45 * MIN);
+    expect(autoStartDue(s, AFTER)).toEqual({ slotId: "c", at: T0 + 47 * MIN });
+    s = apply(s, (x) => releaseAutoStart(logSlot(x, "c", { duration: 9 }), T0 + 50 * MIN), T0 + 50 * MIN);
+    expect(autoStartDue(s, AFTER)).toBeNull();
+    expect(startExercise({ ...afterA(), autoStartHeld: true }, "b").autoStartHeld).toBeUndefined();
+  });
+
+  it("logging one paused by hand long ago: the changeover to the next counts from the log, not the pause", () => {
+    let s = apply(afterA(), (x) => startExercise(x, "b"), T0 + 31 * MIN);
+    s = apply(s, (x) => pauseExercise(x), T0 + 40 * MIN);
+    s = apply(s, (x) => releaseAutoStart(logSlot(x, "b", { duration: 9 }), T0 + 50 * MIN), T0 + 50 * MIN);
+    expect(autoStartDue(s, AFTER)!.at).toBe(T0 + 52 * MIN);
+    expect(autoStartDue(s, { ...AFTER, mode: 2 })!.at).toBe(T0 + 50 * MIN);
+  });
+
+  it("after a break the changeover starts again from the resume", () => {
+    let s = afterA();
+    s = apply(s, (x) => pause(x, T0 + 31 * MIN), T0 + 31 * MIN);
+    s = apply(s, (x) => resume(x, T0 + 61 * MIN), T0 + 61 * MIN);
+    expect(autoStartDue(s, AFTER)!.at).toBe(T0 + 63 * MIN);
+  });
+
+  it("the warm-up only with its own setting and planned minutes, counting the warm-up before a break", () => {
+    let s = startSession(workout([slot("a")], { warmup: { minutes: 10 } }), T0);
+    expect(autoStartDue(s, AFTER)).toBeNull();
+    expect(autoStartDue(s, { ...AFTER, warmup: true })).toEqual({ slotId: "a", at: T0 + 10 * MIN });
+    s = apply(s, (x) => pause(x, T0 + 6 * MIN), T0 + 6 * MIN);
+    s = apply(s, (x) => resume(x, T0 + 20 * MIN), T0 + 20 * MIN);
+    expect(autoStartDue(s, { ...AFTER, warmup: true })!.at).toBe(T0 + 24 * MIN);
+    expect(autoStartDue(startSession(workout([slot("a")]), T0), { ...AFTER, warmup: true })).toBeNull();
+    // Warm-up ended by hand: the changeover rule takes over.
+    const ended = apply(startSession(workout([slot("a")]), T0), (x) => endWarmup(x), T0 + 5 * MIN);
+    expect(autoStartDue(ended, AFTER)!.at).toBe(T0 + 7 * MIN);
+  });
+
+  it("the hold is kept with the running session on the device", () => {
+    const held = apply(apply(afterA(), (x) => startExercise(x, "b"), T0 + 31 * MIN), (x) => pauseExercise(x), T0 + 33 * MIN);
+    expect(parseStoredSession(serializeSession(held))!.autoStartHeld).toBe(true);
+    expect(parseStoredSession(serializeSession(afterA()))!.autoStartHeld).toBeUndefined();
+  });
 });

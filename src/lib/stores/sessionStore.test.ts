@@ -466,3 +466,61 @@ describe("updating the app in the middle of a session", () => {
     expect(s.elapsedMinutes).toBe(35);
   });
 });
+
+describe("the next exercise starting by itself (Settings -> Live sessions)", () => {
+  it("starts after the changeover, from when it was due, and Undo puts the time back to changeover", async () => {
+    const { autoStartSettings } = await import("../session/phases");
+    autoStartSettings.mode = 1;
+    const s = new SessionStore();
+    s.start(workout());
+    s.startExercise("a");
+    s.logExercise("a", { duration: 20 });
+    vi.advanceTimersByTime(90_000);
+    expect(s.activeSlotId).toBeNull();
+    vi.advanceTimersByTime(31_000);
+    expect(s.activeSlotId).toBe("b");
+    expect(s.autoStarted?.slotId).toBe("b");
+    // Started at the 2-minute mark, not at the tick after it.
+    expect(s.session!.segment!.since).toBe(s.autoStarted!.at);
+    s.undoAutoStart();
+    expect(s.activeSlotId).toBeNull();
+    expect(s.session!.segment!.kind).toBe("changeover");
+    // Held: it doesn't start again by itself.
+    vi.advanceTimersByTime(5 * 60_000);
+    expect(s.activeSlotId).toBeNull();
+    // Logging b lets it work again (nothing left to start here).
+    s.logExercise("b", { duration: 10 });
+    expect(s.session!.autoStartHeld).toBeUndefined();
+  });
+
+  it("right away: logging one starts the next at once; off: nothing starts", async () => {
+    const { autoStartSettings } = await import("../session/phases");
+    autoStartSettings.mode = 2;
+    const s = new SessionStore();
+    s.start(workout("w", [slot("a"), slot("b"), slot("c")]));
+    s.startExercise("a");
+    s.logExercise("a", { duration: 20 });
+    expect(s.activeSlotId).toBe("b");
+    autoStartSettings.mode = 0;
+    s.logExercise("b", { duration: 20 });
+    vi.advanceTimersByTime(30 * 60_000);
+    expect(s.activeSlotId).toBeNull();
+    autoStartSettings.mode = 1;
+  });
+
+  it("Undo after something was entered on it only pauses it (nothing entered is lost)", async () => {
+    const { autoStartSettings } = await import("../session/phases");
+    autoStartSettings.mode = 2;
+    const s = new SessionStore();
+    s.start(workout("w", [slot("a"), slot("b"), slot("c")]));
+    s.startExercise("a");
+    s.logExercise("a", { duration: 20 });
+    vi.advanceTimersByTime(60_000);
+    s.updateExercise("b", { typeId: "type-b", values: { duration: 20, notes: "kept" } }, "prescribed");
+    s.undoAutoStart();
+    expect(s.activeSlotId).toBeNull();
+    expect(s.session!.autoStartHeld).toBe(true);
+    expect(JSON.stringify(s.session!.workout.exercises[1])).toContain("kept");
+    autoStartSettings.mode = 1;
+  });
+});

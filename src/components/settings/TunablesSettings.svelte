@@ -38,7 +38,6 @@
   const helpFor = (def: TunableDef): TermId | null => (def.group === 'ACWR zones' || def.id === 'readiness.useAcwr' ? 'acwr' : def.group === 'Fatigue' && def.id === 'fatigue.halfLifeDays' ? 'fatigue' : null);
 
   const UNIT_WORDS: Record<string, string> = { pts: 'points' };
-  const WEEKDAYS = ['Never', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
 
   /** The value as shown: percentages x100, temperatures in the chosen unit. */
   function toShown(def: NumberTunable, v: number): number {
@@ -69,7 +68,7 @@
   }
 
   const defaultText = (def: TunableDef) =>
-    def.kind === 'boolean' ? (def.default ? 'on' : 'off') : def.zeroMeansOff && def.default === 0 ? 'off' : `${toShown(def, def.default)} ${unitLabel(def)}`.trim();
+    def.kind === 'boolean' ? (def.default ? 'on' : 'off') : def.choices ? def.choices[def.default - def.min] ?? String(def.default) : def.zeroMeansOff && def.default === 0 ? 'off' : `${toShown(def, def.default)} ${unitLabel(def)}`.trim();
 
   function resetOne(def: TunableDef) {
     const before = raw(def);
@@ -105,20 +104,21 @@
           {:else}
             {@const value = shown(def)}
             {@const id = `tun-${def.id}`}
-            <div class="flex items-center justify-between gap-3 py-2 min-h-11">
+            <!-- A pick from a list: the select under its label, full width (its options are words that don't fit beside a hint on a phone). -->
+            <div class={def.choices ? 'flex flex-col gap-2 py-2' : 'flex items-center justify-between gap-3 py-2 min-h-11'}>
               <label for={id} class="min-w-0">
                 <span class="block text-body text-content">{def.label}{#if helpFor(def) && group !== 'ACWR zones'} <InfoButton term={helpFor(def)!} />{/if}</span>
                 {#if def.hint}<span class="block text-caption text-content-subtle mt-0.5">{def.hint}</span>{/if}
               </label>
-              <div class="flex items-center gap-1.5 shrink-0">
-                {#if def.id === 'checkin.day'}
+              <div class="flex items-center gap-1.5 {def.choices ? '' : 'shrink-0'}">
+                {#if def.choices}
                   <select
                     {id}
-                    class="field !w-auto"
+                    class="field"
                     value={String(value)}
                     onchange={(e) => trainingState.setTunable(def.id, Number(e.currentTarget.value))}
                   >
-                    {#each WEEKDAYS as day, n (n)}<option value={String(n)}>{day}</option>{/each}
+                    {#each def.choices as choice, n (n)}<option value={String(def.min + n)}>{choice}</option>{/each}
                   </select>
                 {:else}
                   {#key value}

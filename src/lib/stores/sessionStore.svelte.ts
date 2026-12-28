@@ -30,7 +30,7 @@ import {
   slotElapsedMs,
 } from '../session/activeSession';
 import { sessionPace, paceSettings, type SessionPace } from '../session/sessionPace';
-import { startExercise, pauseExercise, endWarmup, creditUnstarted, changeoverMinutes, wasStarted, segmentTotals } from '../session/phases';
+import { startExercise, pauseExercise, endWarmup, creditUnstarted, changeoverMinutes, wasStarted, segmentTotals, autoStartDue, autoStartSettings, releaseAutoStart } from '../session/phases';
 import { startBreak, endBreak, describeOpenBreak, needsReason, explainBreak, unexplainedBreak, openBreakMs, duePlannedBreak, openBreakOver } from '../session/breaks';
 import { generateId } from '../utils';
 import { ACTIVE_SESSION_KEY, serializeSession, parseStoredSession } from '../session/persistSession';
@@ -295,7 +295,7 @@ export class SessionStore {
   /** Logs an exercise. One that was never started (its Start forgotten) is credited the time since the last thing ended, less a changeover. */
   logExercise(slotId: string, values: ExerciseValues) {
     const now = Date.now();
-    this.#apply((s) => logSlot(creditUnstarted(s, slotId, now, changeoverMinutes(s.workout, paceSettings.changeoverMin)), slotId, values));
+    this.#apply((s) => releaseAutoStart(logSlot(creditUnstarted(s, slotId, now, changeoverMinutes(s.workout, paceSettings.changeoverMin)), slotId, values), now));
   }
 
   // --- Where the time goes (lib/session/phases.ts) ---
@@ -346,7 +346,50 @@ export class SessionStore {
   }
 
   skipExercise(slotId: string) {
-    this.#apply((s) => skipSlot(s, slotId));
+    this.#apply((s) => releaseAutoStart(skipSlot(s, slotId), Date.now()));
+  }
+
+  /**
+   * The last exercise that started by itself (`autoStartDue`), for the "Started X - Not yet" toast; `seq` changes
+   * with each one. `before` is the session just before it, to take it back.
+   */
+  autoStarted = $state<{ slotId: string; at: number; seq: number } | null>(null);
+  #autoStartBefore: ActiveSession | null = null;
+  #autoStarting = false;
+
+  /** Starts the exercise in focus when it is due (Settings → Live sessions → Start the next exercise), from when it was due. */
+  #autoStart() {
+    if (!this.session || this.#autoStarting) return;
+    const before = $state.snapshot(this.session) as ActiveSession;
+    const due = autoStartDue(before, { mode: autoStartSettings.mode, changeoverMin: changeoverMinutes(before.workout, paceSettings.changeoverMin), warmup: autoStartSettings.warmup });
+    const now = Date.now();
+    if (!due || due.at > now) return;
+    this.#autoStarting = true;
+    try {
+      this.#commit(syncSlotClock(before, startExercise(before, due.slotId), Math.min(now, due.at)));
+      this.#autoStartBefore = before;
+      this.autoStarted = { slotId: due.slotId, at: due.at, seq: (this.autoStarted?.seq ?? 0) + 1 };
+      log.info('session', `Exercise ${due.slotId} started by itself (${Math.round((now - due.at) / 1000)}s after it was due)`);
+    } finally {
+      this.#autoStarting = false;
+    }
+  }
+
+  /**
+   * "Not yet" on an exercise that started by itself: the time goes back to the changeover (or warm-up) it came from,
+   * and nothing starts by itself until you start, log or skip one. If anything was entered on it since, it is only
+   * paused, so nothing entered is lost.
+   */
+  undoAutoStart() {
+    const before = this.#autoStartBefore;
+    const ev = this.autoStarted;
+    if (!this.session || !before || !ev) return;
+    const now = $state.snapshot(this.session) as ActiveSession;
+    const untouched = now.activeSlotId === ev.slotId && JSON.stringify(now.workout.exercises) === JSON.stringify(before.workout.exercises);
+    if (untouched) this.#commit({ ...before, autoStartHeld: true });
+    else this.pauseExercise();
+    this.#autoStartBefore = null;
+    this.autoStarted = null;
   }
 
   unfinishExercise(slotId: string) {
@@ -413,6 +456,8 @@ export class SessionStore {
     this.session = session;
     this.#persist();
     this.#syncTicker();
+    // "Right away" starts the next exercise as soon as one is logged; a due one starts now rather than on the next tick.
+    this.#autoStart();
   }
 
   #persist() {
@@ -440,7 +485,7 @@ export class SessionStore {
     const shouldTick = this.session !== null && (!isPaused(this.session) || !!this.session.openBreak);
     if (shouldTick && this.#ticker === null) {
       this.now = Date.now();
-      this.#ticker = setInterval(() => { this.now = Date.now(); }, 1000);
+      this.#ticker = setInterval(() => { this.now = Date.now(); this.#autoStart(); }, 1000);
     } else if (!shouldTick && this.#ticker !== null) {
       clearInterval(this.#ticker);
       this.#ticker = null;

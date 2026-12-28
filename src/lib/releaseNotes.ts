@@ -20,6 +20,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    id: "2026-12-28-auto-start",
+    title: "The next exercise starts by itself",
+    points: [
+      "Forgot to tap Start? Once the changeover between exercises is up (2 min, or what the session sets), the next exercise starts by itself, counted from then - so its time isn't lost to the changeover. A buzz and \"… started\" tell you; Undo takes it back.",
+      "Pausing an exercise by hand (a chat, helping someone) stops it from starting by itself until you start, log or skip one.",
+      "Settings → Live sessions → Between exercises: Off, After the changeover, or Right away. \"End the warm-up by itself\" (off unless you switch it on) starts the first exercise once the warm-up's planned minutes are up.",
+    ],
+  },
+  {
     id: "2026-12-28-coach-logs-sessions",
     title: "Tell the coach about a session you did",
     points: [
