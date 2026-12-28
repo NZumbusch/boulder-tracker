@@ -20,6 +20,15 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    id: "2026-12-28-coach-logs-sessions",
+    title: "Tell the coach about a session you did",
+    points: [
+      "Planning with the AI coach, you can also tell it about a session you already did (\"Thursday I bouldered about 4 hours, a food break in the middle, some spray wall\"). It shows under \"Sessions you did\" in the review and comes in as done: the exercises as you did them, the breaks, the warm-up, how it went.",
+      "It comes in unrated: open it and tap Rate, so its load is your call. If it was instead of a planned session, it takes that one's place, so the plan doesn't count it as missed. Undo takes it back while it's still unrated.",
+      "A finished session can get breaks afterwards: Edit, then Break - why, how long, where, a note. Tap a break to change or remove it; tap a planned break marked \"Not taken\" if you did take it.",
+    ],
+  },
+  {
     id: "2026-12-22-breaks-in-time",
     title: "Breaks in the Time overview",
     points: [

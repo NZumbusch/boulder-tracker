@@ -192,6 +192,7 @@ Traps learned the hard way:
 - Actions that call `showConfirm` (reset week, delete block) wait for a click on a dialog and will hang a script - call the store/storage method instead.
 - Don't `pkill -f` a pattern that appears in your own command line (it kills the shell: exit 144); find the pid with `pgrep -a` and kill that.
 - Touches must start inside the viewport (a finger at y = window height hits nothing).
+- The e2e scripts use the example data, which depends on today's date: in some weeks (e.g. 2026-W52, a Deload week whose two sessions are both "Easy Climbing" and already done) `breaks-e2e` step 7-8 and `phases-e2e`'s warm-up row fail for want of a uniquely named planned session - run them again in another week before suspecting a regression.
 - Observing an element's own size with `bind:clientWidth` while its height depends on the width trips ResizeObserver's loop guard (the app shows it as an error toast) - measure with a zero-height probe element, as `CalendarTimeGrid` does.
 - Android: emulator `Pixel_8_Pro` (`~/Android/Sdk/emulator/emulator -avd Pixel_8_Pro -no-window -no-audio`), build with `JAVA_HOME=/opt/android-studio/jbr ./gradlew --offline :app:assembleDebug` in `android/`, app id `com.example.bouldertracker`, WebView DevTools via `adb forward tcp:9222 localabstract:webview_devtools_remote_<pid>`.
 
