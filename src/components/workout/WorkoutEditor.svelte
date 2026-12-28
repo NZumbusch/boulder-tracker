@@ -37,7 +37,7 @@
   import { emptySessionWarning } from '../../lib/session/emptySession';
   import { buildPastSession, pastSessionProblem } from '../../lib/session/pastSession';
   import { formatDay, localIsoDate } from '../../lib/dateUtils';
-  import type { ExerciseGroup, Circuit } from '../../lib/types';
+  import type { ExerciseGroup, Circuit, PlannedBreak, SessionBreak } from '../../lib/types';
   import ExerciseForm from './ExerciseForm.svelte';
   import TestSheet from './TestSheet.svelte';
   import { TEST_SLOT_MINUTES } from '../../lib/benchmarks/testSlot';
@@ -47,6 +47,8 @@
   import Icon from '@iconify/svelte';
   import PlannedBreaksList from './PlannedBreaksList.svelte';
   import InlineBreaks from './InlineBreaks.svelte';
+  import TakenBreakSheet, { type TakenBreakDraft } from './TakenBreakSheet.svelte';
+  import { withTakenBreak } from '../../lib/session/breaks';
   import WarmupRow from './WarmupRow.svelte';
   import { sessionDuration } from '../../lib/planning/sessionDuration';
   import { formatMinutes } from '../../lib/session/formatSession';
@@ -135,6 +137,19 @@
   }
 
   const items = $derived(workoutItems(workout));
+  // A done session: breaks taken, added or changed after the fact (TakenBreakSheet).
+  let takenBreak = $state<TakenBreakDraft | null>(null);
+  const itemNames = $derived(items.map((it) => (it.kind === 'group' ? it.group.name || 'the circuit' : slotTypeName(it.slot, trainingState.exerciseTypes))));
+  function editDoneBreak(b: { planned?: PlannedBreak; taken?: SessionBreak }) {
+    if (b.taken) takenBreak = { id: b.taken.id, at: b.taken.at, minutes: Math.round(b.taken.minutes), reason: b.taken.reason, note: b.taken.note, plannedId: b.taken.plannedId };
+    else if (b.planned) takenBreak = { at: b.planned.at, minutes: b.planned.minutes, reason: b.planned.kind, note: b.planned.note, plannedId: b.planned.id };
+  }
+  function saveTakenBreak(draft: TakenBreakDraft, b: { at: number; minutes: number; reason: SessionBreak['reason']; note: string }): string | void {
+    const next = withTakenBreak(workout, { id: draft.id ?? generateId(), ...b, plannedId: draft.plannedId });
+    if ('error' in next) return next.error;
+    workout.breaks = next;
+    takenBreak = null;
+  }
   const minutesByGroup = $derived(groupMinutes(workout, bucket === 'logged' ? 'actual' : 'estimate'));
   const nameOf = (slotId: string) => {
     const slot = workout.exercises.find((e) => e.id === slotId);
@@ -533,7 +548,7 @@
       {/if}
       <!-- Breaks sit in place between the items, as in the live session and the session view; tap a planned one to change it. -->
       {#each items as item, k (item.kind === 'slot' ? item.slot.id : `group:${item.group.id}`)}
-        <InlineBreaks {workout} at={k} onEdit={(b) => breaksList?.edit(b)} />
+        <InlineBreaks {workout} at={k} onEdit={(b) => breaksList?.edit(b)} onEditDone={editDoneBreak} />
         {#if item.kind === 'slot'}
           {@render card(item.slot, item.index)}
         {:else}
@@ -567,7 +582,7 @@
             </button>
           </GroupCard>
         {/if}
-        {#if k === items.length - 1}<InlineBreaks {workout} at={items.length} onEdit={(b) => breaksList?.edit(b)} />{/if}
+        {#if k === items.length - 1}<InlineBreaks {workout} at={items.length} onEdit={(b) => breaksList?.edit(b)} onEditDone={editDoneBreak} />{/if}
       {/each}
 
       <div class="border-2 border-dashed border-border rounded-card overflow-hidden">
@@ -580,12 +595,16 @@
             <Icon icon="ic:baseline-repeat" class="text-base" /> Add circuit
           </button>
         </div>
-        <div class="grid {workout.status === 'planned' ? 'grid-cols-3' : 'grid-cols-2'} border-t border-border divide-x divide-border">
+        <div class="grid grid-cols-3 border-t border-border divide-x divide-border">
           <button onclick={() => testSheet = { mode: 'plan' }} class="py-3 text-label font-bold text-content-subtle hover:text-content hover:bg-surface/40 transition-colors flex items-center justify-center gap-1.5" title="Plan a test in this session">
             <Icon icon="ic:baseline-flag" class="text-base" /> Test
           </button>
           {#if workout.status === 'planned'}
             <button onclick={() => breaksList?.add()} class="py-3 text-label font-bold text-content-subtle hover:text-content hover:bg-surface/40 transition-colors flex items-center justify-center gap-1.5" title="Plan a break in this session - a meal, a rest">
+              <Icon icon="ic:baseline-free-breakfast" class="text-base" /> Break
+            </button>
+          {:else}
+            <button onclick={() => (takenBreak = { at: itemNames.length })} class="py-3 text-label font-bold text-content-subtle hover:text-content hover:bg-surface/40 transition-colors flex items-center justify-center gap-1.5" title="Add a break you took - a meal, a rest">
               <Icon icon="ic:baseline-free-breakfast" class="text-base" /> Break
             </button>
           {/if}
@@ -597,6 +616,11 @@
     {/if}
     <PlannedBreaksList bind:this={breaksList} showAdd={false} listed={false} exercises={workout.exercises} groups={workout.groups} breaks={workout.plannedBreaks} taken={workout.breaks ?? []}
       onChange={workout.status === 'planned' ? (b) => { workout.plannedBreaks = b.length ? b : undefined; } : undefined} />
+    {#if takenBreak}
+      {@const draft = takenBreak}
+      <TakenBreakSheet initial={draft} {itemNames} onSave={(b) => saveTakenBreak(draft, b)} onClose={() => (takenBreak = null)}
+        onRemove={draft.id ? () => { const rest = (workout.breaks ?? []).filter((x) => x.id !== draft.id); workout.breaks = rest.length ? rest : undefined; takenBreak = null; } : undefined} />
+    {/if}
   </div>
 </div>
 

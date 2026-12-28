@@ -224,6 +224,46 @@ export function cleanPlannedBreak(raw: Partial<PlannedBreak> & { id: string }, i
   return { id: raw.id, at, minutes, kind, ...(note ? { note } : {}) };
 }
 
+/**
+ * When a break added after the fact (by hand, or told to the coach) roughly started: the session's start, its warm-up,
+ * the training before it (the training time spread evenly over the items), and the breaks taken before it. An
+ * estimate - only the order and the minutes are known - so the timeline reads sensibly. Null without a start.
+ */
+export function estimatedBreakStart(
+  workout: Pick<Workout, "date" | "exercises" | "groups" | "warmup" | "actualDuration" | "breaks">,
+  at: number,
+): string | null {
+  const start = workout.date ? new Date(workout.date).getTime() : NaN;
+  if (!Number.isFinite(start)) return null;
+  const items = itemCount(workout);
+  const warm = workout.warmup?.minutes ?? 0;
+  const training = Math.max(0, (workout.actualDuration ?? 0) - warm);
+  const trainedBefore = warm + (items ? (training * Math.min(at, items)) / items : 0);
+  const breaksBefore = (workout.breaks ?? []).filter((b) => clampAt(workout, b.at) <= at).reduce((t, b) => t + b.minutes, 0);
+  return new Date(start + (trainedBefore + breaksBefore) * 60_000).toISOString();
+}
+
+/**
+ * A break taken, added after the fact (the editor of a done session): checked like a planned one, any reason, its
+ * start estimated (`estimatedBreakStart`) unless it already has one. Replaces the break with the same id, else is added.
+ */
+export function withTakenBreak(
+  workout: Pick<Workout, "date" | "exercises" | "groups" | "warmup" | "actualDuration" | "breaks">,
+  raw: { id: string; at: number; minutes: number; reason?: BreakReason; note?: string; plannedId?: string },
+): SessionBreak[] | { error: string } {
+  const clean = cleanPlannedBreak({ id: raw.id, at: raw.at, minutes: raw.minutes, kind: raw.reason ?? "rest", note: raw.note }, itemCount(workout));
+  if ("error" in clean) return clean;
+  const others = (workout.breaks ?? []).filter((b) => b.id !== raw.id);
+  const old = (workout.breaks ?? []).find((b) => b.id === raw.id);
+  const startedAt = old && old.at === clean.at ? old.startedAt : estimatedBreakStart({ ...workout, breaks: others }, clean.at) ?? new Date(0).toISOString();
+  const taken: SessionBreak = {
+    id: clean.id, startedAt, minutes: clean.minutes, at: clean.at, reason: clean.kind,
+    ...(clean.note ? { note: clean.note } : {}),
+    ...(raw.plannedId ?? old?.plannedId ? { plannedId: raw.plannedId ?? old?.plannedId } : {}),
+  };
+  return [...others, taken].sort((a, b) => a.startedAt.localeCompare(b.startedAt));
+}
+
 /** "Food · 30 min", "Rest · 10 min · after Board". */
 export function plannedBreakLabel(b: Pick<PlannedBreak, "kind" | "minutes">): string {
   return `${plannedBreakName(b.kind)} · ${b.minutes} min`;

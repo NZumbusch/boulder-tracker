@@ -7,7 +7,7 @@ import {
   openBreakOver,
   startBreak, endBreak, describeOpenBreak, needsReason, explainBreak, unexplainedBreak, closeBreak,
   pendingPlannedBreaks, duePlannedBreak, pendingBreakMinutes, plannedBreaksOf, positionOfSlot, settledItems,
-  cleanPlannedBreak, breakMinutesTaken, MIN_BREAK_MS,
+  cleanPlannedBreak, breakMinutesTaken, MIN_BREAK_MS, estimatedBreakStart, withTakenBreak,
 } from "./breaks";
 import { serializeSession, parseStoredSession } from "./persistSession";
 import { generateWorkoutsFromTemplate } from "../planning/generateWorkoutsFromTemplate";
@@ -229,5 +229,43 @@ describe("openBreakOver", () => {
     const live = startSession(workout(plan), T0);
     expect(openBreakOver(live, T0 + 99 * MIN)).toBe(false);
     expect(openBreakOver(startBreak(live, T0), T0 + 99 * MIN)).toBe(false);
+  });
+});
+
+describe("breaks added after the fact", () => {
+  const done = {
+    date: new Date(2026, 11, 24, 13, 0).toISOString(), warmup: { minutes: 10 }, actualDuration: 130,
+    exercises: [{ id: "a", typeId: "x" }, { id: "b", typeId: "x" }, { id: "c", typeId: "x" }, { id: "d", typeId: "x" }],
+  };
+  const hm = (iso: string | null) => { const d = new Date(iso!); return `${d.getHours()}:${String(d.getMinutes()).padStart(2, "0")}`; };
+
+  it("estimates the start: warm-up, the training before it spread over the items, earlier breaks", () => {
+    expect(hm(estimatedBreakStart(done, 0))).toBe("13:10");
+    expect(hm(estimatedBreakStart(done, 2))).toBe("14:10");
+    expect(hm(estimatedBreakStart({ ...done, breaks: [{ id: "x", startedAt: "", minutes: 30, at: 1 }] }, 2))).toBe("14:40");
+    expect(estimatedBreakStart({ ...done, date: null }, 1)).toBeNull();
+  });
+
+  it("adds one with any reason, checked like a planned one, in time order", () => {
+    const one = withTakenBreak(done, { id: "b1", at: 3, minutes: 20, reason: "pain", note: "  left ring finger  " });
+    if ("error" in one) throw new Error(one.error);
+    expect(one).toEqual([{ id: "b1", startedAt: expect.any(String), minutes: 20, at: 3, reason: "pain", note: "left ring finger" }]);
+    const two = withTakenBreak({ ...done, breaks: one }, { id: "b2", at: 1, minutes: 30, reason: "food" });
+    if ("error" in two) throw new Error(two.error);
+    expect(two.map((b) => b.id)).toEqual(["b2", "b1"]);
+    expect(withTakenBreak(done, { id: "b3", at: 9, minutes: 0 })).toEqual({ error: "A break is 1-240 minutes." });
+    // Past the end: after the last item.
+    const end = withTakenBreak(done, { id: "b4", at: 9, minutes: 5 });
+    expect(!("error" in end) && end[0].at).toBe(4);
+  });
+
+  it("changing one keeps its recorded start unless it moves; a planned one taken after all keeps the link", () => {
+    const live = { id: "r", startedAt: "2026-12-24T13:47:00.000Z", minutes: 12.5, at: 2, reason: "rest" as const };
+    const same = withTakenBreak({ ...done, breaks: [live] }, { id: "r", at: 2, minutes: 15, reason: "food" });
+    expect(!("error" in same) && same[0]).toEqual({ id: "r", startedAt: live.startedAt, minutes: 15, at: 2, reason: "food" });
+    const moved = withTakenBreak({ ...done, breaks: [live] }, { id: "r", at: 1, minutes: 15 });
+    expect(!("error" in moved) && moved[0].startedAt).not.toBe(live.startedAt);
+    const planned = withTakenBreak(done, { id: "p1", at: 2, minutes: 30, reason: "food", plannedId: "pb" });
+    expect(!("error" in planned) && planned[0].plannedId).toBe("pb");
   });
 });
