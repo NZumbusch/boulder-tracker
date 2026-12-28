@@ -271,7 +271,8 @@
       <SessionReviewCard {workout} />
     {/if}
 
-    <WarmupNote warmup={workout.warmup} done={workout.status === 'completed'} />
+    <!-- "planned" only next to a recorded timeline (it shows the real time); a session logged afterwards has none, its minutes are what was done. -->
+    <WarmupNote warmup={workout.warmup} done={workout.status === 'completed' && !!workout.segments?.length} />
 
     <!-- Breaks sit in place between the items, as in the live session. -->
     {#each items as item, k (item.kind === 'slot' ? item.slot.id : `group:${item.group.id}`)}

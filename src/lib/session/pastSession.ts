@@ -36,7 +36,7 @@ function momentOf(day: string, time?: string): Date {
 }
 
 /** The weekday name of a "YYYY-MM-DD" day. */
-function weekdayOf(day: string) {
+export function weekdayOf(day: string) {
   const [y, m, d] = day.split("-").map(Number);
   return WEEK_DAYS[(new Date(y, m - 1, d, 12).getDay() + 6) % 7];
 }

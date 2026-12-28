@@ -59,6 +59,8 @@ interface PlanUndoRecord {
   label?: { goal?: string; lines: string[] };
   /** Places this change renamed: the sessions that named them were renamed too, which an undo reverses for the logged ones. */
   placeRenames?: { from: string; to: string }[];
+  /** Done sessions this change logged (`PlanWrites.logged`): an undo takes them back while they are still unrated. */
+  loggedIds?: string[];
 }
 
 /** The sessions (and phase-template sessions) that name the place `from` name `to` instead. */
@@ -451,6 +453,11 @@ const storageFunctions = {
       for (const w of writes.weeks) if (w.planned !== null) dismissed.push({ id: weekDismissalId(w.weekId), weekId: w.weekId });
       db.dismissedSessions = toPlain(dismissed);
     }
+    if (writes.logged?.length) {
+      // A done session with a planned one's id takes its place (that one is now done, not missed).
+      const ids = new Set(writes.logged.map((w) => w.id));
+      db.workouts = toPlain([...(db.workouts as Workout[]).filter((w) => !(ids.has(w.id) && w.status === "planned")), ...writes.logged.map(toStoredWorkout)]);
+    }
     let notes = db.weekNotes as WeekNote[];
     for (const n of writes.weekNotes) notes = upsertWeekNote(notes, n.weekId, n.text);
     db.weekNotes = toPlain(notes);
@@ -460,7 +467,7 @@ const storageFunctions = {
     coalesceBlocksInDb(db);
     await flushDB();
     const previous = asHistory(await readPlanUndo<PlanUndoRecord | PlanUndoRecord[]>()).map(slimmed);
-    await writePlanUndo([...previous, { source, appliedAt: new Date().toISOString(), before, after: planTables(db), ...(label ? { label } : {}), ...(writes.placeRenames?.length ? { placeRenames: writes.placeRenames } : {}) }].slice(-PLAN_HISTORY_MAX));
+    await writePlanUndo([...previous, { source, appliedAt: new Date().toISOString(), before, after: planTables(db), ...(label ? { label } : {}), ...(writes.placeRenames?.length ? { placeRenames: writes.placeRenames } : {}), ...(writes.logged?.length ? { loggedIds: writes.logged.map((w) => w.id) } : {}) }].slice(-PLAN_HISTORY_MAX));
   },
 
   /**
@@ -505,7 +512,8 @@ const storageFunctions = {
   /**
    * Rolls the plan back to how it was before change `index` of the history -
    * which also takes back every change made after it. Sessions logged since
-   * stay logged.
+   * stay logged; the done sessions those changes logged themselves go too,
+   * unless they have been rated since (then they are the athlete's).
    */
   async undoPlanChangesTo(index: number): Promise<void> {
     const history = asHistory(await readPlanUndo<PlanUndoRecord | PlanUndoRecord[]>());
@@ -514,7 +522,8 @@ const storageFunctions = {
     await initDB();
     await writeSafetyBackup("before undoing a plan change");
     const db = _dbState;
-    const completed = (db.workouts as Workout[]).filter((w) => w.status === "completed");
+    const aiLogged = new Set(history.slice(index).flatMap((r) => r.loggedIds ?? []));
+    const completed = (db.workouts as Workout[]).filter((w) => w.status === "completed" && !(aiLogged.has(w.id) && !(w.loadFactor > 0)));
     const completedIds = new Set(completed.map((w) => w.id));
     for (const table of PLAN_TABLE_NAMES) {
       // A record written before a table existed doesn't have it - leave that table alone rather than wiping it.

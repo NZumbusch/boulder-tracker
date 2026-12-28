@@ -111,6 +111,29 @@ export interface CSBreak {
   note?: string;
 }
 
+/**
+ * A session the athlete already did, told to the coach after the fact ("Thursday I bouldered for about 4 hours with a
+ * food break"). It is saved as a done session, unrated (the athlete rates it in the app; the load comes from that).
+ */
+export interface CSLoggedSession {
+  /** The day it happened, "YYYY-MM-DD" - today or before. */
+  date: string;
+  startTime?: string;
+  /** How long it lasted, start to finish, breaks included. */
+  minutes: number;
+  name: string;
+  /** How it went (the session's "how it went" note). */
+  notes?: string;
+  place?: string;
+  /** What was done: each exercise's "values" are what was done, not a plan. */
+  exercises: CSItem[];
+  /** The breaks taken: after how many entries of "exercises" (a circuit counts once). */
+  breaks?: CSBreak[];
+  warmup?: CSWarmup;
+  /** A planned session of that week it was instead of (it then counts as that one, done). */
+  replaces?: CSSessionMatch;
+}
+
 /** Picks one existing session: by name, by day, or both. */
 export interface CSSessionMatch {
   name?: string;
@@ -279,6 +302,8 @@ export interface AIChangeSet {
   goals?: CSGoalChange[];
   painIssues?: CSPainIssueChange[];
   places?: CSPlaceChange[];
+  /** Sessions already done, to log (optional, like categories). */
+  logged?: CSLoggedSession[];
   /** Nutrition (data 3.40, `nutritionChanges.ts`): daily habits, standing goals, meal plans. */
   habits?: CSHabitChange[];
   bodyGoals?: CSBodyGoal[];
@@ -1107,6 +1132,36 @@ function validateCoachNoteChange(raw: unknown, path: string, issues: Issues): Co
   }
 }
 
+/** Longest session the app logs (as the rating sheet): 12 hours. */
+const MAX_LOGGED_MINUTES = 12 * 60;
+
+function validateLoggedSession(raw: unknown, path: string, issues: Issues): CSLoggedSession | null {
+  if (!isPlainObject(raw)) {
+    issues.push({ path, message: `Expected a session you did, like { "date": "2026-12-24", "minutes": 240, "name": "...", "exercises": [...] }, got ${JSON.stringify(raw)}.` });
+    return null;
+  }
+  const name = requireString(raw.name, `${path}.name`, issues);
+  const date = raw.date === undefined ? (issues.push({ path: `${path}.date`, message: 'Needs "date": the day it happened, like "2026-12-24".' }), undefined) : isoDay(raw.date, `${path}.date`, issues);
+  const minutes = typeof raw.minutes === "number" && Number.isFinite(raw.minutes) ? Math.round(raw.minutes) : NaN;
+  if (!(minutes >= 1 && minutes <= MAX_LOGGED_MINUTES)) issues.push({ path: `${path}.minutes`, message: `Needs "minutes": how long it lasted, start to finish with its breaks, 1-${MAX_LOGGED_MINUTES}.` });
+  let replaces: CSSessionMatch | undefined;
+  if (raw.replaces !== undefined && raw.replaces !== null) replaces = validateSessionMatch(raw.replaces, `${path}.replaces`, issues) ?? undefined;
+  const warmup = raw.warmup !== undefined && raw.warmup !== null ? validateWarmup(raw.warmup, `${path}.warmup`, issues) : undefined;
+  if (!name || !date || !(minutes >= 1 && minutes <= MAX_LOGGED_MINUTES)) return null;
+  return {
+    date,
+    name,
+    minutes,
+    ...(raw.startTime !== undefined ? (() => { const t = validateTimeOfDay(raw.startTime, `${path}.startTime`, issues); return t ? { startTime: t } : {}; })() : {}),
+    ...(raw.notes !== undefined ? (() => { const n = validateNote(raw.notes, `${path}.notes`, issues); return n ? { notes: n } : {}; })() : {}),
+    ...(raw.place !== undefined ? (() => { const pl = validatePlaceName(raw.place, `${path}.place`, issues); return pl ? { place: pl } : {}; })() : {}),
+    exercises: raw.exercises === undefined ? [] : validateItems(raw.exercises, `${path}.exercises`, issues),
+    ...(raw.breaks !== undefined ? { breaks: validateBreaks(raw.breaks, `${path}.breaks`, issues) } : {}),
+    ...(warmup ? { warmup } : {}),
+    ...(replaces ? { replaces } : {}),
+  };
+}
+
 function validateList<T>(raw: unknown, path: string, issues: Issues, one: (r: unknown, p: string, i: Issues) => T | null): T[] {
   if (raw === undefined) return [];
   if (!Array.isArray(raw)) {
@@ -1142,12 +1197,13 @@ export function validateChangeSet(raw: unknown): ValidationResult<AIChangeSet> {
     ...(raw.goals !== undefined ? { goals: validateList(raw.goals, "goals", issues, validateGoalChange) } : {}),
     ...(raw.painIssues !== undefined ? { painIssues: validateList(raw.painIssues, "painIssues", issues, validatePainIssueChange) } : {}),
     ...(raw.places !== undefined ? { places: validateList(raw.places, "places", issues, validatePlaceChange) } : {}),
+    ...(raw.logged !== undefined ? { logged: validateList(raw.logged, "logged", issues, validateLoggedSession) } : {}),
     ...(raw.habits !== undefined ? { habits: validateList(raw.habits, "habits", issues, validateHabitChange) } : {}),
     ...(raw.bodyGoals !== undefined ? { bodyGoals: validateList(raw.bodyGoals, "bodyGoals", issues, validateBodyGoal) } : {}),
     ...(raw.mealPlans !== undefined ? { mealPlans: validateList(raw.mealPlans, "mealPlans", issues, validateMealPlan) } : {}),
   };
-  if (!issues.some(isError) && (set.categories?.length ?? 0) + set.exerciseTypes.length + set.phases.length + set.weeks.length + set.planB.length + set.coachNotes.length + set.circuits.length + (set.valueTypes?.length ?? 0) + (set.benchmarkTypes?.length ?? 0) + (set.goals?.length ?? 0) + (set.painIssues?.length ?? 0) + (set.places?.length ?? 0) + (set.habits?.length ?? 0) + (set.bodyGoals?.length ?? 0) + (set.mealPlans?.length ?? 0) === 0) {
-    issues.push({ path: "", message: 'Nothing to do - expected at least one entry in "categories", "exerciseTypes", "circuits", "phases", "weeks", "planB", "coachNotes", "valueTypes", "benchmarkTypes", "goals", "painIssues", "places", "habits", "bodyGoals" or "mealPlans".' });
+  if (!issues.some(isError) && (set.categories?.length ?? 0) + set.exerciseTypes.length + set.phases.length + set.weeks.length + set.planB.length + set.coachNotes.length + set.circuits.length + (set.valueTypes?.length ?? 0) + (set.benchmarkTypes?.length ?? 0) + (set.goals?.length ?? 0) + (set.painIssues?.length ?? 0) + (set.places?.length ?? 0) + (set.logged?.length ?? 0) + (set.habits?.length ?? 0) + (set.bodyGoals?.length ?? 0) + (set.mealPlans?.length ?? 0) === 0) {
+    issues.push({ path: "", message: 'Nothing to do - expected at least one entry in "categories", "exerciseTypes", "circuits", "phases", "weeks", "planB", "coachNotes", "valueTypes", "benchmarkTypes", "goals", "painIssues", "places", "logged", "habits", "bodyGoals" or "mealPlans".' });
   }
   return split(issues.some(isError) ? null : set, issues);
 }
@@ -1155,7 +1211,7 @@ export function validateChangeSet(raw: unknown): ValidationResult<AIChangeSet> {
 /** True if a parsed document looks like a change set rather than the older weekly/phase plan formats. */
 export function isChangeSetShape(raw: unknown): boolean {
   if (!isPlainObject(raw)) return false;
-  if (raw.categories !== undefined || raw.exerciseTypes !== undefined || raw.planB !== undefined || raw.coachNotes !== undefined || raw.circuits !== undefined || raw.valueTypes !== undefined || raw.benchmarkTypes !== undefined || raw.goals !== undefined || raw.painIssues !== undefined || raw.places !== undefined || raw.habits !== undefined || raw.bodyGoals !== undefined || raw.mealPlans !== undefined) return true;
+  if (raw.categories !== undefined || raw.exerciseTypes !== undefined || raw.planB !== undefined || raw.coachNotes !== undefined || raw.circuits !== undefined || raw.valueTypes !== undefined || raw.benchmarkTypes !== undefined || raw.goals !== undefined || raw.painIssues !== undefined || raw.places !== undefined || raw.logged !== undefined || raw.habits !== undefined || raw.bodyGoals !== undefined || raw.mealPlans !== undefined) return true;
   const phases = Array.isArray(raw.phases) ? raw.phases : [];
   const weeks = Array.isArray(raw.weeks) ? raw.weeks : [];
   if (phases.some((p) => isPlainObject(p) && "action" in p)) return true;

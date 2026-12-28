@@ -44,6 +44,15 @@ const PLAN_B = `4) "planB" - uncertain days: a second version of a few days (e.g
 
 `;
 
+/** Sessions already done, told after the fact - kept next to the validator (changeSetPrompt.test checks the field names). */
+export const LOGGED_RULES = `3b) "logged" - sessions I ALREADY DID and tell you about ("Thursday I bouldered about 4 hours, food break in the middle, some spray wall"). Only when I say I did one and it isn't in Completed Sessions yet; never for something planned.
+  { "date": "2026-12-24", "startTime": "16:00", "minutes": 240, "name": "Bouldering", "place": "Steinbock Konstanz", "notes": "How it went, in my words", "warmup": { "minutes": 20 }, "exercises": [ EXERCISE, ... ], "breaks": [ { "after": 1, "minutes": 40, "kind": "food" } ], "replaces": { "name": "Limit bouldering", "dayOfWeek": "Thursday" } }
+  - "date" (the day, today or before) and "minutes" (how long, start to finish WITH its breaks, 1-720) are required, like "name". "startTime" if I said it.
+  - "exercises" = what I did, in order; each "values" is what I did (minutes, sets, grades), not a plan - split the time between them as I describe it (e.g. 150 min free bouldering, 30 min spray wall). Only what I tell you: don't invent sets or weights.
+  - "breaks" = breaks I took, "after" as in BREAK; "kind" also "pain" or "interrupted". The training time is "minutes" minus the breaks.
+  - "replaces" (optional): the planned session of that week (as in "match") it was instead of - it then counts as that one, done, not missed. Leave it out for an extra session.
+  - It arrives as done but NOT RATED: I rate it in the app, and its load comes from that. Don't write ratings or effort.`;
+
 /** Planned breaks in a SESSION - kept next to the validator (changeSetPrompt.test checks the field names). */
 export const BREAKS_RULES = `  BREAK (in a session's "breaks"): { "after": 2, "minutes": 30, "kind": "food", "note": "Dinner: rice, chicken, little fat - eat slowly" }
   - Planned breaks in a long session: a meal in a 3-hour evening, a long rest between a hard block and a second one, moving from the gym to the crag. "after" = how many entries of the session's "exercises" come before it (a circuit is one entry; 0 = before the first). "kind": "food", "rest", "moving" or "other". "minutes": whole minutes, 1-240; "plannedDuration" includes them. A food break's "note" says what to eat (fit My Habits, Goals and Food when given).
@@ -62,6 +71,8 @@ export interface ChangeSetPromptOptions {
   places?: boolean;
   /** "habits", "bodyGoals" and "mealPlans" (data 3.40). */
   nutrition?: boolean;
+  /** "logged": sessions already done, told after the fact. */
+  logged?: boolean;
 }
 
 /**
@@ -77,7 +88,8 @@ export function buildChangeSetInstructions(opts: ChangeSetPromptOptions = {}): s
   const notes = opts.coachNotes !== false;
   const places = opts.places !== false;
   const nutrition = opts.nutrition !== false;
-  const order = ["categories", "exerciseTypes", "circuits", "phases", "weeks", ...(planB ? ["planB"] : []), ...(notes ? ["coachNotes"] : []), ...(places ? ["places"] : []), ...(nutrition ? ["habits", "bodyGoals", "mealPlans"] : [])];
+  const logged = opts.logged !== false;
+  const order = ["categories", "exerciseTypes", "circuits", "phases", "weeks", ...(logged ? ["logged"] : []), ...(planB ? ["planB"] : []), ...(notes ? ["coachNotes"] : []), ...(places ? ["places"] : []), ...(nutrition ? ["habits", "bodyGoals", "mealPlans"] : [])];
   const shape = [
     '  "summary": "One short paragraph: what you changed and why."',
     '  "categories": [ ...analytics category changes... ]',
@@ -85,6 +97,7 @@ export function buildChangeSetInstructions(opts: ChangeSetPromptOptions = {}): s
     '  "circuits": [ ...saved circuit changes... ]',
     '  "phases": [ ...phase changes... ]',
     '  "weeks": [ ...week changes... ]',
+    ...(logged ? ['  "logged": [ ...sessions I already did and tell you about... ]'] : []),
     ...(planB ? ['  "planB": [ ...Plan B entries... ]'] : []),
     ...(notes ? ['  "coachNotes": [ ...coaching memory changes... ]'] : []),
     ...(places ? ['  "places": [ ...changes to the places I train at... ]'] : []),
@@ -139,7 +152,7 @@ Applied in this order: ${order.map((s) => `"${s}"`).join(", then ")}. A later se
      Phases are ranges of DAYS, so one may start or end mid-week (BLOCKS above show "startDate"/"endDate" then). Only sets the phase for those days (inclusive; blocks there are cut to make room); sessions are NOT touched - ones following a phase move with it, ones I changed or logged stay. Needs "phase"; don't combine with "week"/"from"/"to", "sessions" or "sessionChanges". Only when the boundary really falls mid-week (a trip, a taper from Thursday); otherwise use whole weeks (a).
   Any entry may carry "notes" (a note for that week, applied to each week of a range); "blockNotes" needs "phase". Completed sessions are never changed. Leave out weeks you don't change.
 
-${planB ? PLAN_B : ""}${notes ? `${COACH_NOTES_INSTRUCTIONS}\n\n` : ""}${places ? `${AI_PLACES_INSTRUCTIONS}\n\n` : ""}${nutrition ? `7) NUTRITION - habits, goals and meal plans (only when I ask about food, weight, supplements or habits, or a phase change calls for new goals: a hypertrophy phase wants a gain and more protein, a performance phase steady weight):\n${AI_NUTRITION_INSTRUCTIONS}\n\n` : ""}SESSION (in "sessions" and an "add" session change):
+${logged ? `${LOGGED_RULES}\n\n` : ""}${planB ? PLAN_B : ""}${notes ? `${COACH_NOTES_INSTRUCTIONS}\n\n` : ""}${places ? `${AI_PLACES_INSTRUCTIONS}\n\n` : ""}${nutrition ? `7) NUTRITION - habits, goals and meal plans (only when I ask about food, weight, supplements or habits, or a phase change calls for new goals: a hypertrophy phase wants a gain and more protein, a performance phase steady weight):\n${AI_NUTRITION_INSTRUCTIONS}\n\n` : ""}SESSION (in "sessions" and an "add" session change):
   { "name": "Limit bouldering", "dayOfWeek": "Tuesday", "startTime": "18:00", "plannedDuration": 90, "place": "Steinbock Konstanz", "notes": "About the session as a whole", "warmup": { "minutes": 15, "notes": "Easy circuits, shoulder bands 2x15, 3 hangs at 70%" }, "changeover": 3, "exercises": [ EXERCISE, ... ], "breaks": [ BREAK, ... ] }
   EXERCISE: { "exerciseTypeName": "Limit Bouldering", "values": { ... } }
   CIRCUIT (in a session's "exercises", like an EXERCISE):

@@ -178,13 +178,16 @@ export interface CoachPromptInput {
 
 const PLAN_B_ASKED = /plan\s*b|uncertain|either way|depending on (the )?weather|if it rains|rain|weather|dry\b/i;
 const PLACE_ASKED = /\b(places?|gyms?|crags?|venues?|locations?|boulderwelt)\b/i;
+/** A session already done, told after the fact: "I did", "yesterday", "last Thursday", "log a session" (and the German). */
+const LOGGED_ASKED = /\b(i|we) (did|went|climbed|bouldered|trained|had|was|were|ran)\b|\b(yesterday|this morning|earlier today|already did)\b|\blast (mon|tues|wednes|thurs|fri|satur|sun)day\b|\b(on|this) (mon|tues|wednes|thurs|fri|satur|sun)day,? (i|we)\b|\b(log|logged|add|record)\b.{0,30}\b(session|sessions|did|done|past)\b|\b(gestern|vorgestern|letzten? (montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag)|war ich|habe ich|hab ich)\b/i;
 const NUTRITION_ASKED = /\b(food|meals?|diet|nutrition|eat(ing)?|protein|calories|kcal|creatine|supplements?|habits?|bodyweight|weight (gain|loss)|bulk(ing)?|cut(ting)?|hypertrophy)\b|\b(gain|gaining|lose|losing|put on|drop)\b.{0,20}\b(weight|kg|kilos|mass)\b/i;
 
 /**
  * The parts of the reply contract this request can use: Plan B only with
  * uncertain days, a Plan B already in the plan or a request that mentions
  * one; tests only with a Tests section; coach notes when sharing them is
- * on; places when I have some or the request names one.
+ * on; places when I have some or the request names one; logging a
+ * session already done when the request tells of one.
  */
 export function contractFor(input: { profile: AIContextProfile; goal: string; planContext?: string; uncertainDays?: DayOfWeek[]; coachNotes: boolean; nutrition?: string }): ChangeSetPromptOptions {
   const { profile, goal, planContext, uncertainDays, coachNotes, nutrition } = input;
@@ -195,6 +198,7 @@ export function contractFor(input: { profile: AIContextProfile; goal: string; pl
     places: !!profile.places?.length || PLACE_ASKED.test(goal),
     // Habits and goals when there are some, or the request is about food, weight or habits - or a phase change may call for new goals.
     nutrition: !!nutrition || NUTRITION_ASKED.test(goal),
+    logged: LOGGED_ASKED.test(goal),
   };
 }
 

@@ -334,6 +334,7 @@
     { id: 'circuit', label: 'Circuits', icon: 'ic:baseline-repeat' },
     { id: 'phase', label: 'Phases', icon: 'ic:baseline-view-week' },
     { id: 'week', label: 'Weeks', icon: 'ic:baseline-calendar-month' },
+    { id: 'log', label: 'Sessions you did', icon: 'ic:baseline-history' },
     { id: 'planB', label: 'Plan B', icon: 'ic:baseline-call-split' },
     { id: 'coach', label: 'Coach notes', icon: 'ic:baseline-psychology' },
     { id: 'valueType', label: 'Custom fields', icon: 'ic:baseline-tune' },

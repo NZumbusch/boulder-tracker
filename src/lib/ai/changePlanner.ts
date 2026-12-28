@@ -46,11 +46,14 @@ import type {
   GoalSet,
   MealPlan,
   PlannedBreak,
+  SessionBreak,
   SessionWarmup,
 } from "../types";
+import { buildPastSession, pastSessionProblem, weekdayOf } from "../session/pastSession";
+import { withTakenBreak } from "../session/breaks";
 import { workoutPlannedLoad } from "../analytics/load";
 import { generateId } from "../utils";
-import { weekDayIsos, weekMondayIso, weekSundayIso } from "../dateUtils";
+import { weekDayIsos, weekMondayIso, weekSundayIso, weekIdOfIso } from "../dateUtils";
 import { WEEK_DAYS } from "../constants";
 import { carveBlocks } from "../planning/blockEdit";
 import { getDominantBlockForWeek, blockLastWeekId } from "../planning/trainingBlocks";
@@ -100,11 +103,13 @@ export interface PlannerState {
   goalSets?: GoalSet[];
   mealPlans?: MealPlan[];
   today?: string;
+  /** Now, for "that hasn't happened yet" on a logged session (default: the clock). */
+  now?: Date;
   /** For "this is in the past" warnings. */
   currentWeekId: string;
 }
 
-export type ChangeSection = "category" | "exercise" | "circuit" | "phase" | "week" | "planB" | "coach" | "valueType" | "benchmark" | "goal" | "pain" | "place" | "habit" | "bodyGoal" | "mealPlan";
+export type ChangeSection = "category" | "exercise" | "circuit" | "phase" | "week" | "log" | "planB" | "coach" | "valueType" | "benchmark" | "goal" | "pain" | "place" | "habit" | "bodyGoal" | "mealPlan";
 
 export interface ChangeItem {
   id: string;
@@ -157,6 +162,8 @@ export interface PlanWrites {
   mealPlans?: MealPlan[];
   weeks: WeekWrite[];
   weekNotes: WeekNote[];
+  /** Sessions already done, to add as completed (one with a planned session's id takes its place). */
+  logged?: Workout[];
 }
 
 export interface PlanResult {
@@ -1441,6 +1448,82 @@ export function planChanges(set: AIChangeSet, state: PlannerState, selected?: Se
     }
   });
 
+  // --- 3b. Sessions already done (after the weeks, so one may stand in for a session they plan) ---
+  const loggedWrites: Workout[] = [];
+  const replacedIds = new Set<string>();
+  const now = state.now ?? new Date();
+  (set.logged ?? []).forEach((s, i) => {
+    const id = `logged-${i}`;
+    const weekId = weekIdOfIso(s.date);
+    const day = weekdayOf(s.date);
+    const item: ChangeItem = { id, section: "log", title: `Done: ${DAY_SHORT[day] ?? ""} ${s.date} · ${s.name}`, details: [], warnings: [], errors: [], dependsOn: [] };
+    items.push(item);
+    const problem = pastSessionProblem(s.date, s.startTime, now);
+    if (problem) item.errors.push(problem.startsWith("That is in the future") ? `${s.date}${s.startTime ? ` ${s.startTime}` : ""} hasn't happened yet - plan it under "weeks" instead.` : problem);
+    checkPlace(ctx, s.place, item);
+
+    // What was done is the log, not a plan: the values go to "logged".
+    const built = buildItems(ctx, s.exercises, item);
+    const exercises: ExerciseSlot[] = built.exercises.map(({ prescribed, ...slot }) => ({ ...slot, logged: { ...(prescribed ?? {}) } }));
+    const itemCount = workoutItems({ exercises, groups: built.groups }).length;
+    const breaksAt = breaksFrom(ctx, s.breaks, itemCount, item, s.name) ?? [];
+    const breakMin = breaksAt.reduce((t, b) => t + b.minutes, 0);
+    const warm = s.warmup?.minutes ?? 0;
+    if (breakMin >= s.minutes) item.errors.push(`${s.minutes} min in all, but its breaks take ${breakMin} - "minutes" is start to finish, breaks included.`);
+    const actual = Math.max(1, s.minutes - breakMin);
+    if (warm >= actual && !item.errors.length) item.warnings.push(`The warm-up (${warm} min) takes all of the ${actual} min left after the breaks.`);
+
+    // The planned session it was instead of: it takes that one's place (and id), so the plan shows it done, not missed.
+    let replaced: Workout | undefined;
+    if (s.replaces) {
+      const candidates = matchSessions(currentWeek(ctx, weekId).planned.filter((w) => !replacedIds.has(w.id)), s.replaces);
+      replaced = candidates.find((w) => w.dayOfWeek === day) ?? candidates[0];
+      if (!replaced) item.warnings.push(`No planned session ${describeMatch(s.replaces)} in ${weekRangeLabel([weekId])} - logged as an extra session.`);
+      else if (candidates.length > 1 && replaced.dayOfWeek !== day) item.warnings.push(`${candidates.length} planned sessions match ${describeMatch(s.replaces)} - it takes the place of ${sessionLabel(replaced)}.`);
+    }
+    const same = state.workouts.find((w) => w.status === "completed" && w.date && w.date.slice(0, 10) === s.date && normalizeName(w.notes ?? "") === normalizeName(s.name));
+    if (same) item.warnings.push(`You already logged "${s.name}" on ${s.date} - this adds another one.`);
+
+    const base = buildPastSession({ id: replaced?.id ?? newId(), day: s.date, time: s.startTime, notes: s.name, blockId: getDominantBlockForWeek(ctx.blocks, weekId)?.id }, now);
+    // The breaks as taken: their time of day is estimated, spread over the session by where they fall (as one added by hand).
+    let breaks: SessionBreak[] = [];
+    if (base) {
+      for (const b of breaksAt) {
+        const next = withTakenBreak({ ...base, exercises, groups: built.groups, warmup: s.warmup, actualDuration: actual, breaks }, { id: b.id, at: b.at, minutes: b.minutes, reason: b.kind, note: b.note });
+        if (!("error" in next)) breaks = next;
+      }
+    }
+
+    item.details.push(`${s.startTime ? `${s.startTime}, ` : ""}${s.minutes} min${breakMin ? ` (${actual} min training, ${breakMin} min of breaks)` : ""}${s.place ? ` at ${s.place}` : ""}`);
+    if (replaced) item.details.push(`instead of the planned ${sessionLabel(replaced)} - it counts as that one, done`);
+    if (s.warmup) item.details.push(`warm-up${s.warmup.minutes ? ` ${s.warmup.minutes} min` : ""}${s.warmup.notes ? `: ${s.warmup.notes}` : ""}`);
+    if (s.exercises.length) item.details.push(`did: ${s.exercises.map(circuitLabel).join(", ")}`);
+    for (const b of breaksAt) item.details.push(`break: ${breakLine(b).replace(/^food break/, "food")}`);
+    if (s.notes) item.details.push(`how it went: "${s.notes}"`);
+    item.details.push("not rated yet - rate it in the app for its load");
+
+    if (!isOn(id) || item.errors.length || !base) return;
+    const workout: Workout = {
+      ...base,
+      exercises,
+      ...(built.groups?.length ? { groups: built.groups } : {}),
+      actualDuration: actual,
+      ...(replaced?.plannedDuration ? { plannedDuration: replaced.plannedDuration } : {}),
+      ...(s.place ? { location: s.place } : {}),
+      ...(s.notes ? { logNotes: s.notes } : {}),
+      ...(s.warmup ? { warmup: { ...s.warmup } } : {}),
+      ...(breaks.length ? { breaks } : {}),
+    };
+    loggedWrites.push(workout);
+    if (replaced) {
+      replacedIds.add(replaced.id);
+      // A week this change set plans: the session it stands in for leaves that plan. Otherwise the id does it (a stored
+      // planned row is replaced on apply; a projected one is no longer projected once a session with its id is stored).
+      const touched = ctx.weekState.get(weekId);
+      if (touched?.planned) ctx.weekState.set(weekId, { planned: touched.planned.filter((w) => w.id !== replaced!.id) });
+    }
+  });
+
   // --- 4. Plan B ---
   let alternatives = [...(state.planAlternatives ?? [])];
   let alternativesChanged = false;
@@ -1623,6 +1706,7 @@ export function planChanges(set: AIChangeSet, state: PlannerState, selected?: Se
     };
     Object.values(ctx.templates).flat().forEach((t) => collect(t.exercises));
     for (const w of ctx.weekState.values()) (w.planned ?? []).forEach((p) => collect(p.exercises));
+    loggedWrites.forEach((w) => collect(w.exercises.map((slot) => ({ ...slot, prescribed: slot.logged }))));
     ctx.types = ctx.types.map((t) => (newTypeIds.includes(t.id) && t.parameters.length === 0 ? { ...t, parameters: [...(used.get(t.id) ?? [])] as ExerciseTypeDef["parameters"] } : t));
   }
 
@@ -1645,6 +1729,7 @@ export function planChanges(set: AIChangeSet, state: PlannerState, selected?: Se
     ...(nutrition.mealPlans ? { mealPlans: nutrition.mealPlans } : {}),
     weeks: [...ctx.weekState.entries()].map(([weekId, w]) => ({ weekId, planned: w.planned })),
     weekNotes: [...noteWrites.entries()].map(([weekId, text]) => ({ weekId, text })),
+    ...(loggedWrites.length ? { logged: loggedWrites } : {}),
   };
   return { items, writes };
 }
@@ -1715,6 +1800,7 @@ export function allItemIds(set: AIChangeSet): Set<string> {
     ...set.circuits.map((_, i) => `circuit-${i}`),
     ...set.phases.map((_, i) => `phase-${i}`),
     ...set.weeks.map((_, i) => `week-${i}`),
+    ...(set.logged ?? []).map((_, i) => `logged-${i}`),
     ...set.planB.map((_, i) => `planb-${i}`),
     ...set.coachNotes.map((_, i) => `coach-${i}`),
     ...(set.valueTypes ?? []).map((_, i) => `valuetype-${i}`),
