@@ -1189,9 +1189,8 @@ class TrainingState {
     };
 
     const saved = await logOp('rate and save session', () => this.saveWorkout(completedWorkout));
-    log.error('session', saved
-      ? `Session saved as logged: ${saved.id} "${saved.notes ?? ''}", load ${completedWorkout.loadFactor}`
-      : `Session NOT saved (refused): ${completedWorkout.id}`);
+    if (saved) log.info('session', `Session saved as logged: ${saved.id} "${saved.notes ?? ''}", load ${completedWorkout.loadFactor}`);
+    else log.error('session', `Session NOT saved (refused): ${completedWorkout.id}`);
 
     // If this rating is what closed out the live session, the session's
     // job is done. Cleared only now, after the save succeeded, so a failed
