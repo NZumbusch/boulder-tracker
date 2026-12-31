@@ -357,6 +357,39 @@ describe("editing through the store", () => {
 });
 
 describe("breaks (a pause is a break)", () => {
+  it("the footer's Break starts the planned break whose turn it is, else a plain one", () => {
+    const s = new SessionStore();
+    s.start({ ...workout(), plannedBreaks: [{ id: "p1", at: 1, minutes: 20, kind: "food" }] });
+    s.takeBreak();
+    expect(s.openBreak?.plannedId).toBeUndefined(); // nothing done yet: not its turn
+    s.resume();
+    s.logExercise("a", { duration: 20 });
+    s.takeBreak();
+    expect(s.openBreak?.plannedId).toBe("p1");
+    s.resume({ reason: "food" });
+    s.skipPlannedBreak("p1"); // taken already: a no-op for the due logic
+    expect(s.duePlannedBreak).toBeUndefined();
+  });
+
+  it("a skipped planned break isn't due; a taken one can be corrected", () => {
+    const s = new SessionStore();
+    s.start({ ...workout(), plannedBreaks: [{ id: "p1", at: 1, minutes: 20, kind: "food" }] });
+    s.logExercise("a", { duration: 20 });
+    expect(s.duePlannedBreak?.id).toBe("p1");
+    s.skipPlannedBreak("p1");
+    expect(s.breakSkipped("p1")).toBe(true);
+    expect(s.duePlannedBreak).toBeUndefined();
+    s.unskipPlannedBreak("p1");
+    s.startPlannedBreak("p1");
+    vi.advanceTimersByTime(60_000);
+    s.resume({ reason: "food" });
+    const id = s.workout!.breaks![0].id;
+    s.changeTakenBreak(id, { minutes: 25, note: "rice" });
+    expect(s.workout!.breaks![0]).toMatchObject({ minutes: 25, note: "rice", plannedId: "p1" });
+    s.changeTakenBreak(id, null);
+    expect(s.workout!.breaks).toBeUndefined();
+  });
+
   it("asks for the reason of a break long enough to keep, records it with the reason, and never counts it as time", () => {
     const s = new SessionStore();
     s.start(workout());

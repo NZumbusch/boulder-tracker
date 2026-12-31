@@ -89,7 +89,7 @@ const SEGMENT_KINDS = ["warmup", "exercise", "changeover", "break"];
  * from before them (no `activeSlotId` at all) timed the exercise in focus: that one counts as started, the warm-up as
  * over - so an update in the middle of a session carries on as it was.
  */
-function parsePhase(c: Record<string, unknown>, workout: Workout): Pick<ActiveSession, "activeSlotId" | "warmupDone" | "segment" | "autoStartHeld" | "settledAt"> {
+function parsePhase(c: Record<string, unknown>, workout: Workout): Pick<ActiveSession, "activeSlotId" | "warmupDone" | "segment" | "autoStartHeld" | "settledAt" | "skippedBreaks"> {
   const ids = new Set(workout.exercises.map((s) => s.id));
   if (!("activeSlotId" in c)) {
     const clock = parseSlotClock(c.slotClock);
@@ -100,7 +100,13 @@ function parsePhase(c: Record<string, unknown>, workout: Workout): Pick<ActiveSe
   const segment = seg && typeof seg === "object" && SEGMENT_KINDS.includes(seg.kind as string) && nonNegativeNumber(seg.since) !== undefined
     ? { kind: seg.kind as NonNullable<ActiveSession["segment"]>["kind"], since: seg.since as number, ...(typeof seg.slotId === "string" ? { slotId: seg.slotId } : {}) }
     : undefined;
-  return { activeSlotId, warmupDone: c.warmupDone === true, ...(segment ? { segment } : {}), ...(c.autoStartHeld === true ? { autoStartHeld: true } : {}), ...(nonNegativeNumber(c.settledAt) !== undefined ? { settledAt: c.settledAt as number } : {}) };
+  const plannedIds = new Set((workout.plannedBreaks ?? []).map((b) => b.id));
+  const skippedBreaks = Array.isArray(c.skippedBreaks) ? [...new Set(c.skippedBreaks.filter((id): id is string => typeof id === "string" && plannedIds.has(id)))] : [];
+  return {
+    activeSlotId, warmupDone: c.warmupDone === true, ...(segment ? { segment } : {}), ...(c.autoStartHeld === true ? { autoStartHeld: true } : {}),
+    ...(nonNegativeNumber(c.settledAt) !== undefined ? { settledAt: c.settledAt as number } : {}),
+    ...(skippedBreaks.length ? { skippedBreaks } : {}),
+  };
 }
 
 const BREAK_REASON_IDS = ["food", "rest", "interrupted", "moving", "pain", "other"];

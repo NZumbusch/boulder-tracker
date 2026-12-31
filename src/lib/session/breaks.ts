@@ -86,9 +86,9 @@ export function settledItems(workout: Pick<Workout, "exercises" | "groups">): nu
   return n;
 }
 
-/** Planned breaks not taken yet (none of the recorded breaks, nor the open one, is it). */
+/** Planned breaks not taken yet (none of the recorded breaks, nor the open one, is it) and not skipped. */
 export function pendingPlannedBreaks(session: ActiveSession): PlannedBreak[] {
-  const taken = new Set([...(session.workout.breaks ?? []).map((b) => b.plannedId), session.openBreak?.plannedId].filter(Boolean));
+  const taken = new Set([...(session.workout.breaks ?? []).map((b) => b.plannedId), session.openBreak?.plannedId, ...(session.skippedBreaks ?? [])].filter(Boolean));
   return plannedBreaksOf(session.workout).filter((b) => !taken.has(b.id));
 }
 
@@ -177,6 +177,49 @@ export function endBreak(session: ActiveSession, now: number, newId: () => strin
   const record = closeBreak(open, now, newId);
   if (!record) return resumed;
   return { ...resumed, workout: { ...resumed.workout, breaks: [...(resumed.workout.breaks ?? []), record] } };
+}
+
+/** Skips a planned break (not taken this time): it is no longer due and no longer counts in the time left. */
+export function skipPlannedBreak(session: ActiveSession, plannedId: string): ActiveSession {
+  const known = (session.workout.plannedBreaks ?? []).some((b) => b.id === plannedId);
+  if (!known || session.skippedBreaks?.includes(plannedId) || session.openBreak?.plannedId === plannedId) return session;
+  return { ...session, skippedBreaks: [...(session.skippedBreaks ?? []), plannedId] };
+}
+
+/** Takes a skip back: the planned break is pending again. */
+export function unskipPlannedBreak(session: ActiveSession, plannedId: string): ActiveSession {
+  if (!session.skippedBreaks?.includes(plannedId)) return session;
+  const rest = session.skippedBreaks.filter((id) => id !== plannedId);
+  const { skippedBreaks: _s, ...without } = session;
+  return rest.length ? { ...session, skippedBreaks: rest } : without;
+}
+
+/**
+ * Corrects a break taken (its length, why, a note, or where it sat) or, with `patch` null, removes it - the session
+ * clock is not touched (break time never counted). Unknown id: the workout as it was.
+ */
+export function changeTakenBreak<W extends Pick<Workout, "exercises" | "groups" | "breaks">>(
+  workout: W,
+  breakId: string,
+  patch: { minutes?: number; reason?: BreakReason | null; note?: string; at?: number } | null,
+): W {
+  const list = workout.breaks ?? [];
+  const old = list.find((b) => b.id === breakId);
+  if (!old) return workout;
+  if (patch === null) {
+    const rest = list.filter((b) => b.id !== breakId);
+    return { ...workout, breaks: rest.length ? rest : undefined };
+  }
+  const next: SessionBreak = { ...old };
+  if (patch.minutes !== undefined && Number.isFinite(patch.minutes)) next.minutes = Math.round(Math.max(0.1, Math.min(MAX_BREAK_MINUTES, patch.minutes)) * 10) / 10;
+  if (patch.reason === null) delete next.reason;
+  else if (patch.reason !== undefined) next.reason = patch.reason;
+  if (patch.note !== undefined) {
+    const note = patch.note.trim().slice(0, MAX_BREAK_NOTE);
+    if (note) next.note = note; else delete next.note;
+  }
+  if (patch.at !== undefined) next.at = clampAt(workout, patch.at);
+  return { ...workout, breaks: list.map((b) => (b.id === breakId ? next : b)) };
 }
 
 /** Whether resuming needs a reason first: a break long enough to be recorded, without one. */

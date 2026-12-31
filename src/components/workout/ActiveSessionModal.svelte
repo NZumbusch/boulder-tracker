@@ -1458,7 +1458,7 @@
           <OverflowMenu up icon="ic:baseline-more-horiz" label="Edit, add an exercise, timer" items={toolItems} dot={tuckedTimerRunning} />
         {/if}
         <button
-          onclick={() => (store.isPaused ? resumeSession() : store.pause())}
+          onclick={() => (store.isPaused ? resumeSession() : store.takeBreak())}
           class="btn flex-1 short:flex-none short:px-5 {store.isPaused ? 'bg-success hover:bg-success-hover text-on-primary' : 'btn-secondary'}"
           aria-label={store.isPaused ? 'Resume session' : 'Take a break'}
           title={store.isPaused ? undefined : 'Take a break - pauses the whole session'}

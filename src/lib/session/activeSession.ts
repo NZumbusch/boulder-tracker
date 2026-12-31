@@ -65,6 +65,8 @@ export interface ActiveSession {
   autoStartHeld?: boolean;
   /** When an exercise was last logged or skipped (epoch ms): the changeover before the next one counts from here. */
   settledAt?: number;
+  /** Planned breaks skipped in this session (`PlannedBreak.id`): no longer due or counted in the time left. */
+  skippedBreaks?: string[];
 }
 
 /** A break in progress: since when (epoch ms), where in the session, the planned break it is, and why. */

@@ -334,3 +334,42 @@ describe("the live session keeps breaks in place", () => {
     expect(reorderSlots(s, [w.exercises[1], w.exercises[0], w.exercises[2]]).openBreak!.at).toBe(2); // b, a: after a
   });
 });
+
+describe("planned breaks can be skipped, taken breaks corrected", () => {
+  const w = () => workout({ plannedBreaks: [{ id: "p1", at: 1, minutes: 20, kind: "food" }, { id: "p2", at: 2, minutes: 10, kind: "rest" }] });
+  it("a skipped break is no longer due or counted; taking the skip back restores it", async () => {
+    const { skipPlannedBreak, unskipPlannedBreak } = await import("./breaks");
+    let s = startSession(w(), T0);
+    s = logSlot(s, "a", { duration: 30 });
+    expect(duePlannedBreak(s)?.id).toBe("p1");
+    expect(pendingBreakMinutes(s, T0 + 30 * MIN)).toBe(30);
+    s = skipPlannedBreak(s, "p1");
+    expect(duePlannedBreak(s)).toBeUndefined(); // p2 waits for the circuit
+    expect(pendingBreakMinutes(s, T0 + 30 * MIN)).toBe(10);
+    expect(skipPlannedBreak(s, "p1")).toBe(s);
+    expect(skipPlannedBreak(s, "nope")).toBe(s);
+    // It survives an app restart.
+    const back = parseStoredSession(serializeSession(s))!;
+    expect(back.skippedBreaks).toEqual(["p1"]);
+    s = unskipPlannedBreak(s, "p1");
+    expect(duePlannedBreak(s)?.id).toBe("p1");
+    expect("skippedBreaks" in s).toBe(false);
+  });
+  it("a planned break under way can't be skipped", async () => {
+    const { skipPlannedBreak } = await import("./breaks");
+    let s = startSession(w(), T0);
+    s = apply(s, (x) => startBreak(x, T0 + MIN, "p1"), T0 + MIN);
+    expect(skipPlannedBreak(s, "p1")).toBe(s);
+  });
+  it("a break taken is corrected or removed; the clock is untouched", async () => {
+    const { changeTakenBreak } = await import("./breaks");
+    const base = { ...w(), breaks: [{ id: "t1", startedAt: "2026-12-12T17:30:00.000Z", minutes: 1, at: 1, plannedId: "p1", reason: "food" as const }] };
+    const fixed = changeTakenBreak(base, "t1", { minutes: 22, note: " rice ", reason: "rest" });
+    expect(fixed.breaks![0]).toEqual({ id: "t1", startedAt: "2026-12-12T17:30:00.000Z", minutes: 22, at: 1, plannedId: "p1", reason: "rest", note: "rice" });
+    expect(changeTakenBreak(fixed, "t1", { reason: null, note: "" }).breaks![0]).toEqual({ id: "t1", startedAt: "2026-12-12T17:30:00.000Z", minutes: 22, at: 1, plannedId: "p1" });
+    expect(changeTakenBreak(base, "t1", { minutes: 9999 }).breaks![0].minutes).toBe(240);
+    expect(changeTakenBreak(base, "t1", { at: 9 }).breaks![0].at).toBe(3);
+    expect(changeTakenBreak(base, "t1", null).breaks).toBeUndefined();
+    expect(changeTakenBreak(base, "nope", null)).toBe(base);
+  });
+});

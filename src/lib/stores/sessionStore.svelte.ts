@@ -31,7 +31,7 @@ import {
 } from '../session/activeSession';
 import { sessionPace, paceSettings, type SessionPace } from '../session/sessionPace';
 import { startExercise, pauseExercise, endWarmup, creditUnstarted, changeoverMinutes, wasStarted, segmentTotals, autoStartDue, autoStartSettings, releaseAutoStart } from '../session/phases';
-import { startBreak, endBreak, describeOpenBreak, needsReason, explainBreak, unexplainedBreak, openBreakMs, duePlannedBreak, openBreakOver } from '../session/breaks';
+import { startBreak, endBreak, describeOpenBreak, needsReason, explainBreak, unexplainedBreak, openBreakMs, duePlannedBreak, openBreakOver, skipPlannedBreak, unskipPlannedBreak, changeTakenBreak } from '../session/breaks';
 import { generateId } from '../utils';
 import { ACTIVE_SESSION_KEY, serializeSession, parseStoredSession } from '../session/persistSession';
 import { log } from '../log';
@@ -215,6 +215,30 @@ export class SessionStore {
   /** Stops the clock and opens a break where the session stands. */
   pause() {
     this.#apply((s) => startBreak(s, Date.now()));
+  }
+
+  /** The footer's Break: the planned break whose turn it is, else a break where the session stands. */
+  takeBreak() {
+    const due = this.duePlannedBreak;
+    if (due) this.startPlannedBreak(due.id);
+    else this.pause();
+  }
+
+  /** Skips a planned break - not taken this time - or takes that back. */
+  skipPlannedBreak(plannedId: string) {
+    this.#apply((s) => skipPlannedBreak(s, plannedId));
+  }
+  unskipPlannedBreak(plannedId: string) {
+    this.#apply((s) => unskipPlannedBreak(s, plannedId));
+  }
+  /** Whether a planned break was skipped in this session. */
+  breakSkipped(plannedId: string): boolean {
+    return !!this.session?.skippedBreaks?.includes(plannedId);
+  }
+
+  /** Corrects a break taken in this session, or removes it (`patch` null). */
+  changeTakenBreak(breakId: string, patch: Parameters<typeof changeTakenBreak>[2]) {
+    this.#apply((s) => ({ ...s, workout: changeTakenBreak(s.workout, breakId, patch) }));
   }
 
   /** Starts a planned break (dinner, a long rest): the clock stops and its countdown runs. */
