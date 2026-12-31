@@ -34,12 +34,12 @@ ok(await ev(`!![...document.querySelectorAll('button')].find(b=>b.textContent.tr
 await S(`s.sessionStore.updateWorkout({ warmup: { minutes: 15, notes: 'Easy circuits\\nShoulder bands' }, changeover: 3 }); return 1`);
 await age(12); await sleep(700);
 let t = await text();
-ok(t.includes('Easy circuits') && /12:\d\d of ~15m/.test(t), 'the warm-up card shows its notes and time against the plan');
+ok(t.includes('Easy circuits') && /Warm-up\s+of ~15m\s+12:\d\d/.test(t), `the warm-up row shows its notes and time against the plan`);
 console.log(await app.shot('phases-1-warmup'));
 await lastBtn('Warm-up done'); await sleep(600);
 h = await header();
 ok(/Changeover/.test(h), `Done ends the warm-up: changeover (${h})`);
-ok(/Warm-up 12m of ~15m/.test(await text()), 'the warm-up shrinks to one line');
+ok(/Warm-up\s+of ~15m\s+12m/.test(await text()) && !(await text()).includes('Easy circuits'), 'the warm-up settles to one line');
 
 // --- 3. Start the first exercise ---
 await age(1);

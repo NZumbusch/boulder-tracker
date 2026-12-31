@@ -25,7 +25,7 @@ await sleep(800);
 // --- 1. A short pause is a breather ---
 await clickLabel('Take a break');
 ok((await text()).includes('Why the break?'), 'pausing shows the break panel');
-await clickLabel('Resume session');
+await clickLabel('Back to it: end the break');
 ok(!(await text()).includes('Why the break?') && ((await W()).breaks ?? []).length === 0, 'a short pause is not kept and not asked about');
 
 // --- 2. A break with the reason picked in the panel: no question on resume ---
@@ -34,7 +34,7 @@ await ev(`[...document.querySelectorAll('[role=radiogroup][aria-label="Reason fo
 await type('input[placeholder^="A note - what you ate"]', 'drink and stretch');
 await sleep(200);
 await age(4);
-await clickLabel('Resume session', 700);
+await clickLabel('Back to it: end the break', 700);
 let w = await W();
 ok(w.breaks?.length === 1 && w.breaks[0].reason === 'rest' && w.breaks[0].note === 'drink and stretch' && Math.round(w.breaks[0].minutes) === 4, `panel reason and note kept: ${JSON.stringify(w.breaks)}`);
 ok(!(await ev(`[...document.querySelectorAll('[role=dialog]')].some(d=>d.innerText.startsWith('Why the break?'))`)), 'no question when the reason was given');
@@ -42,7 +42,7 @@ ok(!(await ev(`[...document.querySelectorAll('[role=dialog]')].some(d=>d.innerTe
 // --- 3. No reason: resuming asks (always ask) ---
 await clickLabel('Take a break');
 await age(6);
-await clickLabel('Resume session', 700);
+await clickLabel('Back to it: end the break', 700);
 ok(await ev(`[...document.querySelectorAll('h3,h2')].some(h=>h.textContent.trim()==='Why the break?')`), 'resuming without a reason asks why');
 ok(await S(`return s.sessionStore.isPaused`), 'the session stays paused while asking');
 await dclick('Food', 700);
@@ -51,7 +51,7 @@ ok(w.breaks?.length === 2 && w.breaks[1].reason === 'food', 'picked in the quest
 ok(!(await S(`return s.sessionStore.isPaused`)), 'and the session runs on');
 // Skip
 await clickLabel('Take a break'); await age(3);
-await clickLabel('Resume session', 600); await dclick('Skip', 600);
+await clickLabel('Back to it: end the break', 600); await dclick('Skip', 600);
 w = await W();
 ok(w.breaks?.length === 3 && !w.breaks[2].reason, 'Skip keeps the break without a reason');
 
@@ -74,23 +74,23 @@ await type('input[placeholder^="Dinner"]', 'Dinner: rice and chicken');
 await dclick('Add break', 700);
 w = await W();
 ok(w.plannedBreaks?.length === 1 && w.plannedBreaks[0].minutes === 30 && w.plannedBreaks[0].kind === 'food', `planned break added: ${JSON.stringify(w.plannedBreaks)}`);
-ok((await text()).includes('Food break · 30 min'), 'its row shows in the list');
+ok(await ev(`[...document.querySelectorAll('[data-row^="break:"]')].some(r=>/Food break[\\s\\S]*30 min/.test(r.innerText))`), 'its row shows in the list');
 // On a narrow phone the header drops this part when it doesn't fit (data-fit, by design): check the element, not what shows.
 ok(/\+\s*30m break/.test(await ev(`[...document.querySelectorAll('.fit-break')].map(e=>e.textContent).join(' ').replace(/\\u00a0/g,' ')`)), 'the header adds the planned break to the time left');
 console.log(await app.shot('brk-2-planned'));
 // Edit it: 40 min
-await ev(`[...document.querySelectorAll('button')].find(b=>(b.getAttribute('aria-label')||'').startsWith('Food break · 30 min: change'))?.click()`); await sleep(500);
+await ev(`[...document.querySelectorAll('button')].find(b=>(b.getAttribute('aria-label')||'').startsWith('Food break: change'))?.click()`); await sleep(500);
 await type('input[inputmode=numeric]', '40'); await dclick('Save', 600);
 ok((await W()).plannedBreaks[0].minutes === 40, 'planned break edited to 40 min');
-await ev(`[...document.querySelectorAll('button')].find(b=>(b.getAttribute('aria-label')||'').startsWith('Food break · 40 min: change'))?.click()`); await sleep(500);
+await ev(`[...document.querySelectorAll('button')].find(b=>(b.getAttribute('aria-label')||'').startsWith('Food break: change'))?.click()`); await sleep(500);
 await type('input[inputmode=numeric]', '0'); await dclick('Save', 400);
 ok((await text()).includes('A break is 1-240 minutes.'), 'a 0-minute break is refused');
 await ev(`document.querySelectorAll('[role=dialog]')[document.querySelectorAll('[role=dialog]').length-1].querySelector('[aria-label="Close"]')?.click()`); await sleep(500);
 
 // --- 6. Start it, count down, over, back to it ---
-await clickLabel('Start the break: Food break · 40 min', 700);
+await clickLabel('Start the break now: Food break', 700);
 let t = await text();
-ok(t.includes('FOOD BREAK · 40 MIN') || /food break · 40 min/i.test(t), 'the panel shows the planned break');
+ok(await ev(`(document.querySelector('[data-row^="break:"]')?.innerText||'').includes('Under way')`), 'its row opens in place, under way');
 ok(/left/.test(t), 'it counts down');
 // The Time sheet has the break as a row of its own, at its place, with what is left of it.
 await age(10); await sleep(800);
@@ -110,7 +110,7 @@ w = await W();
 const pb = w.breaks.find((b) => b.plannedId);
 ok(pb && pb.reason === 'food' && Math.round(pb.minutes) === 41, `planned break recorded against its plan: ${JSON.stringify(pb)}`);
 ok(!(await ev(`[...document.querySelectorAll('h3,h2')].some(h=>h.textContent.trim()==='Why the break?')`)), 'a planned break needs no question (its kind is the reason)');
-ok((await text()).includes('(planned 40)') || (await text()).includes('41 min'), 'the row shows it taken');
+ok(await ev(`[...document.querySelectorAll('[data-row^="break:"]')].some(r=>/planned 40 min/.test(r.innerText) && /41m|41 min/.test(r.innerText))`), 'the row shows it taken, against its plan');
 
 // --- 7. Finishing during a break records it; the saved session keeps breaks ---
 await clickLabel('Take a break'); await age(2);
