@@ -186,6 +186,19 @@ export function skipPlannedBreak(session: ActiveSession, plannedId: string): Act
   return { ...session, skippedBreaks: [...(session.skippedBreaks ?? []), plannedId] };
 }
 
+/**
+ * Going on past planned breaks not taken: starting or logging an exercise that comes after a pending planned break
+ * skips it (it is no longer due; Undo takes the skip back). Gives the session and the breaks it skipped.
+ */
+export function passBreaks(session: ActiveSession, slotId: string): { session: ActiveSession; skipped: string[] } {
+  const index = session.workout.exercises.findIndex((s) => s.id === slotId);
+  if (index === -1) return { session, skipped: [] };
+  const position = positionOfSlot(session.workout, index);
+  const passed = pendingPlannedBreaks(session).filter((b) => b.at <= position).map((b) => b.id);
+  if (!passed.length) return { session, skipped: [] };
+  return { session: { ...session, skippedBreaks: [...(session.skippedBreaks ?? []), ...passed] }, skipped: passed };
+}
+
 /** Takes a skip back: the planned break is pending again. */
 export function unskipPlannedBreak(session: ActiveSession, plannedId: string): ActiveSession {
   if (!session.skippedBreaks?.includes(plannedId)) return session;

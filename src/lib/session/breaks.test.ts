@@ -373,3 +373,27 @@ describe("planned breaks can be skipped, taken breaks corrected", () => {
     expect(changeTakenBreak(base, "nope", null)).toBe(base);
   });
 });
+
+describe("going on past a planned break skips it", () => {
+  it("starting or logging an exercise after a pending break skips it; one before it doesn't", async () => {
+    const { passBreaks } = await import("./breaks");
+    const w = workout({ plannedBreaks: [{ id: "p1", at: 1, minutes: 20, kind: "food" }, { id: "p2", at: 3, minutes: 5, kind: "rest" }] });
+    const s = startSession(w, T0);
+    expect(passBreaks(s, "a").skipped).toEqual([]); // a comes before both
+    const past = passBreaks(s, "c1"); // the circuit comes after the food break
+    expect(past.skipped).toEqual(["p1"]);
+    expect(past.session.skippedBreaks).toEqual(["p1"]);
+    expect(passBreaks(past.session, "d").skipped).toEqual([]); // p2 is after d
+    expect(passBreaks(s, "nope").session).toBe(s);
+  });
+  it("the next exercise doesn't start by itself while a planned break is due", async () => {
+    const { autoStartDue } = await import("./phases");
+    const w = workout({ plannedBreaks: [{ id: "p1", at: 1, minutes: 20, kind: "food" }] });
+    let s = startSession(w, T0);
+    s = apply(s, (x) => ({ ...x, warmupDone: true }), T0);
+    s = logSlot(s, "a", { duration: 30 });
+    expect(autoStartDue(s, { mode: 2, changeoverMin: 2, warmup: false })).toBeNull();
+    const { skipPlannedBreak } = await import("./breaks");
+    expect(autoStartDue(skipPlannedBreak(s, "p1"), { mode: 2, changeoverMin: 2, warmup: false })).not.toBeNull();
+  });
+});

@@ -1,3 +1,4 @@
+import { duePlannedBreak } from "./breaks";
 import type { SegmentKind, SessionSegment, Workout } from "../types";
 import { workoutItems } from "../exercise/groups";
 import { phaseOf, slotStatus, currentSlot, MIN_SEGMENT_MS, type ActiveSession } from "./activeSession";
@@ -54,6 +55,8 @@ export function autoStartDue(
   opts: { mode: AutoStartMode; changeoverMin: number; warmup: boolean },
 ): { slotId: string; at: number } | null {
   if (session.runningSince === null || session.openBreak || session.activeSlotId || session.autoStartHeld) return null;
+  // A planned break is due here (dinner after this exercise): the next one waits - start the break, or skip it.
+  if (duePlannedBreak(session)) return null;
   const open = session.segment;
   const slot = currentSlot(session);
   if (!open || !slot || slotStatus(slot) !== "pending") return null;

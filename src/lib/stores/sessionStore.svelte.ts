@@ -31,7 +31,7 @@ import {
 } from '../session/activeSession';
 import { sessionPace, paceSettings, type SessionPace } from '../session/sessionPace';
 import { startExercise, pauseExercise, endWarmup, creditUnstarted, changeoverMinutes, wasStarted, segmentTotals, autoStartDue, autoStartSettings, releaseAutoStart } from '../session/phases';
-import { startBreak, endBreak, describeOpenBreak, needsReason, explainBreak, unexplainedBreak, openBreakMs, duePlannedBreak, openBreakOver, skipPlannedBreak, unskipPlannedBreak, changeTakenBreak } from '../session/breaks';
+import { startBreak, endBreak, describeOpenBreak, needsReason, explainBreak, unexplainedBreak, openBreakMs, duePlannedBreak, openBreakOver, skipPlannedBreak, unskipPlannedBreak, changeTakenBreak, passBreaks } from '../session/breaks';
 import { generateId } from '../utils';
 import { ACTIVE_SESSION_KEY, serializeSession, parseStoredSession } from '../session/persistSession';
 import { log } from '../log';
@@ -319,14 +319,25 @@ export class SessionStore {
   /** Logs an exercise. One that was never started (its Start forgotten) is credited the time since the last thing ended, less a changeover. */
   logExercise(slotId: string, values: ExerciseValues) {
     const now = Date.now();
-    this.#apply((s) => releaseAutoStart(logSlot(creditUnstarted(s, slotId, now, changeoverMinutes(s.workout, paceSettings.changeoverMin)), slotId, values), now));
+    this.#apply((s) => releaseAutoStart(logSlot(creditUnstarted(this.#pass(s, slotId), slotId, now, changeoverMinutes(s.workout, paceSettings.changeoverMin)), slotId, values), now));
+  }
+
+  /**
+   * The planned breaks the last start or log went past without taking them (`passBreaks`), for the "Food break
+   * skipped - Undo" toast; `seq` changes with each.
+   */
+  passedBreaks = $state<{ ids: string[]; seq: number } | null>(null);
+  #pass(s: ActiveSession, slotId: string): ActiveSession {
+    const r = passBreaks(s, slotId);
+    if (r.skipped.length) this.passedBreaks = { ids: r.skipped, seq: (this.passedBreaks?.seq ?? 0) + 1 };
+    return r.session;
   }
 
   // --- Where the time goes (lib/session/phases.ts) ---
 
   /** Starts working on an exercise (its Start, its timer, its circuit): only a started exercise is timed. */
   startExercise(slotId: string) {
-    this.#apply((s) => startExercise(s, slotId));
+    this.#apply((s) => (s.runningSince === null ? s : startExercise(this.#pass(s, slotId), slotId)));
   }
 
   /** Stops the exercise, the session running on (changeover) - e.g. helping someone on the wall. */
