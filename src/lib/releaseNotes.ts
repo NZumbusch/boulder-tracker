@@ -20,6 +20,16 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    id: "2026-12-31-session-rows",
+    title: "A clearer live session",
+    points: [
+      "What's running is green, with a pulsing ▶ and its clock; what's next is blue; a paused exercise is grey with ❚❚. Every exercise, circuit and break is the same kind of row.",
+      "Breaks behave like exercises: a planned one opens up when it's its turn (Skip · Start break) and runs right there in the list, with its countdown, why, a note and Back to it. Swipe left to skip one; ↶ takes a skip back.",
+      "Breaks you took stay in the list where you took them: tap one to correct its length, reason or note, or remove it. Going on past a planned break skips it, with Undo. While one is due, the next exercise doesn't start by itself.",
+      "Edit shows everything: breaks drag, change and remove like the exercises, done ones carry a check, and you can add an exercise, a circuit, a break or a test. Reorder in the session editor moves breaks too.",
+    ],
+  },
+  {
     id: "2026-12-28-auto-start",
     title: "The next exercise starts by itself",
     points: [
