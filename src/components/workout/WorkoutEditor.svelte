@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { editList, placeBreaks, type EditEntry } from '../../lib/session/editList';
   import { scopedUndo } from '../../lib/toast.svelte';
   import { backWhile } from '../../lib/navigation/backStack.svelte';
   import { motionMs } from '../../lib/motion';
@@ -48,7 +49,7 @@
   import PlannedBreaksList from './PlannedBreaksList.svelte';
   import InlineBreaks from './InlineBreaks.svelte';
   import TakenBreakSheet, { type TakenBreakDraft } from './TakenBreakSheet.svelte';
-  import { withTakenBreak, keepBreaksInPlace } from '../../lib/session/breaks';
+  import { withTakenBreak, keepBreaksInPlace, plannedBreakName, BREAK_REASONS } from '../../lib/session/breaks';
   import WarmupRow from './WarmupRow.svelte';
   import { sessionDuration } from '../../lib/planning/sessionDuration';
   import { formatMinutes } from '../../lib/session/formatSession';
@@ -176,16 +177,18 @@
    * (`keepBreaksInPlace`); `breaks` puts back the ones an Undo saved instead.
    */
   function regroup(next: { exercises: ExerciseSlot[]; groups?: ExerciseGroup[] }, breaks?: { plannedBreaks?: PlannedBreak[]; breaks?: SessionBreak[] }) {
-    const base = dragBase ?? { exercises: workout.exercises, groups: workout.groups };
-    const kept = breaks ?? keepBreaksInPlace(base, { ...next, plannedBreaks: workout.plannedBreaks, breaks: workout.breaks });
-    dragBase = null;
+    const kept = breaks ?? keepBreaksInPlace({ exercises: workout.exercises, groups: workout.groups }, { ...next, plannedBreaks: workout.plannedBreaks, breaks: workout.breaks });
     workout.exercises = next.exercises;
     workout.groups = next.groups;
     workout.plannedBreaks = kept.plannedBreaks;
     workout.breaks = kept.breaks;
   }
-  /** The list as it was when a drag began (the drag rewrites `workout.exercises` as it goes). */
-  let dragBase: { exercises: ExerciseSlot[]; groups?: ExerciseGroup[] } | null = null;
+  /**
+   * Reorder lists the breaks too, as rows that drag (lib/session/editList). The steps of a drag stay here; only the drop
+   * is written to the session.
+   */
+  let dragItems = $state<EditEntry[] | null>(null);
+  const reorderItems = $derived(dragItems ?? editList(workout));
 
   function togglePick(id: string) {
     picked = picked.includes(id) ? picked.filter((p) => p !== id) : [...picked, id];
@@ -271,14 +274,19 @@
     undoable(`${slotTypeName(slot, trainingState.exerciseTypes)} removed`, () => regroup(before, breaksBefore), () => putBackInSaved(removed, index, before.groups, breaksBefore));
   }
 
-  function handleDnd(e: CustomEvent<DndEvent<ExerciseSlot>>) {
-    dragBase ??= $state.snapshot({ exercises: workout.exercises, groups: workout.groups }) as { exercises: ExerciseSlot[]; groups?: ExerciseGroup[] };
-    workout.exercises = e.detail.items;
+  function handleDnd(e: CustomEvent<DndEvent<EditEntry>>) {
+    dragItems = e.detail.items;
   }
 
-  /** On drop, an exercise landing inside a circuit joins it; a member dragged out leaves. */
-  function handleDndFinalize(e: CustomEvent<DndEvent<ExerciseSlot>>) {
-    regroup(normaliseGroups({ ...workout, exercises: settleAfterMove(e.detail.items) }));
+  /**
+   * On drop, an exercise landing inside a circuit joins it; a member dragged out leaves. A break goes after the item
+   * above it (after its circuit: a break doesn't split one).
+   */
+  function handleDndFinalize(e: CustomEvent<DndEvent<EditEntry>>) {
+    dragItems = null;
+    const order = e.detail.items;
+    const settled = normaliseGroups({ ...workout, exercises: settleAfterMove(order.flatMap((x) => (x.kind === 'slot' ? [x.slot] : []))) });
+    regroup(settled, placeBreaks(order, { ...settled, plannedBreaks: workout.plannedBreaks, breaks: workout.breaks }));
   }
 
   const groupName = (id: string | undefined) => (id ? workout.groups?.find((g) => g.id === id)?.name || 'Circuit' : undefined);
@@ -500,12 +508,24 @@
     {#if isReordering}
       <section
         class="space-y-2.5 outline-none"
-        use:dndzone={{ items: workout.exercises, dropTargetStyle: {}, delayTouchStart: true }}
+        use:dndzone={{ items: reorderItems, dropTargetStyle: {}, delayTouchStart: true }}
         onconsider={handleDnd}
         onfinalize={handleDndFinalize}
       >
-        {#each workout.exercises as slot (slot.id)}
-          <div animate:flip={{ duration: motionMs(200) }} class="p-3 bg-surface/60 rounded-card flex items-center gap-2.5">
+        {#each reorderItems as entry (entry.id)}
+          <div animate:flip={{ duration: motionMs(200) }}>
+          {#if entry.kind !== 'slot'}
+            {@const p = entry.kind === 'planned' ? entry.planned : undefined}
+            {@const t = entry.kind === 'taken' ? entry.taken : undefined}
+            <!-- A break drags like an exercise: it lands after the item above it. -->
+            <div class="px-3 py-2.5 bg-surface/30 border border-dashed border-border-strong rounded-card flex items-center gap-2.5" aria-label="{p ? plannedBreakName(p.kind) : 'Break'}: drag to move it">
+              <Icon icon="ic:baseline-drag-indicator" class="text-xl text-content-subtle shrink-0 cursor-grab active:cursor-grabbing" />
+              <Icon icon={BREAK_REASONS.find((r) => r.id === (t?.reason ?? p?.kind))?.icon ?? 'ic:baseline-pause'} class="text-base text-content-subtle shrink-0" />
+              <p class="min-w-0 flex-1 text-label font-bold text-content-muted truncate">{p ? plannedBreakName(p.kind) : 'Break'} · {p ? `${p.minutes} min` : `${Math.max(1, Math.round(t?.minutes ?? 0))} min`}</p>
+            </div>
+          {:else}
+          {@const slot = entry.slot}
+          <div class="p-3 bg-surface/60 rounded-card flex items-center gap-2.5">
             <Icon icon="ic:baseline-drag-indicator" class="text-xl text-content-subtle shrink-0 cursor-grab active:cursor-grabbing" />
             <div class="min-w-0 flex-1">
               <p class="text-body font-bold text-content truncate">{slotTypeName(slot, trainingState.exerciseTypes)}</p>
@@ -516,6 +536,8 @@
                 <Icon icon="ic:baseline-repeat" class="text-sm shrink-0" /> {groupName(slot.groupId)}
               </span>
             {/if}
+          </div>
+          {/if}
           </div>
         {/each}
       </section>

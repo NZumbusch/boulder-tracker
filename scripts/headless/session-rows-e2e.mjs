@@ -125,6 +125,17 @@ const n = await S(`const mod=await import(performance.getEntriesByType('resource
 ok(Number(moved) === n, `a break dropped last goes after the last item (${moved} of ${n})`);
 ok((await J(`return s.sessionStore.workout.breaks.find(b=>b.plannedId==='pb-food').at`)) === n, 'its taken record moves with it');
 
+// --- 9. The session editor's Reorder lists the breaks as rows that drag ---
+await S(`s.sessionStore.discard(); return 1`); await sleep(600);
+const WMOD = `await import(performance.getEntriesByType('resource').map(r=>r.name).filter(n=>/workoutModal\\.svelte\\.ts/.test(n)).pop()||'/src/lib/workoutModal.svelte.ts')`;
+const pid = await S(`const w=s.workouts.find(w=>w.status==='planned'&&w.exercises.length>=2); if(!w) return ''; await s.saveWorkout({...w, provisional: undefined, plannedBreaks:[{id:'pb-ed',at:1,minutes:25,kind:'food'}]}); const wm=${WMOD}; wm.openWorkout(s.workouts.find(x=>x.id===w.id),'edit',false); return String(w.id)`);
+await sleep(1200);
+ok(!!pid, 'a planned session open in the editor');
+await ev(`[...[...document.querySelectorAll('[role=dialog]')].pop().querySelectorAll('button')].find(b=>b.textContent.trim()==='Reorder')?.click()`); await sleep(700);
+const reorder = await ev(`[...[...document.querySelectorAll('[role=dialog]')].pop().querySelectorAll('[aria-label$="drag to move it"]')].map(e=>e.getAttribute('aria-label'))`);
+ok(reorder.includes('Food break: drag to move it'), `Reorder lists the break: ${JSON.stringify(reorder)}`);
+await shot('6-editor-reorder');
+
 console.log('errors:', app.errors.length ? app.errors : 'none');
 console.log(`\n${passes} passed, ${fails.length} failed`);
 if (fails.length) console.log(fails.map((f) => ' - ' + f).join('\n'));
