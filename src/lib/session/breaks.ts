@@ -1,6 +1,7 @@
 import type { BreakReason, PlannedBreak, SessionBreak, Workout } from "../types";
 import { workoutItems } from "../exercise/groups";
 import { pause, resume, slotStatus, type ActiveSession, type OpenBreak } from "./activeSession";
+export { relocateBreak, keepBreaksInPlace } from "./breakPlace";
 
 /**
  * Breaks in a session: planned ones (dinner, a long rest - `Workout.plannedBreaks`)

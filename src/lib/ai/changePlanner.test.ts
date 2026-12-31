@@ -372,3 +372,15 @@ describe("planChanges - circuits", () => {
     expect(d.writes.circuits).toEqual([]);
   });
 });
+
+describe("planChanges - breaks stay after their exercise", () => {
+  it("removing an exercise before a planned break doesn't move the break to after another one", () => {
+    const st = state();
+    st.templates["p-cap"][1] = { id: "t-volume", name: "Volume", dayOfWeek: "Thursday", exercises: [slot("hb", { sets: 3 }), slot("lb", { duration: 60 }), slot("core", { sets: 3 })], plannedBreaks: [{ id: "pb", at: 2, minutes: 20, kind: "food" }] };
+    const v = validateChangeSet({ phases: [{ action: "edit", name: "Capacity", sessionChanges: [{ action: "edit", match: { name: "Volume" }, exerciseChanges: [{ action: "remove", match: { exerciseTypeName: "Hangboard" } }] }] }] });
+    const r = planChanges(v.data!, st, undefined, ids);
+    const volume = r.writes.templates!["p-cap"].find((t) => t.name === "Volume")!;
+    expect(volume.exercises.map((e) => e.typeId)).toEqual(["lb", "core"]);
+    expect(volume.plannedBreaks).toEqual([{ id: "pb", at: 1, minutes: 20, kind: "food" }]); // still after Limit Bouldering
+  });
+});

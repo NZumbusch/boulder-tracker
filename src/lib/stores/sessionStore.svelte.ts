@@ -1,4 +1,4 @@
-import type { BreakReason, ExerciseGroup, ExerciseSlot, ExerciseValues, ParameterBlock, PlannedBreak, Workout } from '../types';
+import type { BreakReason, ExerciseGroup, ExerciseSlot, ExerciseValues, ParameterBlock, PlannedBreak, SessionBreak, Workout } from '../types';
 import type { AddedExerciseTarget } from '../preferences/migrate';
 import {
   type ActiveSession,
@@ -426,8 +426,8 @@ export class SessionStore {
   }
 
   /** Replaces the exercise order and the circuits together (make a circuit, dissolve one, take a member out). */
-  regroupExercises(next: { exercises: ExerciseSlot[]; groups?: ExerciseGroup[] }) {
-    this.#apply((s) => regroupSlots(s, $state.snapshot(next) as { exercises: ExerciseSlot[]; groups?: ExerciseGroup[] }));
+  regroupExercises(next: { exercises: ExerciseSlot[]; groups?: ExerciseGroup[]; plannedBreaks?: PlannedBreak[]; breaks?: SessionBreak[] }) {
+    this.#apply((s) => regroupSlots(s, $state.snapshot(next) as Parameters<typeof regroupSlots>[1]));
   }
 
   focusExercise(index: number) {

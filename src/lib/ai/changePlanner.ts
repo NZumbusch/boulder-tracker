@@ -50,7 +50,7 @@ import type {
   SessionWarmup,
 } from "../types";
 import { buildPastSession, pastSessionProblem, weekdayOf } from "../session/pastSession";
-import { withTakenBreak } from "../session/breaks";
+import { withTakenBreak, keepBreaksInPlace } from "../session/breaks";
 import { workoutPlannedLoad } from "../analytics/load";
 import { generateId } from "../utils";
 import { weekDayIsos, weekMondayIso, weekSundayIso, weekIdOfIso } from "../dateUtils";
@@ -685,6 +685,9 @@ function applySessionChanges<T extends EditableSession>(
       next.exercises = r.slots;
       next.groups = r.groups;
       fieldLines.push(...r.lines);
+      // Exercises moved, added or removed: each break stays after the exercise it followed (unless "breaks" is set below).
+      const kept = keepBreaksInPlace(target, { exercises: next.exercises, groups: next.groups, plannedBreaks: next.plannedBreaks });
+      if (kept.plannedBreaks) next.plannedBreaks = kept.plannedBreaks;
     }
     if (set.warmup !== undefined) {
       const was = target.warmup ? `${target.warmup.minutes ? `${target.warmup.minutes} min` : ""}${target.warmup.notes ? ` "${target.warmup.notes.split("\n")[0]}"` : ""}`.trim() : "—";

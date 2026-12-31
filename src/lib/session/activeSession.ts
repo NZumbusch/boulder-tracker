@@ -1,7 +1,8 @@
-import type { BreakReason, SegmentKind, SessionSegment, ExerciseGroup, ExerciseSlot, ExerciseValues, ParameterBlock, Workout } from "../types";
+import type { BreakReason, SegmentKind, SessionSegment, ExerciseGroup, ExerciseSlot, ExerciseValues, ParameterBlock, PlannedBreak, SessionBreak, Workout } from "../types";
 import type { AddedExerciseTarget } from "../preferences/migrate";
 import { estimateSessionDuration } from "../planning/sessionDuration";
 import { repairSlots } from "./slotList";
+import { keepBreaksInPlace, relocateBreak } from "./breakPlace";
 
 /**
  * A training session that is happening *right now*.
@@ -416,7 +417,7 @@ export function addSlot(
     logged: { ...slot.values },
     prescribed: target === "mirror" ? { ...slot.values } : undefined,
   };
-  return withExercises(session, [...session.workout.exercises, added]);
+  return keepPlace(session, withExercises(session, [...session.workout.exercises, added]));
 }
 
 /**
@@ -430,7 +431,7 @@ function placeNext(session: ActiveSession, added: ExerciseSlot): ActiveSession {
   if (focus?.groupId) {
     while (at < exercises.length && exercises[at].groupId === focus.groupId) at++;
   }
-  const next = withExercises(session, [...exercises.slice(0, at), added, ...exercises.slice(at)]);
+  const next = keepPlace(session, withExercises(session, [...exercises.slice(0, at), added, ...exercises.slice(at)]));
   // Nothing left to do on the focused exercise: the new one is what's next.
   return focus && slotStatus(focus) === "pending" ? next : { ...next, currentIndex: at };
 }
@@ -459,7 +460,7 @@ export function updateSlot(
 /** Drops a slot, keeping focus on a sensible neighbour rather than jumping to the top. */
 export function removeSlot(session: ActiveSession, slotId: string): ActiveSession {
   const exercises = session.workout.exercises.filter((s) => s.id !== slotId);
-  return withExercises(session, exercises);
+  return keepPlace(session, withExercises(session, exercises));
 }
 
 /**
@@ -471,7 +472,7 @@ export function removeSlot(session: ActiveSession, slotId: string): ActiveSessio
  */
 export function reorderSlots(session: ActiveSession, exercises: ExerciseSlot[]): ActiveSession {
   const focused = currentSlot(session);
-  const next = withExercises(session, exercises);
+  const next = keepPlace(session, withExercises(session, exercises));
   if (!focused) return next;
   const index = next.workout.exercises.findIndex((s) => s.id === focused.id);
   return index === -1 ? next : { ...next, currentIndex: index };
@@ -481,10 +482,17 @@ export function reorderSlots(session: ActiveSession, exercises: ExerciseSlot[]):
  * Applies a grouping change (make / dissolve a circuit, take a member out):
  * the new exercise list and groups together. Focus stays on the same slot.
  */
-export function regroupSlots(session: ActiveSession, next: { exercises: ExerciseSlot[]; groups?: ExerciseGroup[] }): ActiveSession {
+export function regroupSlots(
+  session: ActiveSession,
+  next: { exercises: ExerciseSlot[]; groups?: ExerciseGroup[]; plannedBreaks?: PlannedBreak[]; breaks?: SessionBreak[] },
+): ActiveSession {
   const focused = currentSlot(session);
   const moved = withExercises(session, next.exercises);
-  const grouped = { ...moved, workout: { ...moved.workout, groups: next.groups } };
+  const regrouped = { ...moved, workout: { ...moved.workout, groups: next.groups } };
+  // Breaks given (an Undo putting back what was there): as they were; else kept next to what they were next to.
+  const grouped = "plannedBreaks" in next || "breaks" in next
+    ? { ...regrouped, workout: { ...regrouped.workout, plannedBreaks: next.plannedBreaks, breaks: next.breaks } }
+    : keepPlace(session, regrouped);
   if (!focused) return grouped;
   const index = moved.workout.exercises.findIndex((s) => s.id === focused.id);
   return index === -1 ? grouped : { ...grouped, currentIndex: index };
@@ -515,6 +523,14 @@ function mapSlot(
 
 /** Replaces the exercise list and re-clamps focus, so `currentIndex` can never point past the end. */
 /** Every list change lands here, so a repeated id or a drag stand-in can't get into the session (see `slotList.ts`). */
+/** `after` with its breaks - planned, taken and the one under way - still next to what they were next to (`breakPlace`). */
+function keepPlace(before: ActiveSession, after: ActiveSession): ActiveSession {
+  const workout = keepBreaksInPlace(before.workout, after.workout);
+  const open = after.openBreak;
+  const at = open ? relocateBreak(before.workout, after.workout, open.at) : 0;
+  return workout === after.workout && (!open || at === open.at) ? after : { ...after, workout, ...(open ? { openBreak: { ...open, at } } : {}) };
+}
+
 function withExercises(session: ActiveSession, list: ExerciseSlot[]): ActiveSession {
   const exercises = repairSlots(list);
   const currentIndex = exercises.length === 0 ? 0 : Math.min(session.currentIndex, exercises.length - 1);

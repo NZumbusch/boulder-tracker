@@ -48,7 +48,7 @@
   import PlannedBreaksList from './PlannedBreaksList.svelte';
   import InlineBreaks from './InlineBreaks.svelte';
   import TakenBreakSheet, { type TakenBreakDraft } from './TakenBreakSheet.svelte';
-  import { withTakenBreak } from '../../lib/session/breaks';
+  import { withTakenBreak, keepBreaksInPlace } from '../../lib/session/breaks';
   import WarmupRow from './WarmupRow.svelte';
   import { sessionDuration } from '../../lib/planning/sessionDuration';
   import { formatMinutes } from '../../lib/session/formatSession';
@@ -171,11 +171,21 @@
     return restComparison(group, members.map(({ slot }) => ({ slot, values: slot[bucket] ?? slot.prescribed ?? {} })));
   }
 
-  /** Applies a grouping change to the local copy. */
-  function regroup(next: { exercises: ExerciseSlot[]; groups?: ExerciseGroup[] }) {
+  /**
+   * Applies a change of the exercises or circuits to the local copy. Breaks stay next to what they were next to
+   * (`keepBreaksInPlace`); `breaks` puts back the ones an Undo saved instead.
+   */
+  function regroup(next: { exercises: ExerciseSlot[]; groups?: ExerciseGroup[] }, breaks?: { plannedBreaks?: PlannedBreak[]; breaks?: SessionBreak[] }) {
+    const base = dragBase ?? { exercises: workout.exercises, groups: workout.groups };
+    const kept = breaks ?? keepBreaksInPlace(base, { ...next, plannedBreaks: workout.plannedBreaks, breaks: workout.breaks });
+    dragBase = null;
     workout.exercises = next.exercises;
     workout.groups = next.groups;
+    workout.plannedBreaks = kept.plannedBreaks;
+    workout.breaks = kept.breaks;
   }
+  /** The list as it was when a drag began (the drag rewrites `workout.exercises` as it goes). */
+  let dragBase: { exercises: ExerciseSlot[]; groups?: ExerciseGroup[] } | null = null;
 
   function togglePick(id: string) {
     picked = picked.includes(id) ? picked.filter((p) => p !== id) : [...picked, id];
@@ -215,7 +225,7 @@
       const slot = { id: generateId(), ...fields };
       if (startingCircuit) regroup(groupSlots({ ...workout, exercises: [...workout.exercises, slot] }, [slot.id], { id: generateId(), rounds: 3, transition: 15, roundRest: 60 }));
       else if (addingToGroup) regroup(addToGroup(workout, addingToGroup, slot));
-      else workout.exercises = [...workout.exercises, slot];
+      else regroup({ exercises: [...workout.exercises, slot], groups: workout.groups });
     } else if (formSlot) {
       const id = formSlot.id;
       workout.exercises = workout.exercises.map((e) => e.id === id ? { ...e, ...fields } : e);
@@ -233,7 +243,8 @@
 
   function saveTestPlan(slot: ExerciseSlot) {
     const exists = workout.exercises.some((e) => e.id === slot.id);
-    workout.exercises = exists ? workout.exercises.map((e) => (e.id === slot.id ? slot : e)) : [...workout.exercises, slot];
+    if (exists) workout.exercises = workout.exercises.map((e) => (e.id === slot.id ? slot : e));
+    else regroup({ exercises: [...workout.exercises, slot], groups: workout.groups });
     testSheet = null;
   }
 
@@ -246,20 +257,22 @@
   const undoable = scopedUndo();
   /** Set when Save went through: the stored session an Undo may still have to put an exercise back into. */
   let saved: Workout | null = null;
-  async function putBackInSaved(slot: ExerciseSlot, index: number, groups?: ExerciseGroup[]) {
+  async function putBackInSaved(slot: ExerciseSlot, index: number, groups?: ExerciseGroup[], breaks?: { plannedBreaks?: PlannedBreak[]; breaks?: SessionBreak[] }) {
     const stored = saved && trainingState.getWorkoutsForWeek(saved.weekId).find((w) => w.id === saved!.id);
     if (!stored) throw new Error('session is gone');
-    await trainingState.saveWorkout(reinsertSlot($state.snapshot(stored) as Workout, slot, index, groups));
+    await trainingState.saveWorkout({ ...reinsertSlot($state.snapshot(stored) as Workout, slot, index, groups), ...(breaks ?? {}) });
   }
   function removeExercise(slot: ExerciseSlot) {
     const before = $state.snapshot({ exercises: workout.exercises, groups: workout.groups }) as { exercises: ExerciseSlot[]; groups?: ExerciseGroup[] };
+    const breaksBefore = $state.snapshot({ plannedBreaks: workout.plannedBreaks, breaks: workout.breaks }) as { plannedBreaks?: PlannedBreak[]; breaks?: SessionBreak[] };
     const index = before.exercises.findIndex((e) => e.id === slot.id);
     const removed = $state.snapshot(slot) as ExerciseSlot;
     regroup(normaliseGroups({ ...workout, exercises: workout.exercises.filter((e) => e.id !== slot.id) }));
-    undoable(`${slotTypeName(slot, trainingState.exerciseTypes)} removed`, () => regroup(before), () => putBackInSaved(removed, index, before.groups));
+    undoable(`${slotTypeName(slot, trainingState.exerciseTypes)} removed`, () => regroup(before, breaksBefore), () => putBackInSaved(removed, index, before.groups, breaksBefore));
   }
 
   function handleDnd(e: CustomEvent<DndEvent<ExerciseSlot>>) {
+    dragBase ??= $state.snapshot({ exercises: workout.exercises, groups: workout.groups }) as { exercises: ExerciseSlot[]; groups?: ExerciseGroup[] };
     workout.exercises = e.detail.items;
   }
 

@@ -7,7 +7,7 @@ import {
   openBreakOver,
   startBreak, endBreak, describeOpenBreak, needsReason, explainBreak, unexplainedBreak, closeBreak,
   pendingPlannedBreaks, duePlannedBreak, pendingBreakMinutes, plannedBreaksOf, positionOfSlot, settledItems,
-  cleanPlannedBreak, breakMinutesTaken, MIN_BREAK_MS, estimatedBreakStart, withTakenBreak,
+  cleanPlannedBreak, breakMinutesTaken, MIN_BREAK_MS, estimatedBreakStart, withTakenBreak, relocateBreak, keepBreaksInPlace,
 } from "./breaks";
 import { serializeSession, parseStoredSession } from "./persistSession";
 import { generateWorkoutsFromTemplate } from "../planning/generateWorkoutsFromTemplate";
@@ -267,5 +267,70 @@ describe("breaks added after the fact", () => {
     expect(!("error" in moved) && moved[0].startedAt).not.toBe(live.startedAt);
     const planned = withTakenBreak(done, { id: "p1", at: 2, minutes: 30, reason: "food", plannedId: "pb" });
     expect(!("error" in planned) && planned[0].plannedId).toBe("pb");
+  });
+});
+
+describe("breaks keep their place when the items change", () => {
+  const ids = (w: Pick<Workout, "exercises">) => w.exercises.map((e) => e.id);
+  // a, circuit(c1,c2), d - three items. A break at 1 sits after a, at 2 after the circuit, 3 after d.
+  const base = () => workout({ plannedBreaks: [{ id: "p1", at: 1, minutes: 20, kind: "food" }, { id: "p0", at: 0, minutes: 5, kind: "rest" }] });
+
+  it("follows the item it sat after when the order changes", () => {
+    const w = base();
+    const after = { ...w, exercises: [w.exercises[3], w.exercises[1], w.exercises[2], w.exercises[0]] }; // d, circuit, a
+    expect(relocateBreak(w, after, 1)).toBe(3); // still after a, now last
+    expect(relocateBreak(w, after, 2)).toBe(2); // still after the circuit
+    expect(relocateBreak(w, after, 0)).toBe(0); // before the first stays first
+    expect(ids(after)).toEqual(["d", "c1", "c2", "a"]);
+  });
+  it("with the item before it removed: after the one before that, else before the next", () => {
+    const w = base();
+    const noA = { ...w, exercises: w.exercises.filter((e) => e.id !== "a") }; // circuit, d
+    expect(relocateBreak(w, noA, 1)).toBe(0); // a gone, nothing before: before the circuit (its next)
+    const noCircuit = { ...w, exercises: w.exercises.filter((e) => !e.groupId), groups: [] }; // a, d
+    expect(relocateBreak(w, noCircuit, 2)).toBe(1); // after a, the item before the circuit
+  });
+  it("an exercise added before it doesn't move it to after something else", () => {
+    const w = base();
+    const added = { ...w, exercises: [slot("new", 5), ...w.exercises] }; // new, a, circuit, d
+    expect(relocateBreak(w, added, 1)).toBe(2); // still after a
+  });
+  it("making a circuit and undoing one: it stays with its exercise", () => {
+    const flat = workout({ exercises: [slot("a", 30), slot("b", 10), slot("c", 10)], groups: [] });
+    const grouped = { ...flat, exercises: [slot("a", 30, { groupId: "g" }), slot("b", 10, { groupId: "g" }), slot("c", 10)], groups: [{ id: "g", rounds: 2 }] };
+    expect(relocateBreak(flat, grouped, 2)).toBe(1); // after b -> after the circuit holding b
+    expect(relocateBreak(flat, grouped, 3)).toBe(2); // after c
+    expect(relocateBreak(grouped, flat, 1)).toBe(2); // after the circuit -> after its last exercise, b
+  });
+  it("keepBreaksInPlace moves planned and taken breaks, and gives the same object back when nothing moved", () => {
+    const w = { ...base(), breaks: [{ id: "t1", startedAt: "2026-12-12T17:30:00.000Z", minutes: 4, at: 1 }] };
+    const after = { ...w, exercises: [w.exercises[3], w.exercises[0], w.exercises[1], w.exercises[2]] }; // d, a, circuit
+    const kept = keepBreaksInPlace(w, after);
+    expect(kept.plannedBreaks!.find((b) => b.id === "p1")!.at).toBe(2);
+    expect(kept.plannedBreaks!.find((b) => b.id === "p0")!.at).toBe(0);
+    expect(kept.breaks![0].at).toBe(2);
+    expect(keepBreaksInPlace(w, { ...w })).toEqual({ ...w });
+    const same = { ...w };
+    expect(keepBreaksInPlace(w, same)).toBe(same);
+  });
+});
+
+describe("the live session keeps breaks in place", () => {
+  it("remove, reorder, add next and make a circuit leave a planned break after its exercise", async () => {
+    const { removeSlot, reorderSlots, addSlot, regroupSlots } = await import("./activeSession");
+    const w = workout({ exercises: [slot("a", 30), slot("b", 10), slot("c", 10)], groups: [], plannedBreaks: [{ id: "p", at: 2, minutes: 20, kind: "food" }] });
+    let s = startSession(w, T0);
+    const at = (x: ActiveSession) => x.workout.plannedBreaks![0].at;
+    expect(at(removeSlot(s, "a"))).toBe(1); // still after b
+    expect(at(reorderSlots(s, [w.exercises[1], w.exercises[2], w.exercises[0]]))).toBe(1); // b, c, a: after b
+    expect(at(addSlot(s, { id: "n", typeId: "t", values: { duration: 5 } }, "none", { pending: true }))).toBe(3); // a, n, b, c
+    const grouped = regroupSlots(s, { exercises: [w.exercises[0], { ...w.exercises[1], groupId: "g" }, { ...w.exercises[2], groupId: "g" }], groups: [{ id: "g", rounds: 2 }] });
+    expect(at(grouped)).toBe(2); // after the circuit holding b - the break was between b and c, a circuit has no inside
+    // A break under way moves with its place too.
+    s = apply(s, (x) => startBreak(x, T0 + MIN), T0 + MIN);
+    expect(s.openBreak!.at).toBe(0);
+    s = { ...s, openBreak: { ...s.openBreak!, at: 1 } };
+    expect(removeSlot(s, "b").openBreak!.at).toBe(1); // after a
+    expect(reorderSlots(s, [w.exercises[1], w.exercises[0], w.exercises[2]]).openBreak!.at).toBe(2); // b, a: after a
   });
 });
