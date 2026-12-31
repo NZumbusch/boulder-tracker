@@ -1,3 +1,4 @@
+import { arrangeSession, type EditEntry } from '../session/editList';
 import type { BreakReason, ExerciseGroup, ExerciseSlot, ExerciseValues, ParameterBlock, PlannedBreak, SessionBreak, Workout } from '../types';
 import type { AddedExerciseTarget } from '../preferences/migrate';
 import {
@@ -463,6 +464,11 @@ export class SessionStore {
   /** Replaces the exercise order and the circuits together (make a circuit, dissolve one, take a member out). */
   regroupExercises(next: { exercises: ExerciseSlot[]; groups?: ExerciseGroup[]; plannedBreaks?: PlannedBreak[]; breaks?: SessionBreak[] }) {
     this.#apply((s) => regroupSlots(s, $state.snapshot(next) as Parameters<typeof regroupSlots>[1]));
+  }
+
+  /** A drop in the live Edit list: exercises settled, each dragged break where it was dropped (`arrangeSession`). */
+  arrangeList(order: EditEntry[], settled: { exercises: ExerciseSlot[]; groups?: ExerciseGroup[] }) {
+    this.#apply((s) => arrangeSession(s, $state.snapshot(order) as EditEntry[], $state.snapshot(settled) as typeof settled));
   }
 
   focusExercise(index: number) {
