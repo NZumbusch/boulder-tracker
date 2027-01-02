@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { MAIN_ITEMS, SETTINGS_ITEM, drawerRows, fabFor, appBarBack, menuBadge } from "./navItems";
+import { MAIN_ITEMS, SETTINGS_ITEM, drawerRows, fabFor, plusMenu, appBarBack, menuBadge } from "./navItems";
 
 describe("destinations", () => {
   it("are the five the bottom bar had, in its order, with Log as the middle one", () => {
@@ -38,7 +38,24 @@ describe("the floating +", () => {
     expect(fabFor("add", { sessionRunning: false, inEditor: false })).toBeNull();
     expect(fabFor("settings", { sessionRunning: false, inEditor: false })).toBeNull();
     expect(fabFor("home", { sessionRunning: true, inEditor: false })).toBeNull();
-    expect(fabFor("plan", { sessionRunning: false, inEditor: true })).toBeNull();
+  });
+
+  it("on Plan still adds while a session runs or a Plan B is edited: nothing else there does", () => {
+    expect(fabFor("plan", { sessionRunning: true, inEditor: false })).toBe("add-to-plan");
+    expect(fabFor("plan", { sessionRunning: false, inEditor: true })).toBe("add-to-plan");
+  });
+});
+
+describe("the menu behind a held +", () => {
+  const ids = (s: Parameters<typeof plusMenu>[0]) => plusMenu(s).map((r) => r.id);
+  it("offers the four ways in, the one nearest the thumb (last) being to log", () => {
+    expect(ids({ sessionRunning: false, inEditor: false })).toEqual(["timer", "test", "plan", "log"]);
+  });
+  it("leaves logging out while a session runs: that session is the log", () => {
+    expect(ids({ sessionRunning: true, inEditor: false })).toEqual(["timer", "test", "plan"]);
+  });
+  it("is off while a Plan B is edited: the + adds to Plan B only", () => {
+    expect(ids({ sessionRunning: false, inEditor: true })).toEqual([]);
   });
 });
 

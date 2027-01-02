@@ -1,16 +1,13 @@
 <script lang="ts">
   /**
-   * The "+" tab: start something now, plan something for later, or log a
-   * benchmark. Planning opens the workout modal's editor on a blank session
-   * (see `lib/workoutModal.svelte.ts`); this screen no longer edits
-   * workouts itself.
+   * The Log tab: start something now, log a past session, record a test, or run a timer. Planning is Plan's + (or the
+   * menu of a held +), not here (C2).
    */
   import { formatClockText } from '../../lib/timeFormat';
   import AppBar from '../nav/AppBar.svelte';
   import { trainingState } from '../../lib/state.svelte';
   import { generateId } from '../../lib/utils';
   import type { Workout } from '../../lib/types';
-  import { openWorkout } from '../../lib/workoutModal.svelte';
   import BenchmarkForm from '../common/BenchmarkForm.svelte';
   import Icon from "@iconify/svelte";
   import { openQuickTimerSheet } from '../../lib/timer/quickTimer.svelte';
@@ -22,7 +19,7 @@
 
   let isAddingBenchmark = $state(false);
 
-  /** A blank session for right now - the shape both "Start Now" and "Plan a Session" begin from. */
+  /** A blank session for right now - what "Start now" begins from. */
   function blankWorkout(): Workout {
     const d = new Date();
     return {
@@ -44,11 +41,6 @@
    */
   function handleStartNow() {
     trainingState.startSession(blankWorkout());
-  }
-
-  /** The planning path: build a session and save it for later, without starting it. */
-  function handlePlanNew() {
-    openWorkout(blankWorkout(), 'edit', true);
   }
 
   /** Starting a planned session goes live straight away, from its own copy. */
@@ -73,9 +65,8 @@
   <div class="space-y-4">
 
     <!-- Start Now is the primary, full-width action: going straight into
-         a live session is the thing this screen is for, and it used to
-         be indistinguishable from the planning path. Planning and
-         benchmarks are the quieter pair beneath it. -->
+         a live session is the thing this screen is for, and the
+         rest is quieter, beneath it. -->
     {#if trainingState.isSessionActive}
       <button
         onclick={() => trainingState.sessionStore.openModal()}
@@ -104,16 +95,16 @@
       </button>
     {/if}
 
-    <div class="grid grid-cols-2 gap-2.5">
+    <div class="grid grid-cols-3 gap-2.5">
       <button
-        onclick={handlePlanNew}
-        data-tour="add-plan"
+        onclick={openPastSessionSheet}
+        data-tour="add-past"
         class="p-3.5 bg-surface-elevated/60 hover:bg-surface-elevated text-content rounded-card transition-all active:scale-[0.98] text-left flex flex-col gap-2"
       >
-        <Icon icon="ic:baseline-edit-calendar" class="text-lg text-content-muted" />
+        <Icon icon="ic:baseline-history" class="text-lg text-content-muted" />
         <span class="min-w-0">
-          <span class="text-label font-bold block">Plan a session</span>
-          <span class="text-caption text-content-subtle block">Save it for later</span>
+          <span class="text-label font-bold block">Past session</span>
+          <span class="text-caption text-content-subtle block">Log one you did</span>
         </span>
       </button>
 
@@ -126,20 +117,6 @@
         <span class="min-w-0">
           <span class="text-label font-bold block">Record a test</span>
           <span class="text-caption text-content-subtle block">A result, like max pull-ups</span>
-        </span>
-      </button>
-    </div>
-
-<div class="grid grid-cols-2 gap-2.5">
-      <button
-        onclick={openPastSessionSheet}
-        data-tour="add-past"
-        class="p-3.5 bg-surface-elevated/60 hover:bg-surface-elevated text-content rounded-card transition-all active:scale-[0.98] text-left flex flex-col gap-2"
-      >
-        <Icon icon="ic:baseline-history" class="text-lg text-content-muted" />
-        <span class="min-w-0">
-          <span class="text-label font-bold block">Past session</span>
-          <span class="text-caption text-content-subtle block">Log one you did</span>
         </span>
       </button>
 

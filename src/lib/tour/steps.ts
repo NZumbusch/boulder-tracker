@@ -72,7 +72,7 @@ export const TOUR_STEPS: TourStep[] = ([
     view: "plan",
     target: "plan-sessions",
     title: "The week's sessions",
-    body: "Tap a session to see it, start it or edit it. + adds one, and Arrange moves sessions between days.",
+    body: "Tap a session to see it, start it or edit it. + adds one on the day picked in the strip, and Arrange moves sessions between days.",
   },
   {
     view: "plan",
@@ -119,9 +119,9 @@ export const TOUR_STEPS: TourStep[] = ([
   },
   {
     view: "add",
-    target: "add-plan",
-    title: "Plan or test",
-    body: "Plan a session for another day, log one you already did, record a test like max pull-ups, or open the timer without a session."
+    target: "add-past",
+    title: "Past session, test, timer",
+    body: "Log a session you already did, record a test like max pull-ups, or open the timer without a session. From any screen, hold the + for the same choices and to add to the plan."
   },
   {
     view: "history",

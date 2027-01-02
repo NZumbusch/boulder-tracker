@@ -14,6 +14,8 @@
   import { trainingState } from '../../lib/state.svelte';
   import { getWeekId, getWeekDates, incrementWeekId, decrementWeekId, weekMondayIso, weekDayIsos, weekIdOfIso } from '../../lib/dateUtils';
   import { generateId } from '../../lib/utils';
+  import { blankPlannedSession } from '../../lib/planning/newSession';
+  import { dayNameOf } from '../../lib/planning/calendarEvents';
   import { getBlocksForWeek, getDominantBlockForWeek, phasesInWeek, weekRuns, describeRuns, dayRangeText } from '../../lib/planning/trainingBlocks';
   import { sortWorkoutsBySchedule } from '../../lib/planning/sortWorkouts';
   import type { Workout, Benchmark, DayOfWeek } from '../../lib/types';
@@ -328,16 +330,25 @@
     dayGroups = groupByDay(listedWorkouts);
   });
 
-  // The floating + adds a session: on the calendar's day, or - in the block view - today if the selected week is this one, else its Monday.
-  let calendarRef = $state<{ addAtFocus: () => void } | undefined>(undefined);
+  /** The weekday picked in the strip, for the week it was picked in. Without one: today in this week, else Monday. */
+  let pickedDay = $state<{ weekId: string; day: DayOfWeek } | null>(null);
+  const addDay = $derived.by((): DayOfWeek => {
+    const weekId = trainingState.selectedWeekId;
+    if (pickedDay && pickedDay.weekId === weekId) return pickedDay.day;
+    return weekId === trainingState.currentWeekId ? dayNameOf(localDayIndex(trainingState.today)) : 'Monday';
+  });
+  // The screen's + adds a session: on the calendar's day, or - in the Weeks view - on the day picked in the strip.
+  let calendarRef = $state<{ addAtFocus: () => void; addDayName: () => string } | undefined>(undefined);
   $effect(() => {
     fabActions.addToPlan = () => {
       if (shownView === 'calendar') { calendarRef?.addAtFocus(); return; }
-      const weekId = trainingState.selectedWeekId ?? trainingState.currentWeekId;
-      const today = WEEK_DAYS[(new Date().getDay() + 6) % 7];
-      handleAddWorkout(weekId, weekId === trainingState.currentWeekId ? today : 'Monday');
+      handleAddWorkout(trainingState.selectedWeekId ?? trainingState.currentWeekId, addDay);
     };
     return () => { fabActions.addToPlan = null; };
+  });
+  $effect(() => {
+    fabActions.planLabel = `Add a session on ${shownView === 'calendar' ? calendarRef?.addDayName() ?? 'this day' : addDay}`;
+    return () => { fabActions.planLabel = null; };
   });
 
   // --- Handlers ---
@@ -369,20 +380,7 @@
   }
 
   function handleAddWorkout(weekId: string, dayOfWeek?: DayOfWeek, startTime?: string) {
-    const dominantBlock = getDominantBlockForWeek(trainingState.trainingBlocks, weekId);
-    const newWorkout: Workout = {
-      id: generateId(),
-      status: 'planned',
-      date: null,
-      weekId,
-      dayOfWeek,
-      ...(startTime ? { startTime } : {}),
-      notes: 'New Session',
-      loadFactor: 0,
-      exercises: [],
-      blockId: dominantBlock?.id,
-    };
-    openWorkout(newWorkout, 'edit', true);
+    openWorkout(blankPlannedSession(generateId(), weekId, dayOfWeek, startTime), 'edit', true);
   }
 
   /**
@@ -466,8 +464,9 @@
     const focus = planFocus.peek();
     if (id && focus && weekIdOfIso(focus.day) !== id) planFocus.clear();
   });
-  /** Tapping a day in the strip: jump to its sessions, or start a new one on an empty day. */
+  /** Tapping a day in the strip: it is the day + adds to; jump to its sessions, or start a new one on an empty day. */
   function onStripDay(day: DayOfWeek, hasSessions: boolean) {
+    pickedDay = { weekId: trainingState.selectedWeekId!, day };
     if (hasSessions) {
       noteFocus(day);
       document.getElementById(`plan-day-${day}`)?.scrollIntoView({ behavior: scrollBehavior(), block: 'center' });
@@ -747,7 +746,8 @@
         {#each weekStrip as cell (cell.day)}
           <button
             onclick={() => onStripDay(cell.day, cell.sessions.length > 0)}
-            class="flex flex-col items-center gap-1 py-1.5 rounded-control hover:bg-surface-elevated/60 transition-colors"
+            class="flex flex-col items-center gap-1 py-1.5 rounded-control hover:bg-surface-elevated/60 transition-colors {cell.day === addDay ? 'bg-surface-elevated/60' : ''}"
+            aria-current={cell.day === addDay ? 'true' : undefined}
             aria-label="{cell.day}{cell.sessions.length ? `: ${cell.sessions.map((w) => w.notes || 'Session').join(', ')}` : ': add a session'}{cell.planB ? ' (Plan B stretch)' : ''}"
           >
             <span class="text-caption {cell.isToday ? 'text-primary font-bold' : 'text-content-subtle'}">{cell.day.slice(0, 1)}</span>
@@ -781,14 +781,11 @@
                 <Icon icon="ic:baseline-drag-indicator" class="text-sm" />{arranging ? 'Finish arranging' : 'Arrange'}
               </button>
             {/if}
-            {#if !fabActions.showing}
-              <button onclick={() => handleAddWorkout(trainingState.selectedWeekId!)} class="tap p-1.5 rounded-full bg-surface-elevated text-primary hover:bg-surface-elevated-hover transition-colors" aria-label="Add a session to this week" title="Add a session to this week"><Icon icon="ic:baseline-plus" class="text-lg" /></button>
-            {/if}
           </div>
         </div>
 
         {#if weekWorkouts.length === 0}
-          <p class="text-caption text-content-subtle italic py-3">Nothing planned - tap a day above or {fabActions.showing ? '+' : 'Add session'} to add a session.</p>
+          <p class="text-caption text-content-subtle italic py-3">Nothing planned - tap a day above, or + to add a session.</p>
         {:else}
           {#each listedDays as dayKey (dayKey)}
             <div id="plan-day-{dayKey}" class="scroll-mt-20">

@@ -235,9 +235,14 @@
     if (s.workout.dayOfWeek === dayName && s.workout.weekId === weekId && s.workout.startTime === startTime) return;
     await trainingState.saveWorkoutQuiet({ ...($state.snapshot(s.workout) as Workout), weekId, dayOfWeek: dayName, startTime });
   }
-  /** The floating +: a session on the focused day (the first day shown, when the focus has paged out of the week). */
+  const addDay = $derived(mode === 'week' && !(focus >= weekStart && focus <= weekStart + 6) ? weekStart : focus);
+  /** The screen's +: a session on the focused day (the first day shown, when the focus has paged out of the week). */
   export function addAtFocus() {
-    addAt(mode === 'week' && !(focus >= weekStart && focus <= weekStart + 6) ? weekStart : focus);
+    addAt(addDay);
+  }
+  /** Its weekday, for the button's name. */
+  export function addDayName(): DayOfWeek {
+    return dayNameOf(addDay);
   }
   /** Hour columns or list, from the two settings behind it. Choosing the columns also turns off the phone's list default. */
   function setWeekLayout(layoutChoice: 'grid' | 'list') {
@@ -283,12 +288,6 @@
       <button onclick={() => step('next')} class="tap p-1.5 text-content-subtle hover:text-content rounded-control hover:bg-surface-elevated transition-colors" aria-label="Next {mode}">
         <Icon icon="ic:baseline-chevron-right" class="text-lg" />
       </button>
-      <!-- With the drawer navigation the floating + adds a session (the app shell's); the bottom bar has no such button, so a round + stays here. -->
-      {#if trainingState.navStyle === 'bar'}
-        <button onclick={() => addAt(mode === 'week' && !(focus >= weekStart && focus <= weekStart + 6) ? weekStart : focus)} class="tap ml-1 p-1.5 rounded-full bg-surface-elevated text-primary hover:bg-surface-elevated-hover transition-colors" aria-label="Add a session on {dayNameOf(focus)}" title="Add a session">
-          <Icon icon="ic:baseline-plus" class="text-lg" />
-        </button>
-      {/if}
     </div>
   </div>
 

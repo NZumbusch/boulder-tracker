@@ -1,4 +1,5 @@
-// Plan and navigation (UX overhaul, stage 3): the Weeks | Calendar switch and the Phases button fit and work.
+// Plan and navigation (UX overhaul, stage 3): the Weeks | Calendar switch and the Phases button, and the screen's one +
+// with the menu a hold opens (real touch events).
 //   npx vite --port 5199 &   then   node scripts/headless/plan-nav-e2e.mjs
 import { openApp } from './app.mjs';
 const app = await openApp({ example: true, theme: 'light', scale: 1 });
@@ -24,7 +25,70 @@ ok(!(await has('[role=radiogroup][aria-label="Calendar view"]')), 'Weeks goes ba
 await app.click('Phases', 1200);
 ok(await has('[data-phase-planner]'), 'Phases opens the Phases page');
 await app.click('Back', 700);
-// --- end of 3.1 ---
+
+// --- 3.2 one +, and its menu ---
+await app.resize(400, 860);
+await app.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
+const touch = (type, x, y) => app.send('Input.dispatchTouchEvent', { type, touchPoints: type === 'touchEnd' ? [] : [{ x, y }] });
+const center = async (sel) => { const r = await app.rect(sel); return r && { x: r.x + r.w / 2, y: r.y + r.h / 2 }; };
+const PLUS = 'nav [data-tour="nav-add"]', MENU = '[role=dialog][aria-label="Add"]';
+const tap = async (sel, ms = 700) => { const c = await center(sel); await touch('touchStart', c.x, c.y); await sleep(60); await touch('touchEnd'); await sleep(ms); };
+const hold = async (c, ms = 700) => { await touch('touchStart', c.x, c.y); await sleep(ms); };
+const view = () => S('return s.view');
+const editorOpen = () => ev(`[...document.querySelectorAll('[role=dialog]')].some(d=>/New Session/.test(d.textContent+[...d.querySelectorAll('input')].map(i=>i.value).join()))`);
+const closeTop = async () => { await ev(`(()=>{const e=new KeyboardEvent('keydown',{key:'Escape',bubbles:true,cancelable:true}); document.dispatchEvent(e)})()`); await sleep(700); };
+
+ok(await ev(`[...document.querySelectorAll('button')].filter(b=>/^Add a session/.test(b.getAttribute('aria-label')||'')).length`) === 1, 'Weeks: exactly one + on the screen');
+await app.click('Calendar');
+ok(await ev(`[...document.querySelectorAll('button')].filter(b=>/^Add a session/.test(b.getAttribute('aria-label')||'') && b.querySelector('svg')).length`) === 1, 'Calendar: exactly one + on the screen');
+await app.click('Weeks');
+// a tap on Plan adds to the day picked in the strip
+await ev(`(()=>{const b=[...document.querySelectorAll('button')].find(b=>/^(Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day: (?!add)/.test(b.getAttribute('aria-label')||'')); window.__day=b.getAttribute('aria-label').split(':')[0]; b.click()})()`); await sleep(600);
+ok(await ev(`document.querySelector(${JSON.stringify(PLUS)}).getAttribute('aria-label')===('Add a session on '+window.__day)`), 'the + names the picked day');
+await tap(PLUS, 1200);
+ok(await editorOpen(), 'a tap on Plan opens a new session');
+ok(!(await has(MENU)), 'a tap does not open the menu');
+await closeTop();
+// hold: the menu opens above the button and stays when the finger lifts on it
+for (const width of [360, 400]) {
+  await app.resize(width, 860); await sleep(400);
+  const c = await center(PLUS);
+  await hold(c); ok(await has(MENU), `${width}: a hold opens the menu`);
+  await touch('touchEnd'); await sleep(900);
+  ok(await has(MENU), `${width}: it stays open after lifting on the button`);
+  ok(await ev(`[...document.querySelectorAll('[data-plus-row]')].map(b=>b.dataset.plusRow).join()`) === 'timer,test,plan,log', `${width}: timer, test, plan, log`);
+  ok(await ev(`(()=>{const p=document.querySelector('[data-plus-row]').parentElement.getBoundingClientRect(), b=document.querySelector(${JSON.stringify(PLUS)}).getBoundingClientRect(); return p.left>=8&&p.right<=innerWidth-8&&p.bottom<=b.top&&p.top>0})()`), `${width}: the menu is inside the screen, above the button`);
+  await touch('touchStart', 30, 200); await sleep(50); await touch('touchEnd'); await sleep(600);
+  ok(!(await has(MENU)) && (await view()) === 'plan', `${width}: a tap outside closes it and stays on Plan`);
+}
+// a short press and a press that moves away do nothing of the sort
+{ const c = await center(PLUS); await touch('touchStart', c.x, c.y); await sleep(200); await touch('touchMove', c.x, c.y - 60); await sleep(600); ok(!(await has(MENU)), 'a finger that moves off before the hold opens nothing'); await touch('touchEnd'); await sleep(400); }
+// tap a row
+{ const c = await center(PLUS); await hold(c); await touch('touchEnd'); await sleep(900); await tap('[data-plus-row=test]', 1000);
+  ok(await ev(`[...document.querySelectorAll('[role=dialog]')].some(d=>/Record a test/.test(d.textContent))`), 'Record a test opens its sheet'); await closeTop(); }
+// slide to a row without lifting
+{ const c = await center(PLUS); await hold(c); const r = await center('[data-plus-row=timer]');
+  await touch('touchMove', r.x, (r.y + c.y) / 2); await touch('touchMove', r.x, r.y); await sleep(100);
+  ok(await ev(`document.querySelector('[data-plus-row=timer]').className.split(' ').includes('bg-surface-elevated')`), 'the row under the finger lights up');
+  await touch('touchEnd'); await sleep(1000);
+  ok(!(await has(MENU)) && await ev(`[...document.querySelectorAll('[role=dialog]')].some(d=>/Timer/.test(d.textContent))`), 'lifting on Timer opens the timer'); await closeTop(); }
+// from Home: a tap is Log, the menu can add to the plan
+await app.go('home');
+ok(await ev(`document.querySelector(${JSON.stringify(PLUS)}).getAttribute('aria-label')`) === 'Log', 'on Home the + is Log');
+{ const c = await center(PLUS); await hold(c); await touch('touchEnd'); await sleep(900); await tap('[data-plus-row=plan]', 1200);
+  ok(await editorOpen(), 'Add to the plan works away from Plan'); await closeTop(); }
+await tap(PLUS, 900); ok((await view()) === 'add', 'a tap on Home opens Log');
+ok(!(await ev(`/Plan a session/.test(document.body.innerText)`)), 'the Log tab no longer plans');
+// wide: a rail without a menu button, and the floating + with the same menu
+await app.resize(1100, 800); await app.go('plan', 1500);
+ok(!(await ev(`!!document.querySelector('[data-tour="nav-menu"]')`)), 'wide: no hamburger');
+{ const c = await center('[data-tour="fab-add"]'); await hold(c); await touch('touchEnd'); await sleep(900);
+  ok(await ev(`(()=>{const p=document.querySelector('[data-plus-row]')?.parentElement.getBoundingClientRect(); return !!p&&p.right<=innerWidth-8})()`), 'wide: the floating + opens the menu inside the screen'); await closeTop(); ok(!(await has(MENU)), 'Escape closes the menu'); }
+// a running session takes the bar's middle: Plan still has its +
+await app.resize(400, 860); await app.go('plan', 900);
+ok(!!(await app.startLiveSession()), 'a session runs'); await S('s.sessionStore.closeModal?.()'); await sleep(900);
+ok(await has('[data-tour="fab-add"]'), 'with a session running, Plan keeps a +');
+await app.go('home'); ok(!(await has('[data-tour="fab-add"]')), 'and Home has none');
 
 ok(app.errors.filter((e) => e.startsWith('EXC')).length === 0, `no page errors ${app.errors.filter((e) => e.startsWith('EXC')).join(' | ')}`);
 console.log(`${passes} passed, ${fails.length} failed`);

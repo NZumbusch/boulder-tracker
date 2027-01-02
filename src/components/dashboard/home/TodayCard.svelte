@@ -1,6 +1,5 @@
 <script lang="ts">
   import { startKind } from '../../../lib/planning/startable';
-  import { fabActions } from '../../../lib/navigation/fabActions.svelte';
   import { formatClockText } from '../../../lib/timeFormat';
   import PainHeadsUp from '../../health/PainHeadsUp.svelte';
   import { openSessionActions } from '../../../lib/sessionActions.svelte';
@@ -104,7 +103,7 @@
           <p class="text-caption text-content-subtle truncate">Next: {nextWhen} · {next.workout.notes || 'Session'}</p>
         {/if}
       </div>
-      {#if !fabActions.showing}<button onclick={() => trainingState.navigate('add')} class="btn btn-secondary shrink-0">Start a session</button>{/if}
+      <button onclick={() => trainingState.navigate('add')} class="btn btn-secondary shrink-0">Start a session</button>
     </div>
   {/each}
   </div>

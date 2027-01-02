@@ -1,6 +1,7 @@
 <script lang="ts">
   /**
-   * The bottom bar (the default on a phone held upright): four destinations and, in the middle, Log - which
+   * The bottom bar (the default on a phone held upright): four destinations and, in the middle, the screen's one + (on
+   * Plan it adds a session on the selected day, elsewhere it opens Log; a hold opens the rest, `lib/navigation/plus`) - which
    * becomes the way back into the session while one is running. The current destination is its icon in the chosen accent
    * with a small dot under it (the rail and the drawer keep their soft pill), the label between them when labels are on.
    */
@@ -8,6 +9,7 @@
   import { trainingState } from '../../lib/state.svelte';
   import { accentClasses } from '../../lib/navigation/accent';
   import { MAIN_ITEMS, type NavItem } from '../../lib/navigation/navItems';
+  import { holdForMenu, plus } from '../../lib/navigation/plus.svelte';
   import SessionBubble from '../workout/SessionBubble.svelte';
 
   const accent = $derived(accentClasses(trainingState.navAccent));
@@ -47,9 +49,12 @@
     <SessionBubble variant="button" />
   {:else}
     <button
-      onclick={() => trainingState.navigate('add')}
+      onclick={() => plus.tap()}
+      use:holdForMenu
       class="flex items-center justify-center w-12 h-12 short:w-10 short:h-10 rounded-full cursor-pointer transition-colors duration-200 active:scale-90 {logActive ? accent.solid : 'bg-surface-elevated text-content-muted'}"
-      aria-label="Log"
+      aria-label={plus.label}
+      aria-haspopup={plus.rows.length ? 'dialog' : undefined}
+      title={plus.rows.length ? `${plus.label} (hold for more)` : plus.label}
       aria-current={logActive ? 'page' : undefined}
       data-tour="nav-add"
     >

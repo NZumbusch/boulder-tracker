@@ -54,6 +54,7 @@
   import NavRail from './components/nav/NavRail.svelte';
   import BottomBar from './components/nav/BottomBar.svelte';
   import Fab from './components/nav/Fab.svelte';
+  import PlusMenu from './components/nav/PlusMenu.svelte';
   import { scrollChrome } from './lib/navigation/scrollChrome.svelte';
   import { initialScrollHide, nextScrollHide, SCROLL_HIDE_END_ZONE, SCROLL_HIDE_TOP_ZONE } from './lib/navigation/scrollHide';
   import { layout } from './lib/navigation/layoutMode.svelte';
@@ -236,7 +237,7 @@
   <div class="flex-1 min-h-0 flex">
   {#if drawerNav && layout.wide}<NavRail />{/if}
   <!-- On a wide screen (a mouse, a window) the thin scrollbar stays, so there is something to grab. -->
-  <div bind:this={scroller} tabindex="-1" onscroll={onContentScroll} class="flex-1 min-w-0 overflow-y-auto overflow-x-hidden outline-none {layout.wide ? '' : 'no-scrollbar'} bg-surface flex flex-col items-center w-full p-4 pt-0 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] {drawerNav ? 'pb-[calc(1rem+env(safe-area-inset-bottom)+var(--fab-b))]' : ''}">
+  <div bind:this={scroller} tabindex="-1" onscroll={onContentScroll} class="flex-1 min-w-0 overflow-y-auto overflow-x-hidden outline-none {layout.wide ? '' : 'no-scrollbar'} bg-surface flex flex-col items-center w-full p-4 pt-0 pl-[max(1rem,env(safe-area-inset-left))] pr-[max(1rem,env(safe-area-inset-right))] {drawerNav ? 'pb-[calc(1rem+env(safe-area-inset-bottom)+var(--fab-b))]' : 'pb-[calc(1rem+var(--fab-b))]'}">
     {#if trainingState.isLoading}
       <div class="flex flex-col items-center justify-center h-full space-y-4">
         <div class="w-8 h-8 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
@@ -306,10 +307,11 @@
   {#if drawerNav}
     <SessionBubble variant="strip" />
     <NavDrawer />
-    <Fab />
   {:else}
   <BottomBar />
   {/if}
+  <Fab />
+  <PlusMenu />
 
   <!-- The live session and its minimised bubble are mounted here, outside
        the view switch, so a running session survives navigating between

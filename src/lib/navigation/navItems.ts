@@ -41,15 +41,34 @@ export function drawerRows(state: { sessionRunning: boolean; syncError: boolean 
 export type FabAction = "log" | "add-to-plan";
 
 /**
- * What the floating + does on a screen, or null for none: log a workout from
- * the overview screens, add a session on the selected day on Plan. Not on
- * Log itself, in Settings, in an editor, or while a session is running (its
- * bubble takes the corner).
+ * What the screen's one + does, or null for none - the floating + and the bottom bar's middle button both ask here, and
+ * no screen has a + of its own beside it (D7). On Plan it adds a session on the selected day, also while a session runs
+ * (no other button there adds one) and in Plan B mode (to Plan B). Elsewhere it opens Log; not on Log itself, in
+ * Settings, or while a session is running (the way back into it takes the place).
  */
 export function fabFor(view: ViewType, state: { sessionRunning: boolean; inEditor: boolean }): FabAction | null {
+  if (view === "plan") return "add-to-plan";
   if (state.sessionRunning || state.inEditor) return null;
-  if (view === "add" || view === "settings") return null;
-  return view === "plan" ? "add-to-plan" : "log";
+  return view === "add" || view === "settings" ? null : "log";
+}
+
+/** A row of the menu a held + opens. */
+export interface PlusRow {
+  id: "log" | "plan" | "test" | "timer";
+  label: string;
+  icon: string;
+}
+
+/** The rows of the held +'s menu, top to bottom (the last is nearest the thumb); none while a Plan B is edited. */
+export function plusMenu(state: { sessionRunning: boolean; inEditor: boolean }): PlusRow[] {
+  if (state.inEditor) return [];
+  const rows: PlusRow[] = [
+    { id: "timer", label: "Timer", icon: "ic:baseline-timer" },
+    { id: "test", label: "Record a test", icon: "ic:baseline-insights" },
+    { id: "plan", label: "Add to the plan", icon: "ic:baseline-edit-calendar" },
+  ];
+  if (!state.sessionRunning) rows.push({ id: "log", label: "Log a session", icon: "ic:baseline-edit" });
+  return rows;
 }
 
 /** The top bar's first button: the menu on a main screen, back on a nested page (Android's rule). */
