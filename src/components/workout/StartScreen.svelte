@@ -124,8 +124,8 @@
       >
         <Icon icon="ic:baseline-insights" class="text-lg text-content-muted" />
         <span class="min-w-0">
-          <span class="text-label font-bold block">Log a test</span>
-          <span class="text-caption text-content-subtle block">Record a result</span>
+          <span class="text-label font-bold block">Record a test</span>
+          <span class="text-caption text-content-subtle block">A result, like max pull-ups</span>
         </span>
       </button>
     </div>

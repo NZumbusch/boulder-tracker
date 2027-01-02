@@ -875,7 +875,7 @@
       <div class="pt-3 border-t border-border space-y-2">
         <div class="flex items-center justify-between">
           <h4 class="text-section uppercase text-content-muted flex items-center gap-1.5">Tests <InfoButton term="tests" /></h4>
-          <button onclick={handleAddBenchmark} class="chip text-primary hover:bg-surface-elevated transition-colors" aria-label="Add a test result">Add test</button>
+          <button onclick={handleAddBenchmark} class="chip text-primary hover:bg-surface-elevated transition-colors" >Record a test</button>
         </div>
 
         {#if isAddingBenchmark}

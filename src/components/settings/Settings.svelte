@@ -350,7 +350,7 @@
         list="quickLogActions"
         title="Log… (Home)"
         hint="What the pencil on Home offers, and in which order."
-        labels={{ pain: 'Log pain', bodyweight: 'Bodyweight', send: 'Outdoor send', benchmark: 'Test result' }}
+        labels={{ pain: 'Log pain', bodyweight: 'Bodyweight', send: 'Outdoor send', benchmark: 'Record a test' }}
       />
       <TunablesSettings topic="layout" title="Home lists" ids={['home.recentActivityCount', 'home.progressBenchmarks']} />
     </div>

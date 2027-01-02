@@ -121,7 +121,7 @@ export const TOUR_STEPS: TourStep[] = ([
     view: "add",
     target: "add-plan",
     title: "Plan or test",
-    body: "Plan a session for another day, log one you already did, record a test result like max pull-ups, or open the timer without a session."
+    body: "Plan a session for another day, log one you already did, record a test like max pull-ups, or open the timer without a session."
   },
   {
     view: "history",

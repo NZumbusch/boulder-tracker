@@ -14,6 +14,7 @@ const RETIRED: { item: string; word: RegExp }[] = [
   { item: '2.1 "Log…" and "Log as text"', word: /\bquick log\b/i },
   { item: '2.2 "Log"', word: /\blog a workout\b/i },
   { item: '2.5 area names', word: /\bsystemic\b|\barms \/ pulling\b/i },
+  { item: '2.8 "Record a test"', word: /\b(add|log) a test\b|\badd test\b|\badd a test result\b/i },
   { item: '2.3 "phase"', word: /\btraining blocks?\b|\bblock (manager|review|note)\b|\b(this|the current|the next|a new|new) block\b|\bblocks of weeks\b|\boverlapping blocks\b/i },
 ];
 

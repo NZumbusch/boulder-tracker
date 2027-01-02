@@ -166,7 +166,7 @@
 <div bind:this={root} class="space-y-4 p-5 bg-surface/80 rounded-card border border-border animate-in zoom-in-95 shadow-card">
   {#if !inSheet}
     <div class="flex items-center justify-between px-1">
-      <h3 class="text-title text-content">Record a test result</h3>
+      <h3 class="text-title text-content">Record a test</h3>
       <button onclick={onCancel} class="btn-icon -mr-2" aria-label="Close">
         <Icon icon="ic:baseline-close" class="text-xl" />
       </button>
