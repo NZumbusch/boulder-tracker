@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { TUNABLES, defaultTunables, validateTunables, resetTopic, num, flag } from "./tunables";
+import { TUNABLES, changedReadinessModel, defaultTunables, validateTunables, resetTopic, num, flag } from "./tunables";
 
 describe("TUNABLES registry", () => {
   it("has unique ids and defaults inside their ranges", () => {
@@ -64,5 +64,13 @@ describe("fatigue-log reminder switch", () => {
     expect(validateTunables({})["alerts.fatigueReminder"]).toBe(true);
     expect(validateTunables({ "alerts.fatigueReminder": false })["alerts.fatigueReminder"]).toBe(false);
     expect(validateTunables({ "alerts.fatigueReminder": "no" })["alerts.fatigueReminder"]).toBe(true);
+  });
+});
+
+describe("changedReadinessModel", () => {
+  it("lists the score's model settings that differ from the default, not layout ones or the day-signal threshold", () => {
+    const values = { ...defaultTunables(), "fatigue.halfLifeDays": 5, "readiness.bodyBatteryLow": 30, "alerts.backupDays": 30 };
+    expect(changedReadinessModel(values).map((d) => d.id)).toEqual(["fatigue.halfLifeDays"]);
+    expect(changedReadinessModel(defaultTunables())).toEqual([]);
   });
 });

@@ -48,7 +48,7 @@ export const TOUR_STEPS: TourStep[] = ([
     view: "home",
     target: "home-thisWeek",
     title: "This week",
-    body: "Load done so far against what's planned. The (?) buttons around the app explain terms like load and ACWR.",
+    body: "Load done so far against what's planned. The (?) buttons around the app explain terms like load and the load ratio.",
   },
   {
     view: "home",

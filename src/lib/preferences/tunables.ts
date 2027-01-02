@@ -169,6 +169,14 @@ export function validateTunables(raw: unknown): Tunables {
   return result;
 }
 
+/** Tunables that change the readiness score itself (not `readiness.bodyBatteryLow`, which only feeds Home's day signals). */
+const READINESS_MODEL = (id: string) => (/^(readiness|acwr|fatigue)\./.test(id) && id !== "readiness.bodyBatteryLow");
+
+/** The readiness model's settings that differ from their defaults: Home marks a score made with them "custom model". */
+export function changedReadinessModel(values: Tunables): TunableDef[] {
+  return TUNABLES.filter((def) => READINESS_MODEL(def.id) && values[def.id] !== undefined && values[def.id] !== def.default);
+}
+
 /** `values` with every entry of `topic` back at its default. */
 export function resetTopic(values: Tunables, topic: TunableTopic): Tunables {
   const next = { ...values };

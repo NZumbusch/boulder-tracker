@@ -16,8 +16,10 @@ import {
   MAX_HRV_PENALTY,
   SLEEP_SCORE_LOW_THRESHOLD,
   DEFAULT_READINESS_CONFIG,
+  lastSeenReadings,
 } from "./readiness";
 import { ACWR_HIGH_RISK_RATIO, type RollingAcwrResult } from "./loadAnalytics";
+import { formatDay } from "../format";
 
 function makeWorkout(overrides: Partial<Workout>): Workout {
   return {
@@ -528,5 +530,37 @@ describe("one tired area", () => {
     expect(on.score!).toBeCloseTo(off.score! - on.penalties.area);
     const maxed = computeReadiness({ ...base, fatigue: { ...fatigue, arms: 10 } }, { ...DEFAULT_READINESS_CONFIG, tiredArea: true });
     expect(maxed.penalties.area).toBe(MAX_AREA_PENALTY);
+  });
+});
+
+describe("readiness copy (stage 1.5)", () => {
+  const fatigue = { fingers: 5, core: 5, systemic: 5 };
+  const sufficientAcwr = (ratio: number): RollingAcwrResult => ({ acuteLoad: 0, chronicLoad: 0, ratio, daysCovered: 28, sufficient: true, activeWeeks: 4 });
+
+  it("says since when a reading is missing, apart from one it never had", () => {
+    const stale = computeReadiness({ fatigue, acwr: sufficientAcwr(1), lastSeen: { sleep: "2026-12-28", hrv: "2026-12-28" } });
+    expect(stale.confidence).toBe(`Fatigue, load ratio only - no sleep or HRV since ${formatDay("2026-12-28", { weekday: "short" })}.`);
+    const never = computeReadiness({ fatigue, acwr: sufficientAcwr(1) });
+    expect(never.confidence).toBe("Fatigue, load ratio only - no sleep, HRV yet.");
+    const both = computeReadiness({ fatigue, acwr: sufficientAcwr(1), lastSeen: { hrv: "2026-12-30" } });
+    expect(both.confidence).toBe(`Fatigue, load ratio only - no HRV since ${formatDay("2026-12-30", { weekday: "short" })}; no sleep yet.`);
+  });
+
+  it("calls a reading today without 14 days behind it no baseline yet", () => {
+    const r = computeReadiness({ fatigue, acwr: sufficientAcwr(1), hrv: 60, lastSeen: { hrv: "2027-01-02" } });
+    expect(r.confidence).toContain("no sleep, HRV baseline yet");
+  });
+
+  it("leads with what cost the most: moderate fatigue before a load that cost nothing", () => {
+    const r = computeReadiness({ fatigue, acwr: sufficientAcwr(0.5) });
+    expect(r.penalties.fatigue).toBeGreaterThan(10);
+    expect(r.penalties.acwr).toBe(0);
+    expect(r.advice).toMatch(/^Fatigue from recent sessions is moderate \(5\.0\/10\); the last week was well below your usual load\.$/);
+  });
+
+  it("finds the last sleep and HRV day on or before today", () => {
+    const m = (metricId: string, date: string, value = 70) => ({ id: metricId + date, metricId, date, value }) as DailyMetricEntry;
+    const seen = lastSeenReadings([m("sleep-score", "2026-12-20"), m("sleep-duration", "2026-12-28", 7.5), m("hrv", "2026-12-27"), m("hrv", "2027-01-05"), m("sleep-score", "2026-12-30", 0)], "2027-01-02");
+    expect(seen).toEqual({ sleep: "2026-12-28", hrv: "2026-12-27" });
   });
 });

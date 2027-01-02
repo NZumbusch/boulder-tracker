@@ -1,6 +1,7 @@
 import { inSentence } from "../pain/issues";
 import type { Workout, DailyMetricEntry } from "../types";
 import { toUtcDayIndex } from "../dateUtils";
+import { formatDay } from "../format";
 import { loggedMetrics } from "./metricValues";
 import { ACWR_HIGH_RISK_RATIO, type RollingAcwrResult } from "./loadAnalytics";
 import { EXTERNAL_WORKOUT_PREFIX } from "../activity/externalLoad";
@@ -210,6 +211,20 @@ export interface ReadinessInputs {
    * name. Absent with nothing open - no pain isn't missing data.
    */
   pain?: { level: number; label: string };
+  /**
+   * The day ("YYYY-MM-DD") of the latest sleep (score or hours) and HRV reading there is, today's or older. With one,
+   * a missing reading today is stale ("no sleep since Mon, Dec 28"), not "never had" ("no sleep yet").
+   */
+  lastSeen?: { sleep?: string; hrv?: string };
+}
+
+/** The latest day with a sleep reading (score or hours) and an HRV reading, on or before `todayIso` (`lastSeen`). */
+export function lastSeenReadings(dailyMetrics: DailyMetricEntry[], todayIso: string): NonNullable<ReadinessInputs["lastSeen"]> {
+  const latest = (ids: string[]) =>
+    loggedMetrics(dailyMetrics).reduce<string | undefined>((best, m) => (ids.includes(m.metricId) && m.date <= todayIso && (!best || m.date > best) ? m.date : best), undefined);
+  const sleep = latest(["sleep-score", "sleep-duration"]);
+  const hrv = latest(["hrv"]);
+  return { ...(sleep ? { sleep } : {}), ...(hrv ? { hrv } : {}) };
 }
 
 export interface ReadinessResult {
@@ -219,7 +234,7 @@ export interface ReadinessResult {
   /** Describes state and its implication; deliberately never issues a training instruction - the athlete has context the app doesn't. */
   advice: string;
   inputsUsed: { fatigue: boolean; acwr: boolean; sleep: boolean; hrv: boolean; pain: boolean };
-  /** Names which inputs actually fed the score, e.g. "Fatigue only - no HRV baseline yet". */
+  /** Names which inputs fed the score and what is missing, and since when: "Fatigue, load ratio only - no sleep or HRV since Mon, Dec 28". */
   confidence: string;
   /**
    * Points each input took off `READINESS_BASE_SCORE`, before clamping -
@@ -258,6 +273,8 @@ export const TIRED_AREA = 7;
 export const MAX_AREA_PENALTY = 15;
 export const HRV_DIP_THRESHOLD_PCT = 0.1;
 export const READINESS_GOOD_THRESHOLD = 70;
+/** Fatigue that costs this many points is named in the advice even when it is not "elevated" (7/10 or more). */
+export const MODERATE_FATIGUE_COST = 10;
 
 /**
  * The user-adjustable parts of the readiness model (Settings -> Training
@@ -326,10 +343,16 @@ function compositeFatigue(fatigue: ReadinessInputs["fatigue"]): number | undefin
   return weightTotal > 0 ? weightedSum / weightTotal : undefined;
 }
 
+/** "sleep", "sleep or HRV", "a, b or c". */
+function orList(names: string[]): string {
+  return names.length <= 1 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} or ${names.at(-1)}`;
+}
+
 function capitalize(s: string): string {
   return s.length > 0 ? s.charAt(0).toUpperCase() + s.slice(1) : s;
 }
 
+/** The advice, its clauses led by the one that cost the most points (the headline is the biggest deduction). */
 function buildAdvice(config: ReadinessConfig, args: {
   fatigueUsed: boolean;
   fatigueComposite: number | undefined;
@@ -346,45 +369,52 @@ function buildAdvice(config: ReadinessConfig, args: {
   painUsed?: boolean;
   pain?: { level: number; label: string };
   tired?: TiredArea[];
+  penalties: ReadinessResult["penalties"];
 }): string {
-  const clauses: string[] = [];
+  const p = args.penalties;
+  // Each clause with the points it stands for; the sort is stable, so equal ones keep this order.
+  const weighted: { text: string; cost: number }[] = [];
+  const clauses = { push: (text: string, cost = 0) => weighted.push({ text, cost }) };
 
   // One area still tired is worth saying even when the whole reads fine: "arms are still tired (7.1): go easy on pulling".
   if (args.tired && args.tired.length > 0) {
     const names = args.tired.map((t) => `${t.label} (${t.value.toFixed(1)})`);
     const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
-    clauses.push(`${list} ${args.tired.length === 1 && (args.tired[0].axis === "core" || args.tired[0].axis === "systemic") ? "is" : "are"} still tired: ${args.tired.map((t) => AREA_HINT[t.axis]).join(", ")}`);
+    clauses.push(`${list} ${args.tired.length === 1 && (args.tired[0].axis === "core" || args.tired[0].axis === "systemic") ? "is" : "are"} still tired: ${args.tired.map((t) => AREA_HINT[t.axis]).join(", ")}`, Math.max(p.area, p.fatigue));
   }
 
   if (args.fatigueUsed && args.fatigueComposite! >= 7) {
-    clauses.push(args.fatigueFingers === false ? "whole-body fatigue is elevated" : "fingers and systemic fatigue are elevated");
+    clauses.push(args.fatigueFingers === false ? "whole-body fatigue is elevated" : "fingers and systemic fatigue are elevated", p.fatigue);
+  } else if (args.fatigueUsed && p.fatigue >= MODERATE_FATIGUE_COST && !(args.tired && args.tired.length > 0)) {
+    // Not "elevated", but it is what the score lost most to: say so rather than lead with something that cost nothing.
+    clauses.push(`fatigue from recent sessions is moderate (${args.fatigueComposite!.toFixed(1)}/10)`, p.fatigue);
   } else if (args.fatigueUsed && args.fatigueComposite! <= 3) {
     clauses.push(args.fatigueFingers === false ? "fatigue is low - you feel fresh" : "fatigue is low - fingers and systemic feel fresh");
   }
 
   if (args.acwrUsed && args.acwr.ratio! > config.acwrHighRisk) {
-    clauses.push("the last week was well above your usual load");
+    clauses.push("the last week was well above your usual load", p.acwr);
   } else if (args.acwrUsed && args.acwr.ratio! < 0.8) {
     clauses.push("the last week was well below your usual load");
   }
 
   if (args.sleepUsed && args.sleep !== undefined && args.sleep < config.sleepLow) {
-    clauses.push("sleep score is below usual");
+    clauses.push("sleep score is below usual", p.sleep);
   } else if (args.sleepUsed && args.sleep === undefined && args.sleepHours! < config.sleepShortHours) {
-    clauses.push(`sleep was short (${args.sleepHours!.toFixed(1)} h${args.napHours > 0 ? " with naps" : ""})`);
+    clauses.push(`sleep was short (${args.sleepHours!.toFixed(1)} h${args.napHours > 0 ? " with naps" : ""})`, p.sleep);
   }
 
   if (args.hrvUsed && args.hrvDipPct > config.hrvDip) {
-    clauses.push("HRV is down from your 14-day baseline");
+    clauses.push("HRV is down from your 14-day baseline", p.hrv);
   }
 
   if (args.painUsed && args.pain && args.pain.level >= 3) {
-    clauses.push(`your ${inSentence(args.pain.label)} is still at ${Math.round(args.pain.level)}/10`);
+    clauses.push(`your ${inSentence(args.pain.label)} is still at ${Math.round(args.pain.level)}/10`, p.pain);
   }
 
-  if (clauses.length === 0) return "Fatigue and load look manageable.";
+  if (weighted.length === 0) return "Fatigue and load look manageable.";
 
-  const [first, ...rest] = clauses;
+  const [first, ...rest] = [...weighted].sort((a, b) => b.cost - a.cost).map((c) => c.text);
   return rest.length > 0 ? `${capitalize(first)}; ${rest.join("; ")}.` : `${capitalize(first)}.`;
 }
 
@@ -392,35 +422,48 @@ function buildConfidence(
   inputsUsed: ReadinessResult["inputsUsed"],
   acwr: RollingAcwrResult,
   use: ReadinessConfig["use"],
+  lastSeen: ReadinessInputs["lastSeen"] = {},
+  hrvToday = false,
 ): string {
   const present: string[] = [];
   const missing: string[] = [];
+  /** Inputs that had readings, just none today: by the day of the last one. */
+  const stale = new Map<string, string[]>();
+  const staleOr = (name: string, day: string | undefined) => {
+    if (!day) return missing.push(name);
+    stale.set(day, [...(stale.get(day) ?? []), name]);
+  };
 
   // An input switched off in Settings is neither present nor missing.
   if (inputsUsed.fatigue) present.push("fatigue");
   else if (use.fatigue) missing.push("fatigue");
 
-  if (inputsUsed.acwr) present.push("load (ACWR)");
+  if (inputsUsed.acwr) present.push("load ratio");
   else if (!use.acwr) { /* off */ }
   else if (acwr.ratio !== undefined && !acwr.sufficient) {
-    missing.push(acwr.insufficientReason === "break" ? "load (building up again after a break - needs 3 of the last 4 weeks logged)" : "load (still building a 28-day history)");
+    missing.push(acwr.insufficientReason === "break" ? "load ratio (building up again after a break - needs 3 of the last 4 weeks logged)" : "load ratio (still building a 28-day history)");
   }
-  else missing.push("load");
+  else missing.push("load ratio");
 
   if (inputsUsed.sleep) present.push("sleep");
-  else if (use.sleep) missing.push("sleep");
+  else if (use.sleep) staleOr("sleep", lastSeen.sleep);
 
-  if (inputsUsed.hrv) present.push("HRV baseline");
-  else if (use.hrv) missing.push("HRV baseline");
+  if (inputsUsed.hrv) present.push("HRV");
+  // A reading today without 14 days to compare it with is "no baseline yet", however old the last one is.
+  else if (use.hrv) hrvToday ? missing.push("HRV baseline") : staleOr("HRV", lastSeen.hrv);
 
   // Pain only ever adds to the picture: nothing open isn't "missing".
   if (inputsUsed.pain) present.push("open pain");
 
   const allOn = use.fatigue && use.acwr && use.sleep && use.hrv;
-  if (missing.length === 0 && allOn) return "Full picture - fatigue, load, sleep and HRV all available.";
-  if (missing.length === 0 && present.length > 0) return `${capitalize(present.join(", "))} - everything you've switched on.`;
-  if (present.length === 0) return "No inputs available yet.";
-  return `${capitalize(present.join(", "))} only - no ${missing.join(", ")} yet.`;
+  if (missing.length === 0 && stale.size === 0 && allOn) return "Full picture - fatigue, load ratio, sleep and HRV all available.";
+  if (missing.length === 0 && stale.size === 0 && present.length > 0) return `${capitalize(present.join(", "))} - everything you've switched on.`;
+  if (present.length === 0 && stale.size === 0) return "No inputs available yet.";
+  const gaps = [
+    ...[...stale].sort(([a], [b]) => a.localeCompare(b)).map(([day, names]) => `no ${orList(names)} since ${formatDay(day, { weekday: "short" })}`),
+    ...(missing.length ? [`no ${missing.join(", ")} yet`] : []),
+  ];
+  return present.length === 0 ? `${capitalize(gaps.join("; "))}.` : `${capitalize(present.join(", "))} only - ${gaps.join("; ")}.`;
 }
 
 function readinessStatus(score: number): ReadinessStatus {
@@ -498,9 +541,9 @@ export function computeReadiness(inputs: ReadinessInputs, config: ReadinessConfi
   return {
     score,
     status: readinessStatus(score),
-    advice: buildAdvice({ ...config, sleepShortHours }, { tired, fatigueUsed, fatigueComposite, fatigueFingers: fatigue.fingers !== undefined, acwrUsed, acwr, sleepUsed, sleep, sleepHours, napHours, hrvUsed, hrvDipPct, painUsed, pain: inputs.pain }),
+    advice: buildAdvice({ ...config, sleepShortHours }, { penalties, tired, fatigueUsed, fatigueComposite, fatigueFingers: fatigue.fingers !== undefined, acwrUsed, acwr, sleepUsed, sleep, sleepHours, napHours, hrvUsed, hrvDipPct, painUsed, pain: inputs.pain }),
     inputsUsed,
-    confidence: buildConfidence(inputsUsed, acwr, use),
+    confidence: buildConfidence(inputsUsed, acwr, use, inputs.lastSeen, hrv !== undefined),
     penalties,
   };
 }

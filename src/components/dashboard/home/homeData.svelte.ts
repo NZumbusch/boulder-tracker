@@ -1,7 +1,7 @@
 import { painLevelOn } from '../../../lib/pain/issues';
 import { trainingState } from '../../../lib/state.svelte';
 import { getWeekIdRange, getWeekId, getWeekDates, localIsoDate } from '../../../lib/dateUtils';
-import { computeFatigueDecay, computeHrvBaseline, computeReadiness } from '../../../lib/analytics/readiness';
+import { computeFatigueDecay, computeHrvBaseline, computeReadiness, lastSeenReadings } from '../../../lib/analytics/readiness';
 import { calculateRollingAcwr } from '../../../lib/analytics/loadAnalytics';
 import { daySignals, usualPlannedLoad } from '../../../lib/analytics/daySignals';
 import { isLoggedMetricValue } from '../../../lib/analytics/metricValues';
@@ -55,6 +55,8 @@ export class HomeData {
       hrv: this.todaysMetric('hrv')?.value,
       hrvBaseline: this.hrvBaseline,
       pain: painLevelOn(trainingState.painIssues, trainingState.painLogs, this.todayIso),
+      // When the last sleep and HRV readings were, so a gap of a few days reads "since Mon, Dec 28", not "yet".
+      lastSeen: lastSeenReadings(trainingState.dailyMetrics, this.todayIso),
     }, trainingState.readinessConfig),
   );
 

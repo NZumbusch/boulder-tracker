@@ -10,9 +10,12 @@
   import { cubicOut } from 'svelte/easing';
   import { motionMs } from '../../../lib/motion';
   import { READINESS_WORD } from '../../../lib/home/readinessWords';
+  import { changedReadinessModel } from '../../../lib/preferences/tunables';
 
   let { data }: { data: HomeData } = $props();
   const readiness = $derived(data.readiness);
+  // The score is made with changed model settings (half-lives, thresholds, what counts): say so, quietly, with a way there.
+  const customModel = $derived(readiness.score !== undefined ? changedReadinessModel(trainingState.tunables) : []);
   const STATUS_COLOR: Record<ReadinessStatus, string> = {
     good: 'text-status-good',
     caution: 'text-status-caution',
@@ -120,7 +123,12 @@
     </div>
   </button>
   <div class="min-w-0 space-y-1.5">
-    <span class="text-section uppercase {STATUS_COLOR[readiness.status]}">{READINESS_WORD[readiness.status]}</span>
+    <div class="flex items-baseline gap-2 flex-wrap">
+      <span class="text-section uppercase {STATUS_COLOR[readiness.status]}">{READINESS_WORD[readiness.status]}</span>
+      {#if customModel.length > 0}
+        <button onclick={() => trainingState.uiStore.openSettingsPage('model')} class="tap text-caption text-content-subtle underline decoration-dotted underline-offset-2" aria-label="Custom model: {customModel.length} readiness setting{customModel.length === 1 ? '' : 's'} changed from the default. Open Training model settings">custom model</button>
+      {/if}
+    </div>
     <p class="text-body text-content leading-snug">{summary}</p>
     <!-- Stays put when the breakdown opens: hiding it made the card jump. -->
     {#if canExpand}
