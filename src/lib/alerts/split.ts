@@ -12,8 +12,3 @@ export function isHousekeeping(alert: Pick<HomeAlert, "id">): boolean {
 export function splitAlerts<A extends Pick<HomeAlert, "id">>(alerts: readonly A[]): { signals: A[]; housekeeping: A[] } {
   return { signals: alerts.filter((a) => !isHousekeeping(a)), housekeeping: alerts.filter(isHousekeeping) };
 }
-
-/** Home's Alerts count: the rows it shows - each signal, and one row for all the housekeeping. */
-export function shownAlertCount(split: { signals: readonly unknown[]; housekeeping: readonly unknown[] }): number {
-  return split.signals.length + (split.housekeeping.length > 0 ? 1 : 0);
-}

@@ -3,7 +3,6 @@
   import UpdateCard from '../update/UpdateCard.svelte';
   import AndroidAppCard from './AndroidAppCard.svelte';
   import CheckInStrip from './home/CheckInStrip.svelte';
-  import CheckinCard from './home/CheckinCard.svelte';
   import { updater } from '../../lib/update/updater.svelte';
   /**
    * Home: a header (date, phase and phase week, Log…) and
@@ -18,7 +17,7 @@
   import ChecklistCard from './home/ChecklistCard.svelte';
   import ReadinessSheet from './home/ReadinessSheet.svelte';
   import { hasAnyData, isHiddenWhileNew } from '../../lib/home/newUser';
-  import AlertsCard from './home/AlertsCard.svelte';
+  import NeedsALookCard from './home/NeedsALookCard.svelte';
   import ProgressCard from './home/ProgressCard.svelte';
   import CragsCard from './home/CragsCard.svelte';
   import TodayCard from './home/TodayCard.svelte';
@@ -141,17 +140,16 @@
        ones. The header above isn't part of this list - always shown, first. -->
   {#if updater.showBanner}<UpdateCard compact />{/if}
   <AndroidAppCard />
-  <CheckinCard />
 
   <div data-tour="home-today"><TodayCard {data} showReadiness={hasData} onReadiness={() => (readinessOpen = true)} /></div>
   <div data-tour="home-checkIn" class="empty:hidden"><CheckInStrip {data} {hasData} onBodyweight={logBodyweight} /></div>
   {#if trainingState.homeSections.some((s) => s.id === 'thisWeek' && s.visible)}<div data-tour="home-thisWeek"><ThisWeekCard {data} /></div>{/if}
+  {#if hasData}<div data-tour="home-alerts" class="empty:hidden"><NeedsALookCard {data} /></div>{/if}
 
   {#each trainingState.homeSections as section (section.id)}
     {#if section.visible && !isHiddenWhileNew(section.id, trainingState.simpleHome, hasData)}
       <CollapsibleCard id={section.id}>
       {#if section.id === 'checklist'}<ChecklistCard onBodyweight={logBodyweight} />
-      {:else if section.id === 'alerts'}<AlertsCard {data} />
       {:else if section.id === 'progress'}<ProgressCard {data} />
       {:else if section.id === 'crags'}<CragsCard {data} />
       {:else if section.id === 'timer'}<TimerCard />
