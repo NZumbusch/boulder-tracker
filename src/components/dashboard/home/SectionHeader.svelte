@@ -10,7 +10,7 @@
   import { getContext, type Snippet } from 'svelte';
   import { HOME_COLLAPSE, type HomeCollapse } from '../../../lib/home/collapse';
 
-  let { label, subtitle, note, info, action }: {
+  let { label, subtitle, note, info, action, onOpen }: {
     label: string;
     subtitle?: string;
     note?: { has: boolean; open: () => void; what: string };
@@ -18,6 +18,8 @@
     info?: TermId;
     /** A control at the right end of the title row (dismiss, snooze). */
     action?: Snippet;
+    /** Makes the title a button that opens more (with a chevron). */
+    onOpen?: () => void;
   } = $props();
 
   // Inside a Home card the title folds and opens it (CollapsibleCard); anywhere else it is plain text.
@@ -36,7 +38,12 @@
 <div class="flex items-start justify-between gap-3 {foldable ? 'cursor-pointer' : ''}" onclick={headerClick}>
 <div class="min-w-0 flex-1">
   <div class="flex items-center gap-1.5">
-    {#if foldable}
+    {#if onOpen}
+      <button type="button" onclick={onOpen} class="tap inline-flex items-center gap-1 min-h-10 -my-2.5 text-left">
+        <span class="text-section uppercase text-content-muted">{label}</span>
+        <Icon icon="ic:baseline-chevron-right" class="text-base text-content-subtle" />
+      </button>
+    {:else if foldable}
       <button type="button" onclick={() => collapse!.toggle()} aria-expanded={!folded} class="tap inline-flex items-center gap-1 min-h-10 -my-2.5 text-left">
         <span class="text-section uppercase text-content-muted">{label}</span>
         <Icon icon="ic:baseline-chevron-right" class="text-base text-content-subtle transition-transform {folded ? '' : 'rotate-90'}" />

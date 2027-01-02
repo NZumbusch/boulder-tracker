@@ -145,6 +145,7 @@
 
   <div data-tour="home-today"><TodayCard {data} showReadiness={hasData} onReadiness={() => (readinessOpen = true)} /></div>
   <div data-tour="home-checkIn" class="empty:hidden"><CheckInStrip {data} {hasData} onBodyweight={logBodyweight} /></div>
+  {#if trainingState.homeSections.some((s) => s.id === 'thisWeek' && s.visible)}<div data-tour="home-thisWeek"><ThisWeekCard {data} /></div>{/if}
 
   {#each trainingState.homeSections as section (section.id)}
     {#if section.visible && !isHiddenWhileNew(section.id, trainingState.simpleHome, hasData)}
@@ -154,7 +155,6 @@
       {:else if section.id === 'progress'}<ProgressCard {data} />
       {:else if section.id === 'crags'}<CragsCard {data} />
       {:else if section.id === 'timer'}<TimerCard />
-      {:else if section.id === 'thisWeek'}<ThisWeekCard {data} />
       {:else if section.id === 'weekRecap'}<WeekRecapCard {data} />
       {:else if section.id === 'trainingBlock'}<TrainingBlockCard {data} />
       {:else if section.id === 'competition'}<NextGoalCard {data} />

@@ -51,9 +51,9 @@ export async function openApp({ url = 'http://localhost:5199/#/home', width = 40
     withTour,
     setTheme,
     /** Looks around with the example data (no banner trouble: it is cropped by `crop` if you ask), and skips the welcome. */
-    async startExample() { await withTour('await t.startExample()'); await wait(4000); await withState('s.welcomeDone=true'); },
+    async startExample() { await withTour('await t.startExample()'); await wait(4000); await withState('s.setWelcomeDone(true)'); },
     /** Skips the first-run welcome on an empty install. */
-    skipWelcome: () => withState('s.welcomeDone=true'),
+    skipWelcome: () => withState('s.setWelcomeDone(true)'),
     /** Navigates through the app's own state ('home' | 'plan' | 'add' | 'history' | 'analytics' | 'settings'). */
     async go(view, ms = 1200) { await withState(`s.navigate(${JSON.stringify(view)})`); await wait(ms); },
     setTunable: (id, value) => withState(`s.setTunable(${JSON.stringify(id)}, ${JSON.stringify(value)})`),

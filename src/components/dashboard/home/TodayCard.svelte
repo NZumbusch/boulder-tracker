@@ -9,14 +9,12 @@
    */
   import { trainingState } from '../../../lib/state.svelte';
   import type { HomeData } from './homeData.svelte';
-  import type { Workout } from '../../../lib/types';
   import { openWorkout } from '../../../lib/workoutModal.svelte';
   import { summarizeSession } from '../../../lib/planning/sessionSummary';
-  import { missedWorkouts, workoutDay } from '../../../lib/planning/weekStatus';
+  import { workoutDay } from '../../../lib/planning/weekStatus';
   import { sortWorkoutsBySchedule } from '../../../lib/planning/sortWorkouts';
   import { joinParts } from './format';
   import { nextPlannedSession } from '../../../lib/home/nextSession';
-  import { showUndo } from '../../../lib/toast.svelte';
   import SectionHeader from './SectionHeader.svelte';
   import ListRow from '../../common/ListRow.svelte';
   import Icon from '@iconify/svelte';
@@ -49,22 +47,10 @@
     ),
   );
   const undecidedToday = $derived(todaysWorkouts.some((w) => w.planB && !w.planB.decided));
-  // Earlier sessions this week that were neither logged nor skipped.
-  const missed = $derived(missedWorkouts(data.weekWorkouts, data.todayName, trainingState.doneByImportIds));
-  let showMissed = $state(false);
   // Nothing left to do today: say whether that is a rest day or a finished one, and what comes next.
   const doneToday = $derived(data.weekWorkouts.some((w) => w.status === 'completed' && workoutDay(w) === data.todayName));
   const next = $derived(nextPlannedSession(data.asOf, (id) => trainingState.getPlannedWorkoutsForWeek(id)));
   const nextWhen = $derived(next ? (next.daysAhead === 1 ? 'Tomorrow' : formatDay(next.date, { weekday: 'short' })) : '');
-  /** "Skip": keeps the session in the plan (and its planned load) but marks every slot skipped, so it stops counting as missed. */
-  async function skipWorkout(workout: Workout) {
-    const before = $state.snapshot(workout) as Workout;
-    showUndo(`Skipped "${workout.notes || 'Session'}"`, async () => { await trainingState.saveWorkout(before); });
-    await trainingState.saveWorkout({
-      ...$state.snapshot(workout) as Workout,
-      exercises: workout.exercises.map((slot) => ({ ...slot, skipped: true })),
-    });
-  }
 </script>
 
 <div class="card space-y-1">
@@ -120,28 +106,6 @@
     </div>
   {/each}
   </div>
-  {#if trainingState.homeDetails['today.missed'] && missed.length > 0}
-    <div class="pt-1 border-t border-border/60">
-      <button onclick={() => showMissed = !showMissed} class="btn-quiet w-full justify-start gap-1 text-label text-content-muted hover:text-content" aria-expanded={showMissed}>
-        <Icon icon="ic:baseline-chevron-right" class="text-base transition-transform {showMissed ? 'rotate-90' : ''}" />
-        Missed this week <span class="px-1.5 rounded-full bg-status-caution/15 text-status-caution text-caption tabular-nums">{missed.length}</span>
-      </button>
-      {#if showMissed}
-        <div class="divide-y divide-border mt-1">
-          {#each missed as workout (workout.id)}
-            <div class="flex items-center gap-2 py-1.5">
-              <div class="min-w-0 flex-1">
-                <p class="text-label text-content truncate">{workout.notes || 'Session'}</p>
-                <p class="text-caption text-content-subtle">{workout.dayOfWeek}</p>
-              </div>
-              <button onclick={() => openWorkout(workout)} class="btn text-primary bg-primary/10 hover:bg-primary/20 shrink-0">Open</button>
-              <button onclick={() => skipWorkout(workout)} class="btn btn-secondary shrink-0">Skip</button>
-            </div>
-          {/each}
-        </div>
-      {/if}
-    </div>
-  {/if}
   {#if showReadiness}
     <button onclick={onReadiness} class="tap w-full min-h-11 flex items-start gap-2 pt-2.5 pb-1 text-left border-t border-border/60" aria-label="Readiness: {ready.lead}{ready.rest ? `, ${ready.rest}` : ''}. Why this score" data-tour="home-readiness">
       <span class="text-body h-[1lh] shrink-0 flex items-center" aria-hidden="true"><span class="w-2 h-2 rounded-full {TONE[data.readiness.status].dot}"></span></span>
