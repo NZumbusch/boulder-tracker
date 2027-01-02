@@ -164,6 +164,7 @@ class CalendarSyncStore {
       blocks: trainingState.trainingBlocks,
       exerciseTypes: trainingState.exerciseTypes,
       options: this.options,
+      learned: trainingState.learnedDurations,
       fromDay,
       toDay,
       today,
@@ -180,7 +181,7 @@ class CalendarSyncStore {
       log.info("sync", `Calendar: session ${move.sessionId} was moved in the calendar but is ${w ? w.status : "gone"} now - not moved in the app`);
       return false;
     }
-    const current = toCalendarSession(w);
+    const current = toCalendarSession(w, trainingState.learnedDurations);
     const target = moveTarget(move);
     const pad = (n: number) => String(n).padStart(2, "0");
     const next: Workout = {

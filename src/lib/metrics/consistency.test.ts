@@ -9,6 +9,7 @@ import { calculateWeeklyLoad } from '../analytics/loadAnalytics';
 import { windowStats } from '../analytics/windowSummary';
 import { countOutcomes as adherenceCounts, doneShare as adherenceDoneShare } from '../analytics/adherence';
 import { weekDayStrip } from '../planning/weekStatus';
+import { NO_LEARNED } from "../planning/sessionDuration";
 
 /*
  * One week, every screen's number for it from the functions those screens read, against `weekFacts` (§3 and item
@@ -45,13 +46,13 @@ const asOf = new Date(2026, 10, 12, 12);
 
 describe('one week, the same numbers everywhere', () => {
   it('Home, This week / Recap: load and minutes done', () => {
-    const recap = buildWeekRecap({ weekId: WEEK, workouts: week, prevWorkouts: prevWeek, ascents: [], painLogs: [], exerciseTypes: [], analyticsCategories: [], asOf, doneByImport });
+    const recap = buildWeekRecap({ learned: NO_LEARNED, weekId: WEEK, workouts: week, prevWorkouts: prevWeek, ascents: [], painLogs: [], exerciseTypes: [], analyticsCategories: [], asOf, doneByImport });
     expect(recap.load).toBe(facts.load.done);
     expect(recap.minutes).toBe(facts.minutes.done);
   });
 
   it('Home, This week / Recap: done, missed, skipped and the total', () => {
-    const recap = buildWeekRecap({ weekId: WEEK, workouts: week, prevWorkouts: prevWeek, ascents: [], painLogs: [], exerciseTypes: [], analyticsCategories: [], asOf, doneByImport });
+    const recap = buildWeekRecap({ learned: NO_LEARNED, weekId: WEEK, workouts: week, prevWorkouts: prevWeek, ascents: [], painLogs: [], exerciseTypes: [], analyticsCategories: [], asOf, doneByImport });
     expect({ done: recap.done, missed: recap.missed, skipped: recap.skipped, total: recap.planned }).toEqual({
       done: facts.counts.done,
       missed: facts.counts.missed,
@@ -83,7 +84,7 @@ describe('one week, the same numbers everywhere', () => {
   it('Analytics: the week load and the summary strip', () => {
     expect(calculateWeeklyLoad(week, WEEK)).toBe(facts.load.done);
     const span = { startDay: toUtcDayIndex('2026-11-09'), endDay: toUtcDayIndex('2026-11-15') };
-    const strip = windowStats({ workouts: week, dailyMetrics: [], outdoorAscents: [] }, span);
+    const strip = windowStats({ learned: NO_LEARNED, workouts: week, dailyMetrics: [], outdoorAscents: [] }, span);
     expect(strip.load).toBe(facts.load.done);
     expect(Math.round(strip.minutes)).toBe(facts.minutes.done);
   });
@@ -97,7 +98,7 @@ describe('one week, the same numbers everywhere', () => {
   });
 
   it('AI weekly history: sessions, minutes and load', () => {
-    const [line] = buildWeeklyHistory(week, [], [], [WEEK]);
+    const [line] = buildWeeklyHistory(week, [], [], [WEEK], undefined, { learned: NO_LEARNED });
     expect(line.sessions).toBe(facts.counts.done - facts.sessions.filter((s) => s.byImport).length);
     expect(line.minutes).toBe(facts.minutes.done);
     expect(line.load).toBe(facts.load.done);

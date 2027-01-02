@@ -29,6 +29,7 @@ import {
 } from "./activeSession";
 import type { ExerciseSlot, Workout } from "../types";
 import { workoutPlannedLoad } from "../analytics/load";
+import { NO_LEARNED } from "../planning/sessionDuration";
 
 const T0 = Date.parse("2026-09-22T18:00:00.000Z");
 const MIN = 60_000;
@@ -149,12 +150,12 @@ describe("the clock", () => {
 
 describe("expectedMinutes", () => {
   it("sums the exercises when the session has no planned duration", () => {
-    expect(expectedMinutes(threeSlotSession())).toBe(75);
+    expect(expectedMinutes(threeSlotSession(), NO_LEARNED)).toBe(75);
   });
 
   it("uses the session's planned duration when it has one", () => {
     const s = startSession(workout([slot("a", { duration: 20 })], { plannedDuration: 100 }), T0);
-    expect(expectedMinutes(s)).toBe(100);
+    expect(expectedMinutes(s, NO_LEARNED)).toBe(100);
   });
 });
 
@@ -451,7 +452,7 @@ describe("editing the session's exercise list", () => {
   it("edits workout-level fields", () => {
     const s = updateWorkout(threeSlotSession(), { notes: "Renamed", plannedDuration: 90 });
     expect(s.workout.notes).toBe("Renamed");
-    expect(expectedMinutes(s)).toBe(90);
+    expect(expectedMinutes(s, NO_LEARNED)).toBe(90);
   });
 });
 

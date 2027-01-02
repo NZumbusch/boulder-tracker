@@ -20,6 +20,7 @@ function inputs(over: Partial<BlockReviewInputs> = {}): BlockReviewInputs {
   return {
     block: block("b", "Capacity", "2026-W39", "2026-W42"),
     asOf,
+    learned: new Map(),
     workouts: all,
     workoutsForWeek: (id) => all.filter((w) => w.weekId === id),
     exerciseTypes: [{ id: "tech", name: "Tech", category: "Technique", parameters: [] }, { id: "finger", name: "Fingers", category: "Fingers", parameters: [] }] as never[],

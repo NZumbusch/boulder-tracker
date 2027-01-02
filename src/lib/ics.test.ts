@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { generateICS, getDateFromWeekId, exportWeekIds } from "./ics";
 import type { Workout } from "./types";
+import { NO_LEARNED } from "./planning/sessionDuration";
 
 const workout = (over: Partial<Workout>): Workout =>
   ({ id: "w1", weekId: "2026-W41", dayOfWeek: "Monday", exercises: [], plannedDuration: 180, status: "planned", date: null, loadFactor: 0, ...over }) as Workout;
@@ -11,29 +12,29 @@ const line = (ics: string, key: string) => lines(ics).find((l) => l.startsWith(`
 
 describe("generateICS", () => {
   it("ends an event its planned duration after it starts", () => {
-    const ics = generateICS([workout({ startTime: "18:00" })]);
+    const ics = generateICS([workout({ startTime: "18:00" })], { learned: NO_LEARNED });
     expect(line(ics, "DTSTART")).toBe("20261005T180000");
     expect(line(ics, "DTEND")).toBe("20261005T210000");
   });
 
   it("rolls over midnight", () => {
-    const ics = generateICS([workout({ startTime: "23:00", plannedDuration: 90 })]);
+    const ics = generateICS([workout({ startTime: "23:00", plannedDuration: 90 })], { learned: NO_LEARNED });
     expect(line(ics, "DTEND")).toBe("20261006T003000");
   });
 
   it("falls back to noon for a session with no start time", () => {
-    const ics = generateICS([workout({ plannedDuration: 60 })]);
+    const ics = generateICS([workout({ plannedDuration: 60 })], { learned: NO_LEARNED });
     expect(line(ics, "DTSTART")).toBe("20261005T120000");
     expect(line(ics, "DTEND")).toBe("20261005T130000");
   });
 
   it("dates a planned session by its week and day, not by when it was created", () => {
-    const ics = generateICS([workout({ dayOfWeek: "Thursday", date: "2026-01-02T08:00:00.000Z", startTime: "18:00" })]);
+    const ics = generateICS([workout({ dayOfWeek: "Thursday", date: "2026-01-02T08:00:00.000Z", startTime: "18:00" })], { learned: NO_LEARNED });
     expect(line(ics, "DTSTART")).toBe("20261008T180000");
   });
 
   it("leaves out a planned session with no day", () => {
-    expect(generateICS([workout({ dayOfWeek: undefined })])).not.toContain("BEGIN:VEVENT");
+    expect(generateICS([workout({ dayOfWeek: undefined })], { learned: NO_LEARNED })).not.toContain("BEGIN:VEVENT");
   });
 
   it("puts a finished session on the day it happened, for as long as it took", () => {
@@ -41,19 +42,19 @@ describe("generateICS", () => {
       status: "completed", dayOfWeek: "Monday", startTime: "18:00", plannedDuration: 60, actualDuration: 95,
       date: new Date(2026, 9, 7, 19, 40).toISOString(),
     });
-    const ics = generateICS([done]);
+    const ics = generateICS([done], { learned: NO_LEARNED });
     expect(line(ics, "DTSTART")).toBe("20261007T180000");
     expect(line(ics, "DTEND")).toBe("20261007T193500");
   });
 
   it("escapes what the format reserves and keeps one line per property", () => {
-    const ics = generateICS([workout({ notes: "Pull, push; core\\x", description: "line one\nline two" })]);
+    const ics = generateICS([workout({ notes: "Pull, push; core\\x", description: "line one\nline two" })], { learned: NO_LEARNED });
     expect(line(ics, "SUMMARY")).toBe("Pull\\, push\; core\\\\x");
     expect(line(ics, "DESCRIPTION")).toBe("line one\\nline two");
   });
 
   it("folds long lines at 75 bytes without breaking a character", () => {
-    const ics = generateICS([workout({ notes: "ä".repeat(60) })]);
+    const ics = generateICS([workout({ notes: "ä".repeat(60) })], { learned: NO_LEARNED });
     for (const l of lines(ics)) expect(new TextEncoder().encode(l).length).toBeLessThanOrEqual(75);
     // Unfolding gives the full text back.
     const unfolded = ics.replace(/\r\n /g, "");
@@ -61,13 +62,13 @@ describe("generateICS", () => {
   });
 
   it("stamps in UTC", () => {
-    expect(line(generateICS([workout({})], { now: NOW }), "DTSTAMP")).toBe("20261013T102030Z");
+    expect(line(generateICS([workout({})], { learned: NO_LEARNED, now: NOW }), "DTSTAMP")).toBe("20261013T102030Z");
   });
 
   it("lists the exercises in the description", () => {
     const ics = generateICS(
       [workout({ exercises: [{ id: "s1", typeId: "t1", prescribed: {} }, { id: "s2", typeId: "t1", prescribed: {} }] as Workout["exercises"] })],
-      { exerciseTypes: [{ id: "t1", name: "Hangboard" }] as never },
+      { learned: NO_LEARNED, exerciseTypes: [{ id: "t1", name: "Hangboard" }] as never },
     );
     expect(line(ics, "DESCRIPTION")).toContain("Hangboard ×2");
   });

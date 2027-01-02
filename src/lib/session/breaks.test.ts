@@ -121,7 +121,7 @@ describe("planned breaks", () => {
 
   it("pace: the planned length holds the break; the exercises share the rest, and the finish counts the break", () => {
     const s = startSession(planned(), T0);
-    const p = sessionPace(s, T0);
+    const p = sessionPace(s, T0, { changeoverMin: DEFAULT_CHANGEOVER_MIN, learned: NO_LEARNED });
     expect(p.plannedMin).toBe(90);
     expect(p.remainingMin).toBe(90);
     expect(p.breakMin).toBe(30);
@@ -167,6 +167,8 @@ describe("kept on the device", () => {
 });
 
 import { breakEndAlert } from "./breaks";
+import { NO_LEARNED } from "../planning/sessionDuration";
+import { DEFAULT_CHANGEOVER_MIN } from "./phases";
 describe("the background alert for a planned break", () => {
   const w = () => workout({ notes: "Long evening", plannedBreaks: [{ id: "din", at: 0, minutes: 30, kind: "food", note: "Dinner" }] });
   it("is due when the planned break ends, and says what is next", () => {

@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import type { Workout } from "../types";
 import { windowStats, comparisonSpans, percentChange, tileChange } from "./windowSummary";
 import { toUtcDayIndex } from "../dateUtils";
+import { NO_LEARNED } from "../planning/sessionDuration";
 
 const D = (iso: string) => toUtcDayIndex(iso);
 
@@ -23,6 +24,7 @@ describe("windowStats", () => {
       { id: "c", metricId: "hrv", date: "2026-09-16", value: 0 },
     ],
     outdoorAscents: [{ id: "s", date: "2026-09-19", grade: "7A" }],
+    learned: NO_LEARNED,
   };
 
   it("adds up completed sessions, time and load inside the span only", () => {
@@ -71,7 +73,7 @@ describe("percentChange", () => {
 describe("sleep hours next to the score", () => {
   it("averages Health Connect hours separately from the score", () => {
     const stats = windowStats(
-      { workouts: [], dailyMetrics: [
+      { learned: NO_LEARNED, workouts: [], dailyMetrics: [
         { id: "a", metricId: "sleep-duration", date: "2026-03-02", value: 7 },
         { id: "b", metricId: "sleep-duration", date: "2026-03-03", value: 8 },
       ], outdoorAscents: [] },

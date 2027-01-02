@@ -74,7 +74,6 @@
   import PlannedBreakSheet from './PlannedBreakSheet.svelte';
   import { plannedBreaksOf, positionOfSlot, plannedBreakName, breakEndAlert, BREAK_REASONS } from '../../lib/session/breaks';
   import { changeoverMinutes, nowLine } from '../../lib/session/phases';
-  import { paceSettings } from '../../lib/session/sessionPace';
   import { scheduleBreakEndAlert, cancelBreakEndAlert, ensureTimerAlertPermission } from '../../lib/notifications/timerAlerts';
   import type { PlannedBreak } from '../../lib/types';
   import Icon from '@iconify/svelte';
@@ -623,7 +622,7 @@
    */
   function openFinish(slot: ExerciseSlot) {
     // Never started (the tap forgotten): what logging it will credit it - the time since the last thing ended, less a changeover.
-    const ms = store.wasStarted(slot.id) ? store.slotElapsedMs(slot.id) : store.phase?.kind === 'changeover' || store.phase?.kind === 'warmup' ? store.phaseMs - changeoverMinutes(store.workout ?? {}, paceSettings.changeoverMin) * 60_000 : 0;
+    const ms = store.wasStarted(slot.id) ? store.slotElapsedMs(slot.id) : store.phase?.kind === 'changeover' || store.phase?.kind === 'warmup' ? store.phaseMs - changeoverMinutes(store.workout ?? {}, store.defaultChangeoverMin) * 60_000 : 0;
     const params = slot.activeParameters ?? trainingState.exerciseTypes.find((t) => t.id === slot.typeId)?.parameters ?? [];
     if (seedFor?.slotId !== slot.id) {
       seedFor = Array.isArray(params) && params.includes('duration') && ms >= 30_000

@@ -69,7 +69,7 @@
   /** Logged vs planned work (from the exercises) - like Home's This Week, not rated load against a plan estimate. */
   const progress = $derived(planProgress(sessions));
 
-  const stats = $derived(windowStats({ workouts: trainingState.workouts, dailyMetrics: trainingState.dailyMetrics, outdoorAscents: trainingState.outdoorAscents }, span));
+  const stats = $derived(windowStats({ workouts: trainingState.workouts, dailyMetrics: trainingState.dailyMetrics, outdoorAscents: trainingState.outdoorAscents, learned: trainingState.learnedDurations }, span));
   const bodyweight = $derived.by(() => {
     const values = loggedMetrics(trainingState.dailyMetrics).filter((m) => m.metricId === BODYWEIGHT_METRIC_ID && inSpan(m.date)).map((m) => m.value);
     return values.length ? values.reduce((a, b) => a + b, 0) / values.length : undefined;

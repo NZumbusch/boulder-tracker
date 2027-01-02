@@ -134,13 +134,14 @@ describe("kept on the device", () => {
 });
 
 import { estimateSessionDuration } from "../planning/sessionDuration";
+import { NO_LEARNED } from "../planning/sessionDuration";
 describe("a planned session's length", () => {
   it("adds its own warm-up, changeover per gap and planned breaks; without them it is as before", () => {
     const base = workout([slot("a"), slot("b"), slot("c")]);
-    const plain = estimateSessionDuration(base);
-    expect(estimateSessionDuration({ ...base, warmup: { minutes: 15 }, changeover: 3, plannedBreaks: [{ id: "x", at: 1, minutes: 30, kind: "food" }] })).toBe(plain + 15 + 6 + 30);
-    expect(estimateSessionDuration({ ...base, warmup: { notes: "Bands" } })).toBe(plain);
-    expect(estimateSessionDuration({ ...base, plannedDuration: 120, warmup: { minutes: 15 } })).toBe(120);
+    const plain = estimateSessionDuration(base, NO_LEARNED);
+    expect(estimateSessionDuration({ ...base, warmup: { minutes: 15 }, changeover: 3, plannedBreaks: [{ id: "x", at: 1, minutes: 30, kind: "food" }] }, NO_LEARNED)).toBe(plain + 15 + 6 + 30);
+    expect(estimateSessionDuration({ ...base, warmup: { notes: "Bands" } }, NO_LEARNED)).toBe(plain);
+    expect(estimateSessionDuration({ ...base, plannedDuration: 120, warmup: { minutes: 15 } }, NO_LEARNED)).toBe(120);
   });
 });
 

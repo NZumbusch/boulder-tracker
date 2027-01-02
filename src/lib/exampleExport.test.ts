@@ -19,6 +19,7 @@ import { soloRun } from "./timer/soloRun";
 import { circuitSteps, circuitLoggedValues, startCircuitRun, tickCircuitRun } from "./timer/circuitRun";
 import { shareImageFileName } from "./share/imageShare";
 import { startSession, logSlot, toCompletedWorkout } from "./session/activeSession";
+import { NO_LEARNED } from "./planning/sessionDuration";
 
 /**
  * Runs the real modules over a real backup export.
@@ -72,7 +73,7 @@ suite("a real export", () => {
   describe("duration", () => {
     it("estimates every session as a sane number of minutes", () => {
       for (const w of workouts) {
-        const estimate = estimateSessionDuration(w);
+        const estimate = estimateSessionDuration(w, NO_LEARNED);
         expectSaneNumber(estimate, `estimate for "${w.notes}"`);
         expect(estimate, `estimate for "${w.notes}" is implausible`).toBeLessThan(24 * 60);
       }
@@ -80,7 +81,7 @@ suite("a real export", () => {
 
     it("reports a sane actual duration for every session", () => {
       for (const w of workouts) {
-        const actual = sessionDuration(w);
+        const actual = sessionDuration(w, NO_LEARNED);
         expectSaneNumber(actual, `duration for "${w.notes}"`);
         expect(actual, `duration for "${w.notes}" is implausible`).toBeLessThan(24 * 60);
       }
@@ -88,7 +89,7 @@ suite("a real export", () => {
 
     it("never reports a zero-minute session", () => {
       for (const w of workouts) {
-        expect(sessionDuration(w), `"${w.notes}" reports no duration at all`).toBeGreaterThan(0);
+        expect(sessionDuration(w, NO_LEARNED), `"${w.notes}" reports no duration at all`).toBeGreaterThan(0);
       }
     });
 
@@ -130,7 +131,7 @@ suite("a real export", () => {
 
     it("computes a sane load factor from each session's own duration", () => {
       for (const w of workouts) {
-        const load = calculateLoadFactor(sessionDuration(w), w.fingers ?? 5, w.core ?? 5, w.systemic ?? 5);
+        const load = calculateLoadFactor(sessionDuration(w, NO_LEARNED), w.fingers ?? 5, w.core ?? 5, w.systemic ?? 5);
         expectSaneNumber(load, `load factor for "${w.notes}"`);
       }
     });
@@ -180,7 +181,7 @@ suite("a real export", () => {
         const finished = toCompletedWorkout(current, now + 60 * 60_000);
         expect(finished.status).toBe("completed");
         expect(finished.exercises).toHaveLength(w.exercises?.length ?? 0);
-        expectSaneNumber(sessionDuration(finished), `finished duration for "${w.notes}"`);
+        expectSaneNumber(sessionDuration(finished, NO_LEARNED), `finished duration for "${w.notes}"`);
       }
     });
 
@@ -199,7 +200,7 @@ suite("a real export", () => {
     });
 
     it("generates a calendar without throwing or emitting NaN", () => {
-      const ics = generateICS(workouts);
+      const ics = generateICS(workouts, { learned: NO_LEARNED });
       expect(ics).toContain("BEGIN:VCALENDAR");
       expect(ics).not.toContain("NaN");
       expect(ics).not.toContain("undefined");
@@ -207,7 +208,7 @@ suite("a real export", () => {
 
     it("computes a fatigue reminder time for every planned session", () => {
       for (const w of workouts.filter((x) => x.status === "planned")) {
-        const at = computeFatigueReminderTime(w);
+        const at = computeFatigueReminderTime(w, NO_LEARNED);
         if (at !== null) expect(Number.isNaN(at.getTime())).toBe(false);
       }
     });

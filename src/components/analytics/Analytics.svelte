@@ -255,7 +255,7 @@
 
   // --- Summary: this window against the one before it.
   const summary = $derived.by(() => {
-    const data = { workouts: trainingState.workouts, dailyMetrics: trainingState.dailyMetrics, outdoorAscents: trainingState.outdoorAscents };
+    const data = { workouts: trainingState.workouts, dailyMetrics: trainingState.dailyMetrics, outdoorAscents: trainingState.outdoorAscents, learned: trainingState.learnedDurations };
     const current = { startDay: firstDay, endDay: lastDay };
     const previous = { startDay: previousBuckets[0].startDay, endDay: previousBuckets[previousBuckets.length - 1].endDay };
     const spans = comparisonSpans(current, previous, today);
@@ -292,7 +292,7 @@
    * and minutes per category per column.
    */
   /** Done bouldering minutes per kind over the window (lib/analytics/boulderKindMinutes), for Training Mix. */
-  const boulderKinds = $derived(boulderKindMinutes(buckets.flatMap((b) => b.weekIds.flatMap((id) => trainingState.getWorkoutsForWeek(id)))));
+  const boulderKinds = $derived(boulderKindMinutes(buckets.flatMap((b) => b.weekIds.flatMap((id) => trainingState.getWorkoutsForWeek(id))), trainingState.learnedDurations));
 
   const chartData = $derived.by((): ChartData => {
     const types = trainingState.exerciseTypes;
@@ -321,7 +321,7 @@
 
         // Count exercises for both planned and completed to show Training Mix: each exercise's share of the session's
         // real length (lib/analytics/slotMinutes), skipped ones left out.
-        const minutes = slotMinutes(w);
+        const minutes = slotMinutes(w, trainingState.learnedDurations);
         w.exercises?.forEach((slot) => {
           if (!minutes.has(slot.id)) return;
           let categoryName = slot.categoryId

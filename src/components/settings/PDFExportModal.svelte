@@ -108,7 +108,7 @@
     const phase = block ? trainingState.phaseDefs.find((p) => p.id === block.phaseId) : undefined;
     let plannedLoad = 0;
     const sessions = workouts.map((w) => {
-      const summary = summarizeSession(w, trainingState.exerciseTypes);
+      const summary = summarizeSession(w, trainingState.exerciseTypes, trainingState.learnedDurations);
       plannedLoad += summary.plannedLoad;
       const done = w.status === 'completed';
       return {

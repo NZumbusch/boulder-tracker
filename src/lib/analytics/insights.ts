@@ -25,6 +25,7 @@ import { baseLoad, taperPlan } from "../goals/taper";
 import { localIsoDate } from "../dateUtils";
 import { sessionOutcome } from "./adherence";
 import { buildWeeklyHistory } from "./weekSummary";
+import { type LearnedDurations } from "../planning/sessionDuration";
 
 /**
  * Insights: plain-language findings from the athlete's own data, one list
@@ -107,6 +108,8 @@ export interface InsightInputs {
   painLogs?: PainLog[];
   /** Planned sessions an imported activity took the place of (`trainingState.doneByImportIds`): done, not missed. */
   doneByImport: ReadonlySet<string>;
+  /** How long each exercise type takes you (`trainingState.learnedDurations`). */
+  learned: LearnedDurations;
   config: InsightConfig;
 }
 
@@ -437,7 +440,7 @@ function staleInsights(i: InsightInputs): Insight[] {
 export function blockInputsFrom(i: InsightInputs, block: TrainingBlock) {
   return {
     block, asOf: i.asOf, workoutsForWeek: i.workoutsForWeek, workouts: i.workouts, exerciseTypes: i.exerciseTypes, analyticsCategories: i.analyticsCategories,
-    benchmarks: i.benchmarks, benchmarkTypes: i.benchmarkTypes, valueDefs: i.valueDefs, weightUnit: i.weightUnit, bodyweights: bodyweightsOf(i.dailyMetrics), ascents: i.ascents,
+    benchmarks: i.benchmarks, benchmarkTypes: i.benchmarkTypes, valueDefs: i.valueDefs, weightUnit: i.weightUnit, bodyweights: bodyweightsOf(i.dailyMetrics), ascents: i.ascents, learned: i.learned,
   };
 }
 
@@ -526,7 +529,7 @@ function targetInsights(i: InsightInputs): Insight[] {
     }
   }
   if (t.categoryShares && Object.keys(t.categoryShares).length) {
-    const history = buildWeeklyHistory(i.workouts, i.exerciseTypes, i.analyticsCategories, weekIds);
+    const history = buildWeeklyHistory(i.workouts, i.exerciseTypes, i.analyticsCategories, weekIds, undefined, { learned: i.learned });
     const minutes: Record<string, number> = {};
     for (const w of history) for (const [cat, m] of Object.entries(w.minutesByCategory ?? {})) minutes[cat] = (minutes[cat] ?? 0) + m;
     const gaps = mixGaps(t, minutes, i.analyticsCategories).filter((g) => Math.abs(g.gap) >= MIX_GAP_POINTS).slice(0, 2);

@@ -42,6 +42,7 @@ function currentWeek(now: Date, home: HomeData): WidgetWeek {
     analyticsCategories: trainingState.analyticsCategories,
     asOf: now,
     doneByImport: trainingState.doneByImportIds,
+    learned: trainingState.learnedDurations,
   });
   const acwr = home.acwr;
   const progress = planProgress(workouts);
@@ -98,6 +99,7 @@ function currentSnapshot(): WidgetSnapshot {
     readiness: trainingState.isLoading ? null : home.readiness,
     days,
     exerciseTypes: trainingState.exerciseTypes,
+    learned: trainingState.learnedDurations,
     week: trainingState.isLoading ? undefined : currentWeek(now, home),
     quickLog: trainingState.quickLogActions.filter((a) => a.visible).map((a) => a.id),
     hideReadiness: !trainingState.widgetShowReadiness,

@@ -16,6 +16,7 @@ function inputs(workouts: Workout[], over: Partial<InsightInputs> = {}): Insight
   return {
     asOf,
     doneByImport: new Set(),
+    learned: new Map(),
     workouts,
     workoutsForWeek: (weekId) => workouts.filter((w) => w.weekId === weekId),
     exerciseTypes: [],

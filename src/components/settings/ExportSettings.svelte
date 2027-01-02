@@ -23,7 +23,7 @@
       toast.show(includePast ? 'There are no sessions to export' : 'Nothing planned from this week on. Switch on "Include past sessions" to export what you logged.');
       return;
     }
-    exportWorkoutsToICS([...seen.values()], { exerciseTypes: trainingState.exerciseTypes });
+    exportWorkoutsToICS([...seen.values()], { exerciseTypes: trainingState.exerciseTypes, learned: trainingState.learnedDurations });
   }
 </script>
 

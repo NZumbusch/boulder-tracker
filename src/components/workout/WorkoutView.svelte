@@ -43,14 +43,14 @@
     const parts: string[] = [];
     if (isCompleted) {
       if (workout.date) parts.push(formatDay(workout.date, { weekday: 'short' }));
-      const mins = sessionDuration(workout);
+      const mins = sessionDuration(workout, trainingState.learnedDurations);
       if (mins > 0) parts.push(formatMinutes(mins));
       if (workout.loadFactor) parts.push(`load ${Math.round(workout.loadFactor)} pts`);
     } else {
       if (workout.dayOfWeek) parts.push(workout.dayOfWeek);
       if (workout.startTime) parts.push(formatClockText(workout.startTime, trainingState.clock12));
       // Without a set length, the estimate (exercises, warm-up, changeovers, breaks) still says how long it runs.
-      const mins = workout.plannedDuration || estimateSessionDuration(workout);
+      const mins = workout.plannedDuration || estimateSessionDuration(workout, trainingState.learnedDurations);
       if (mins > 0) parts.push(`~${formatMinutes(mins)}`);
     }
     if (workout.location) parts.push(workout.location);

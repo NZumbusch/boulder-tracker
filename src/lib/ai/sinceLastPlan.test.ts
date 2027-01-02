@@ -12,6 +12,7 @@ function inputs(): InsightInputs {
   return {
     asOf,
     doneByImport: new Set(),
+    learned: new Map(),
     workouts: d.workouts,
     workoutsForWeek: (id) => d.workouts.filter((w) => w.weekId === id),
     exerciseTypes: d.exerciseTypes,

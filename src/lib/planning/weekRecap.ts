@@ -4,6 +4,7 @@ import { buildWeeklyHistory } from "../analytics/weekSummary";
 import { isSkippedWorkout, missedWorkouts } from "./weekStatus";
 import { parseFontGrade } from "../analytics/grades";
 import { workoutPlannedLoad, workoutActualLoad } from "../analytics/load";
+import { type LearnedDurations } from "./sessionDuration";
 
 const DAY_NAMES: DayOfWeek[] = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
@@ -66,10 +67,12 @@ export function buildWeekRecap(input: {
   asOf: Date;
   /** Planned sessions an imported activity took the place of (`trainingState.doneByImportIds`): done, not missed. */
   doneByImport: ReadonlySet<string>;
+  /** How long each exercise type takes you (`trainingState.learnedDurations`). */
+  learned: LearnedDurations;
 }): WeekRecap {
-  const { weekId, workouts, prevWorkouts, ascents, painLogs, exerciseTypes, analyticsCategories, asOf, doneByImport } = input;
-  const [summary] = buildWeeklyHistory(workouts, exerciseTypes, analyticsCategories, [weekId]);
-  const [prev] = buildWeeklyHistory(prevWorkouts, exerciseTypes, analyticsCategories, [decrementWeekId(weekId)]);
+  const { weekId, workouts, prevWorkouts, ascents, painLogs, exerciseTypes, analyticsCategories, asOf, doneByImport, learned } = input;
+  const [summary] = buildWeeklyHistory(workouts, exerciseTypes, analyticsCategories, [weekId], undefined, { learned });
+  const [prev] = buildWeeklyHistory(prevWorkouts, exerciseTypes, analyticsCategories, [decrementWeekId(weekId)], undefined, { learned });
   const isCurrentWeek = getWeekId(asOf) === weekId;
 
   // A planned session an imported activity took the place of counts as done.

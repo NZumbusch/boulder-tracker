@@ -2,7 +2,7 @@ import { Capacitor } from '@capacitor/core';
 import { LocalNotifications } from '@capacitor/local-notifications';
 import type { Workout } from '../types';
 import { getDateFromWeekId } from '../ics';
-import { estimateSessionDuration } from '../planning/sessionDuration';
+import { estimateSessionDuration, type LearnedDurations } from '../planning/sessionDuration';
 import { reminderId, checkNotificationPermission, cancelRemindersOfType } from './shared';
 
 /**
@@ -22,7 +22,7 @@ export function workoutReminderId(workoutId: string): number {
  * `ics.ts` uses for calendar export) plus its estimated duration plus a
  * fixed buffer. Returns null if the workout has no resolvable schedule.
  */
-export function computeFatigueReminderTime(workout: Workout): Date | null {
+export function computeFatigueReminderTime(workout: Workout, learned: LearnedDurations): Date | null {
   if (!workout.weekId) return null;
 
   const startDate = getDateFromWeekId(workout.weekId, workout.dayOfWeek);
@@ -33,7 +33,7 @@ export function computeFatigueReminderTime(workout: Workout): Date | null {
     startDate.setHours(12, 0, 0, 0);
   }
 
-  const durationMinutes = estimateSessionDuration(workout);
+  const durationMinutes = estimateSessionDuration(workout, learned);
   return new Date(startDate.getTime() + (durationMinutes + FATIGUE_REMINDER_BUFFER_MINUTES) * 60 * 1000);
 }
 
@@ -52,7 +52,7 @@ export function computeFatigueReminderTime(workout: Workout): Date | null {
  * No-ops on web and when permission isn't granted, so it's always safe to
  * call from `refresh()` without checking the platform first.
  */
-export async function syncFatigueReminders(workouts: Workout[], enabled = true): Promise<void> {
+export async function syncFatigueReminders(workouts: Workout[], learned: LearnedDurations, enabled = true): Promise<void> {
   if (!Capacitor.isNativePlatform()) return;
 
   // Switched off in Settings: nothing is scheduled, and what was is taken back.
@@ -69,7 +69,7 @@ export async function syncFatigueReminders(workouts: Workout[], enabled = true):
   const now = new Date();
   const toSchedule = workouts
     .filter(w => w.status === 'planned')
-    .map(w => ({ workout: w, at: computeFatigueReminderTime(w) }))
+    .map(w => ({ workout: w, at: computeFatigueReminderTime(w, learned) }))
     .filter((entry): entry is { workout: Workout; at: Date } => entry.at !== null && entry.at > now)
     .map(({ workout, at }) => ({
       id: workoutReminderId(workout.id),

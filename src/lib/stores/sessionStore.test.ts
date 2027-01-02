@@ -1,5 +1,6 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import { SessionStore } from "./sessionStore.svelte";
+import { DEFAULT_SESSION_SETTINGS, type SessionSettings } from "../session/settings";
 import { ACTIVE_SESSION_KEY } from "../session/persistSession";
 import type { ExerciseSlot, Workout } from "../types";
 
@@ -502,9 +503,7 @@ describe("updating the app in the middle of a session", () => {
 
 describe("the next exercise starting by itself (Settings -> Live sessions)", () => {
   it("starts after the changeover, from when it was due, and Undo puts the time back to changeover", async () => {
-    const { autoStartSettings } = await import("../session/phases");
-    autoStartSettings.mode = 1;
-    const s = new SessionStore();
+    const s = new SessionStore(() => ({ ...DEFAULT_SESSION_SETTINGS, autoStart: 1 }));
     s.start(workout());
     s.startExercise("a");
     s.logExercise("a", { duration: 20 });
@@ -527,24 +526,21 @@ describe("the next exercise starting by itself (Settings -> Live sessions)", () 
   });
 
   it("right away: logging one starts the next at once; off: nothing starts", async () => {
-    const { autoStartSettings } = await import("../session/phases");
-    autoStartSettings.mode = 2;
-    const s = new SessionStore();
+    const settings: SessionSettings = { ...DEFAULT_SESSION_SETTINGS, autoStart: 2 };
+    const s = new SessionStore(() => settings);
     s.start(workout("w", [slot("a"), slot("b"), slot("c")]));
     s.startExercise("a");
     s.logExercise("a", { duration: 20 });
     expect(s.activeSlotId).toBe("b");
-    autoStartSettings.mode = 0;
+    // Read fresh on every use: switching it off in Settings holds from the next exercise.
+    settings.autoStart = 0;
     s.logExercise("b", { duration: 20 });
     vi.advanceTimersByTime(30 * 60_000);
     expect(s.activeSlotId).toBeNull();
-    autoStartSettings.mode = 1;
   });
 
   it("Undo after something was entered on it only pauses it (nothing entered is lost)", async () => {
-    const { autoStartSettings } = await import("../session/phases");
-    autoStartSettings.mode = 2;
-    const s = new SessionStore();
+    const s = new SessionStore(() => ({ ...DEFAULT_SESSION_SETTINGS, autoStart: 2 }));
     s.start(workout("w", [slot("a"), slot("b"), slot("c")]));
     s.startExercise("a");
     s.logExercise("a", { duration: 20 });
@@ -554,6 +550,5 @@ describe("the next exercise starting by itself (Settings -> Live sessions)", () 
     expect(s.activeSlotId).toBeNull();
     expect(s.session!.autoStartHeld).toBe(true);
     expect(JSON.stringify(s.session!.workout.exercises[1])).toContain("kept");
-    autoStartSettings.mode = 1;
   });
 });

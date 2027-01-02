@@ -292,7 +292,7 @@
   const dateOf = (day: number) => new Date(day * 86_400_000).getUTCDate();
 
   /** A session's colour: one shared green, or the category that takes most of it (strong on dark, pastel on light - see `.cal-fill`). */
-  const colorOf = (s: CalendarSession) => calendarSessionColor(s.workout, exerciseTypes, categories, byCategory, sessionStatus(s, today));
+  const colorOf = (s: CalendarSession) => calendarSessionColor(s.workout, exerciseTypes, categories, trainingState.learnedDurations, byCategory, sessionStatus(s, today));
   const soft = (s: CalendarSession) => (s.workout.provisional ? 'cal-soft' : '');
   const tone = (s: CalendarSession) => `${isFaded(s) ? 'opacity-40' : ''} ${isRunning(s) ? 'ring-1 ring-success' : ''}`;
   function meta(s: CalendarSession): string {
@@ -477,7 +477,7 @@
               </button>
             {:else}
               {@const s = it.s}
-              {@const segs = exerciseSegments(s.workout, exerciseTypes, categories)}
+              {@const segs = exerciseSegments(s.workout, exerciseTypes, categories, trainingState.learnedDurations)}
               {@const detail = showsExercises(heightPx, segs.length)}
               {@const ex = exerciseLines(s.workout, exerciseTypes, !compact ? 8 : showExercises ? 4 : 0)}
               <button

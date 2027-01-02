@@ -149,7 +149,7 @@ describe("buildWeeklyHistory", () => {
     makeWorkout({ status: "completed", date: "2026-08-01", weekId, loadFactor: 100, ...over });
 
   it("gives one line per week, including weeks with nothing logged, oldest first", () => {
-    const result = buildWeeklyHistory([w("2026-W35"), w("2026-W35"), w("2026-W37")], exerciseTypes, analyticsCategories, ["2026-W35", "2026-W36", "2026-W37"]);
+    const result = buildWeeklyHistory([w("2026-W35"), w("2026-W35"), w("2026-W37")], exerciseTypes, analyticsCategories, ["2026-W35", "2026-W36", "2026-W37"], undefined, { learned: NO_LEARNED });
     expect(result.map((h) => [h.week, h.sessions, h.load])).toEqual([["2026-W35", 2, 200], ["2026-W36", 0, undefined], ["2026-W37", 1, 100]]);
     expect(result[1]).toEqual({ week: "2026-W36", sessions: 0 });
   });
@@ -163,14 +163,14 @@ describe("buildWeeklyHistory", () => {
       ],
       exerciseTypes,
       analyticsCategories,
-      ["2026-W35"],
+      ["2026-W35"], undefined, { learned: NO_LEARNED },
     );
     expect(result[0].minutesByCategory).toEqual({ Fingers: 45 });
     expect(result[0].avgRatings).toEqual({ fingers: 7, core: 3 });
   });
 
   it("names the phase when a resolver is given", () => {
-    const [h] = buildWeeklyHistory([], exerciseTypes, analyticsCategories, ["2026-W35"], () => "Power");
+    const [h] = buildWeeklyHistory([], exerciseTypes, analyticsCategories, ["2026-W35"], () => "Power", { learned: NO_LEARNED });
     expect(h.phase).toBe("Power");
   });
 });
@@ -364,6 +364,7 @@ describe("buildAIContextProfile", () => {
 
   const source: AIContextSource = {
     doneByImportIds: new Set(),
+    learnedDurations: new Map(),
     exerciseTypes,
     analyticsCategories,
     phaseDefs,
@@ -438,6 +439,7 @@ describe("buildAIContextProfile", () => {
 describe("notes in the AI profile", () => {
   const source = (overrides: Partial<Parameters<typeof buildAIContextProfile>[1]> = {}) => ({
     doneByImportIds: new Set<string>(),
+    learnedDurations: new Map<string, number>(),
     exerciseTypes: [],
     analyticsCategories: [],
     phaseDefs: [{ id: "phase-capacity", name: "Capacity" }],
@@ -479,6 +481,7 @@ describe("notes in the AI profile", () => {
 });
 
 import { describeBenchmarks } from "./context";
+import { NO_LEARNED } from "../planning/sessionDuration";
 describe("describeBenchmarks", () => {
   const types = [{ id: "hang", name: "Max Hang", unit: "kg", fields: [{ valueId: "edge", role: "condition" as const }, { valueId: "weight", role: "result" as const }] },
     { id: "circ", name: "Circuit", unit: "s", direction: "lower" as const, fields: [{ valueId: "time", role: "result" as const }] }];

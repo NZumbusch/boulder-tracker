@@ -40,7 +40,7 @@
       .filter((d, i) => i < 7 || d.sessions.length > 0),
   );
   const doneCount = $derived(workouts.filter((w) => w.status === 'completed').length);
-  const minutes = $derived(workouts.reduce((sum, w) => sum + sessionDuration(w), 0));
+  const minutes = $derived(workouts.reduce((sum, w) => sum + sessionDuration(w, trainingState.learnedDurations), 0));
   // One scale per number: the rated load of what's done once anything is,
   // otherwise the plan's own estimate - never the two added together.
   const load = $derived(

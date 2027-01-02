@@ -26,7 +26,7 @@
           title={workout.notes || 'Session'}
           meta={joinParts(
             workout.date ? formatDay(workout.date, { weekday: 'short' }) : undefined,
-            trainingState.homeDetails['recentActivity.details'] && formatMinutes(sessionDuration(workout)),
+            trainingState.homeDetails['recentActivity.details'] && formatMinutes(sessionDuration(workout, trainingState.learnedDurations)),
           )}
           detail={trainingState.homeDetails['recentActivity.fatigue'] && fatigue.length > 0 ? `Felt in: ${fatigue.join(' · ')} (of 10)` : undefined}
           value={trainingState.homeDetails['recentActivity.details'] ? Math.round(workout.loadFactor || 0) : undefined}

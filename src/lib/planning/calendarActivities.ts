@@ -3,6 +3,7 @@ import { weekIdOfIso, toUtcDayIndex } from "../dateUtils";
 import { findOverlaps, daysAround } from "../activity/overlap";
 import { EXTERNAL_WORKOUT_PREFIX } from "../activity/externalLoad";
 import { toCalendarSession, type CalendarSession } from "./calendarEvents";
+import { NO_LEARNED } from "./sessionDuration";
 
 /**
  * Imported activities (runs, rides, walks, workouts from Strava, Garmin or
@@ -79,7 +80,8 @@ export function importedOnCalendar(input: ImportedInput): ImportedOnCalendar {
     // A session you logged at that time is the same thing.
     if (found.some((o) => o.kind === "logged" && o.how === "time")) continue;
     for (const o of found) if (o.kind === "planned") out.replaced.add(o.id);
-    const session = toCalendarSession(activityWorkout(a));
+    // An imported activity has its own length: nothing to estimate.
+    const session = toCalendarSession(activityWorkout(a), NO_LEARNED);
     if (session) out.sessions.push({ ...session, activity: a });
   }
   return out;

@@ -8,6 +8,7 @@ import { benchmarkChanges } from "./progress";
 import { parseFontGrade } from "./grades";
 import type { WeightUnit } from "../units";
 import type { Bodyweight } from "../benchmarks/series";
+import { type LearnedDurations } from "../planning/sessionDuration";
 
 /**
  * A look back over a training block: what was planned and done, how the
@@ -50,6 +51,8 @@ export interface BlockReviewInputs {
   weightUnit: WeightUnit;
   bodyweights?: Bodyweight[];
   ascents: OutdoorAscent[];
+  /** How long each exercise type takes you (`trainingState.learnedDurations`). */
+  learned: LearnedDurations;
 }
 
 export function buildBlockReview(input: BlockReviewInputs): BlockReview | undefined {
@@ -90,7 +93,7 @@ export function buildBlockReview(input: BlockReviewInputs): BlockReview | undefi
   const trained = full.filter((w) => w.load > 0);
   const loadChange = trained.length >= 2 && trained[0].load > 0 ? ((trained[trained.length - 1].load / trained[0].load) - 1) * 100 : undefined;
 
-  const history = buildWeeklyHistory(input.workouts, input.exerciseTypes, input.analyticsCategories, weekIds);
+  const history = buildWeeklyHistory(input.workouts, input.exerciseTypes, input.analyticsCategories, weekIds, undefined, { learned: input.learned });
   const minutes: Record<string, number> = {};
   for (const w of history) for (const [cat, m] of Object.entries(w.minutesByCategory ?? {})) minutes[cat] = (minutes[cat] ?? 0) + m;
   const total = Object.values(minutes).reduce((a, b) => a + b, 0);

@@ -1,9 +1,10 @@
 import type { BreakReason, ExerciseSlot, PlannedBreak } from "../types";
 import { workoutItems, groupMinutes, type GroupMode } from "../exercise/groups";
-import { estimateSlotDuration, DEFAULT_EXERCISE_MINUTES } from "../planning/sessionDuration";
+import { estimateSlotDuration, DEFAULT_EXERCISE_MINUTES, type LearnedDurations } from "../planning/sessionDuration";
 import { elapsedMs, slotElapsedMs, slotStatus, type ActiveSession } from "./activeSession";
 import { clampAt, openBreakMs, pendingBreakMinutes, plannedBreakMinutes, plannedBreaksOf } from "./breaks";
-import { segmentTotals, plannedChangeoverTotal, DEFAULT_CHANGEOVER_MIN } from "./phases";
+import { segmentTotals, plannedChangeoverTotal } from "./phases";
+import type { SessionSettings } from "./settings";
 
 /**
  * How a running session is doing against its plan: what is left, when it
@@ -100,13 +101,16 @@ export interface PaceLine {
   remainingMin: number;
 }
 
-/** The default changeover per gap (Settings → Live sessions), set by the app at start; a session's own wins. */
-export const paceSettings = { changeoverMin: DEFAULT_CHANGEOVER_MIN };
+/**
+ * What the pace depends on beyond the session: the default changeover per gap (Settings → Live sessions; a session's
+ * own wins) and how long each exercise type takes you.
+ */
+export type PaceSettings = Pick<SessionSettings, "changeoverMin" | "learned">;
 
 /** A slot's planned length: the prescribed values only - what is logged is not the plan. */
-function plannedSlotMinutes(slot: ExerciseSlot): number {
+function plannedSlotMinutes(slot: ExerciseSlot, learned: LearnedDurations): number {
   if (!slot.prescribed) return 0;
-  return estimateSlotDuration(slot, slot.prescribed) ?? DEFAULT_EXERCISE_MINUTES;
+  return estimateSlotDuration(slot, learned, slot.prescribed) ?? DEFAULT_EXERCISE_MINUTES;
 }
 
 function rowStatus(slots: ExerciseSlot[]): PaceRow["status"] {
@@ -115,7 +119,7 @@ function rowStatus(slots: ExerciseSlot[]): PaceRow["status"] {
   return statuses.some((s) => s === "done") ? "done" : "skipped";
 }
 
-export function sessionPace(session: ActiveSession, now: number): SessionPace {
+export function sessionPace(session: ActiveSession, now: number, settings: PaceSettings): SessionPace {
   const workout = session.workout;
   // A circuit's plan: its prescribed members laid out in rounds ("planned" reads only prescribed values).
   const groupPlan = groupMinutes(workout, "planned" satisfies GroupMode);
@@ -128,7 +132,7 @@ export function sessionPace(session: ActiveSession, now: number): SessionPace {
       kind: item.kind,
       slotIds: slots.map((s) => s.id),
       status: rowStatus(slots),
-      plannedMin: item.kind === "slot" ? plannedSlotMinutes(item.slot) : groupPlan.get(item.group.id) ?? 0,
+      plannedMin: item.kind === "slot" ? plannedSlotMinutes(item.slot, settings.learned) : groupPlan.get(item.group.id) ?? 0,
       spentMin: spentMs / 60_000,
     });
   }
@@ -146,7 +150,7 @@ export function sessionPace(session: ActiveSession, now: number): SessionPace {
   const warmupSpent = tracked ? totals.warmup : 0;
   const changeoverSpent = tracked ? totals.changeover : Math.max(0, elapsedMin - spentOnRows);
   const warmupPlanned = Math.max(0, Number(workout.warmup?.minutes) || 0);
-  let changeoverPlanned = plannedChangeoverTotal(workout, paceSettings.changeoverMin);
+  let changeoverPlanned = plannedChangeoverTotal(workout, settings.changeoverMin);
   // The planned length is wall-clock: it holds the planned breaks; what it has beyond the rest is rest between exercises.
   const declared = Number(workout.plannedDuration);
   const net = Number.isFinite(declared) && declared > 0 ? declared - plannedBreakMinutes(workout) : 0;

@@ -1,5 +1,5 @@
 import type { AnalyticsCategory, ExerciseTypeDef, Workout } from "../types";
-import { sessionDuration } from "../planning/sessionDuration";
+import { sessionDuration, type LearnedDurations } from "../planning/sessionDuration";
 import { slotMinutes } from "./slotMinutes";
 import { RATING_AXES } from "../constants";
 import { isSkippedWorkout } from "../planning/weekStatus";
@@ -27,6 +27,8 @@ export interface WeekHistorySummary {
 }
 
 export interface WeeklyHistoryOptions {
+  /** How long each exercise type takes you (`trainingState.learnedDurations`), for sessions logged without a length. */
+  learned: LearnedDurations;
   /**
    * Add the planned sessions that were left undone, by name. `doneByImport`: the ones an imported activity took the
    * place of (`trainingState.doneByImportIds`), which were not left undone.
@@ -51,8 +53,8 @@ export function buildWeeklyHistory(
   exerciseTypes: ExerciseTypeDef[],
   analyticsCategories: AnalyticsCategory[],
   weekIds: string[],
-  phaseOf?: (weekId: string) => string | undefined,
-  options: WeeklyHistoryOptions = {},
+  phaseOf: ((weekId: string) => string | undefined) | undefined,
+  options: WeeklyHistoryOptions,
 ): WeekHistorySummary[] {
   const categoryName = (idOrName: string | undefined) =>
     analyticsCategories.find((c) => c.id === idOrName)?.name ?? idOrName ?? "Other";
@@ -61,7 +63,7 @@ export function buildWeeklyHistory(
     const minutesByCategory: Record<string, number> = {};
     for (const w of done) {
       // Each exercise's share of the session's real length (lib/analytics/slotMinutes), only what was logged.
-      const share = slotMinutes(w);
+      const share = slotMinutes(w, options.learned);
       for (const slot of w.exercises) {
         if (!slot.logged) continue;
         const mins = share.get(slot.id);
@@ -82,7 +84,7 @@ export function buildWeeklyHistory(
     const summary: WeekHistorySummary = {
       week,
       sessions: done.length,
-      minutes: Math.round(done.reduce((sum, w) => sum + sessionDuration(w), 0)),
+      minutes: Math.round(done.reduce((sum, w) => sum + sessionDuration(w, options.learned), 0)),
       load: Math.round(done.reduce((sum, w) => sum + (w.loadFactor || 0), 0)),
       minutesByCategory,
     };

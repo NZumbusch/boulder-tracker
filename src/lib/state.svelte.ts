@@ -75,6 +75,9 @@ import { OutdoorAscentStore } from './stores/outdoorAscentStore.svelte';
 import { ExternalActivityStore } from './stores/externalActivityStore.svelte';
 import { UiStore } from './stores/uiStore.svelte';
 import { SessionStore } from './stores/sessionStore.svelte';
+import { autoStartMode, type SessionSettings } from './session/settings';
+import { learnedDurationsFrom } from './planning/learnedDurations';
+import type { LearnedDurations } from './planning/sessionDuration';
 import { layout } from './navigation/layoutMode.svelte';
 import { placeByName, samePlaceName, hasCoordinates, homeLocationOf, cragLocationsOf, withHome, withCrags, type Place } from './places/places';
 import type { DailyForecastDay } from './weather/api';
@@ -117,7 +120,8 @@ class TrainingState {
   outdoorAscentStore = new OutdoorAscentStore();
   externalActivityStore = new ExternalActivityStore();
   uiStore = new UiStore();
-  sessionStore = new SessionStore();
+  // Reads Settings -> Live sessions and the learned durations whenever it needs them (`sessionSettings`).
+  sessionStore = new SessionStore(() => this.sessionSettings);
   backupStore = new BackupStore();
   preferencesStore = new PreferencesStore();
   weatherStore = new WeatherStore();
@@ -466,7 +470,7 @@ class TrainingState {
     this.setTunable('alerts.fatigueReminder', enabled);
     if (!this.uiStore.notificationsEnabled || isDemoMode()) return;
     try {
-      await syncFatigueReminders(this.remindableWorkouts, enabled);
+      await syncFatigueReminders(this.remindableWorkouts, this.learnedDurations, enabled);
     } catch (err) {
       console.error('Failed to sync fatigue-reminder notifications:', err);
     }
@@ -513,6 +517,7 @@ class TrainingState {
       goals: this.goals,
       fingerIds: fingerCategoryIds(this.analyticsCategories, this.fingerCategoryIds),
       doneByImport: this.doneByImportIds,
+      learned: this.learnedDurations,
       config: {
         acwrZones: this.acwrZones,
         fatigueModel: this.fatigueModel,
@@ -526,6 +531,20 @@ class TrainingState {
   }
   /** A test is due this many weeks after its last result (Settings -> Home). */
   get retestWeeks() { return this.tunable('progress.retestWeeks'); }
+  /**
+   * How long each exercise type takes you, learned from your live sessions (`learnedDurationsFrom`). Every time
+   * estimate that has no length of its own to go on takes it as an input.
+   */
+  learnedDurations: LearnedDurations = $derived(learnedDurationsFrom(this.workouts));
+  /** What a live session runs by (Settings -> Live sessions, the learned durations); the session store reads it. */
+  get sessionSettings(): SessionSettings {
+    return {
+      changeoverMin: this.tunable('session.changeoverMin'),
+      autoStart: autoStartMode(this.tunable('session.autoStart')),
+      autoEndWarmup: this.tunableOn('session.autoEndWarmup'),
+      learned: this.learnedDurations,
+    };
+  }
   /** How imported activities count as load (Settings -> Training model -> Other training). */
   get externalLoadConfig(): ExternalLoadConfig {
     const t = this.preferencesStore.tunables;
@@ -727,7 +746,7 @@ class TrainingState {
       // Not from the tour's example data.
       if (this.uiStore.notificationsEnabled && !isDemoMode()) {
         try {
-          await syncFatigueReminders(this.remindableWorkouts, this.tunableOn('alerts.fatigueReminder'));
+          await syncFatigueReminders(this.remindableWorkouts, this.learnedDurations, this.tunableOn('alerts.fatigueReminder'));
         } catch (err) {
           console.error('Failed to sync fatigue-reminder notifications:', err);
         }
@@ -1471,7 +1490,7 @@ class TrainingState {
     await this.workoutStore.load();
     if (this.uiStore.notificationsEnabled) {
       try {
-        await syncFatigueReminders(this.remindableWorkouts, this.tunableOn('alerts.fatigueReminder'));
+        await syncFatigueReminders(this.remindableWorkouts, this.learnedDurations, this.tunableOn('alerts.fatigueReminder'));
       } catch (err) {
         console.error('Failed to sync fatigue-reminder notifications:', err);
       }

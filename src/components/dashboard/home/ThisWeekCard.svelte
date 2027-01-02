@@ -35,6 +35,7 @@
     analyticsCategories: trainingState.analyticsCategories,
     asOf: data.asOf,
     doneByImport: trainingState.doneByImportIds,
+    learned: trainingState.learnedDurations,
   }));
   const progress = $derived(planProgress(data.weekWorkouts));
   // The running week against the weekly targets, when there are any.

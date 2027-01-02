@@ -9,7 +9,7 @@
  */
 import type { DailyMetricEntry, OutdoorAscent, Workout } from "../types";
 import { toUtcDayIndex } from "../dateUtils";
-import { sessionDuration } from "../planning/sessionDuration";
+import { sessionDuration, type LearnedDurations } from "../planning/sessionDuration";
 import { loggedMetrics } from "./metricValues";
 
 export interface WindowStats {
@@ -31,7 +31,7 @@ export interface DaySpan {
 }
 
 export function windowStats(
-  { workouts, dailyMetrics, outdoorAscents }: { workouts: Workout[]; dailyMetrics: DailyMetricEntry[]; outdoorAscents: OutdoorAscent[] },
+  { workouts, dailyMetrics, outdoorAscents, learned }: { workouts: Workout[]; dailyMetrics: DailyMetricEntry[]; outdoorAscents: OutdoorAscent[]; learned: LearnedDurations },
   { startDay, endDay }: DaySpan,
 ): WindowStats {
   const inSpan = (iso: string) => {
@@ -48,7 +48,7 @@ export function windowStats(
 
   return {
     sessions: done.length,
-    minutes: done.reduce((sum, w) => sum + sessionDuration(w), 0),
+    minutes: done.reduce((sum, w) => sum + sessionDuration(w, learned), 0),
     load: done.reduce((sum, w) => sum + (w.loadFactor || 0), 0),
     hrv: meanOf("hrv"),
     rhr: meanOf("rhr"),

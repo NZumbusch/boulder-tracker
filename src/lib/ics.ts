@@ -1,6 +1,6 @@
 import type { DayOfWeek, ExerciseTypeDef, Workout } from './types';
 import { getWeekIdRange, localIsoDate, weekIdOfIso } from './dateUtils';
-import { estimateSessionDuration, sessionDuration } from './planning/sessionDuration';
+import { estimateSessionDuration, sessionDuration, type LearnedDurations } from './planning/sessionDuration';
 import { parseStartTime, sessionDay, DAY_MS } from './planning/calendarEvents';
 import { summarizeSession } from './planning/sessionSummary';
 import { saveFile } from './share/saveFile';
@@ -68,9 +68,11 @@ export interface IcsOptions {
   /** Names the exercises in each event's description. */
   exerciseTypes?: ExerciseTypeDef[];
   now?: Date;
+  /** How long each exercise type takes you (`trainingState.learnedDurations`), for the events' lengths. */
+  learned: LearnedDurations;
 }
 
-export function generateICS(workouts: Workout[], { exerciseTypes, now = new Date() }: IcsOptions = {}): string {
+export function generateICS(workouts: Workout[], { exerciseTypes, now = new Date(), learned }: IcsOptions): string {
   const out = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//BoulderTracker//EN', 'CALSCALE:GREGORIAN'];
   const push = (line: string) => out.push(...fold(line));
 
@@ -81,10 +83,10 @@ export function generateICS(workouts: Workout[], { exerciseTypes, now = new Date
     const d = new Date(day * DAY_MS);
     const startMin = parseStartTime(w.startTime) ?? 12 * 60;
     const start = new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 0, startMin);
-    const minutes = Math.round(w.status === 'completed' ? sessionDuration(w) : estimateSessionDuration(w));
+    const minutes = Math.round(w.status === 'completed' ? sessionDuration(w, learned) : estimateSessionDuration(w, learned));
     const end = new Date(start.getFullYear(), start.getMonth(), start.getDate(), 0, startMin + minutes);
 
-    const details = [w.description?.trim(), exerciseTypes ? summarizeSession(w, exerciseTypes, 50).exerciseNames.join(', ') : '']
+    const details = [w.description?.trim(), exerciseTypes ? summarizeSession(w, exerciseTypes, learned, 50).exerciseNames.join(', ') : '']
       .filter(Boolean)
       .join('\n');
 
@@ -119,7 +121,7 @@ export function exportWeekIds(args: {
   return getWeekIdRange(from, ends.sort().at(-1)!);
 }
 
-export function exportWorkoutsToICS(workouts: Workout[], options?: IcsOptions) {
+export function exportWorkoutsToICS(workouts: Workout[], options: IcsOptions) {
   void saveFile({
     content: generateICS(workouts, options),
     fileName: `boulder-tracker-workouts-${localIsoDate()}.ics`,

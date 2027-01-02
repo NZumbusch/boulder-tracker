@@ -3,10 +3,15 @@ import { slotValues } from "../exerciseSlot";
 import { repsPerSet } from "../exercise/reps";
 import { restSeconds } from "../exercise/rest";
 import { groupMinutes, workoutItems, type GroupMode } from "../exercise/groups";
-import { learnedMinutes } from "./learnedDurations.svelte";
 
-/** How long each exercise type takes you, learned from your live sessions (`learnedDurationsFrom`), by type id. */
+/**
+ * How long each exercise type takes you, learned from your live sessions (`learnedDurationsFrom`), by type id. An input
+ * of every estimate: the app's is `trainingState.learnedDurations`; `NO_LEARNED` when there is nothing to go on.
+ */
 export type LearnedDurations = ReadonlyMap<string, number>;
+
+/** Nothing learned. */
+export const NO_LEARNED: LearnedDurations = new Map();
 
 /** Re-exported: reps live in `lib/exercise/reps.ts`, the duration maths just uses them. */
 export { repsPerSet };
@@ -118,12 +123,12 @@ export function countedRepsMinutes(values: ExerciseValues): number | undefined {
  * is nothing to go on. Reads plan or log per `slotValues` unless `values` are given (the plan's own values never
  * read the measured time).
  */
-export function estimateSlotDuration(slot: ExerciseSlot, values: ExerciseValues = slotValues(slot), learned?: LearnedDurations): number | undefined {
+export function estimateSlotDuration(slot: ExerciseSlot, learned: LearnedDurations, values: ExerciseValues = slotValues(slot)): number | undefined {
   const named = positive(values.duration);
   if (named !== undefined) return named;
   const measured = values === slot.logged && !slot.skipped ? positive(slot.minutesSpent) : undefined;
   if (measured !== undefined) return measured;
-  return estimateExerciseDuration(values) ?? (learned ? learned.get(slot.typeId) : learnedMinutes(slot.typeId)) ?? countedRepsMinutes(values);
+  return estimateExerciseDuration(values) ?? learned.get(slot.typeId) ?? countedRepsMinutes(values);
 }
 
 /**
@@ -134,7 +139,7 @@ export function estimateSlotDuration(slot: ExerciseSlot, values: ExerciseValues 
  * travel, faffing). Otherwise the exercises are summed, each falling back
  * to `DEFAULT_EXERCISE_MINUTES` only when it offers nothing at all.
  */
-export function estimateSessionDuration(workout: Pick<Workout, "plannedDuration" | "exercises" | "groups" | "warmup" | "changeover" | "plannedBreaks">, learned?: LearnedDurations): number {
+export function estimateSessionDuration(workout: Pick<Workout, "plannedDuration" | "exercises" | "groups" | "warmup" | "changeover" | "plannedBreaks">, learned: LearnedDurations): number {
   const planned = positive(workout.plannedDuration);
   if (planned !== undefined) return planned;
 
@@ -147,7 +152,7 @@ export function estimateSessionDuration(workout: Pick<Workout, "plannedDuration"
   const extra = (positive(workout.warmup?.minutes) ?? 0)
     + (typeof workout.changeover === "number" && workout.changeover > 0 ? workout.changeover * gaps : 0)
     + (workout.plannedBreaks ?? []).reduce((t, b) => t + (positive(b.minutes) ?? 0), 0);
-  return sumExercises(workout, "estimate", (slot) => estimateSlotDuration(slot, slotValues(slot), learned) ?? DEFAULT_EXERCISE_MINUTES) + extra;
+  return sumExercises(workout, "estimate", (slot) => estimateSlotDuration(slot, learned) ?? DEFAULT_EXERCISE_MINUTES) + extra;
 }
 
 /**
@@ -160,11 +165,11 @@ export function estimateSessionDuration(workout: Pick<Workout, "plannedDuration"
  * summed; a session with no logged durations at all falls back to the
  * estimate, which is the best available answer rather than zero.
  */
-export function sessionDuration(workout: Workout, learned?: LearnedDurations): number {
+export function sessionDuration(workout: Workout, learned: LearnedDurations): number {
   const actual = positive(workout.actualDuration);
   if (actual !== undefined) return actual;
 
-  const logged = sumExercises(workout, "actual", (slot) => (slot.skipped ? 0 : estimateSlotDuration(slot, slotValues(slot), learned) ?? 0));
+  const logged = sumExercises(workout, "actual", (slot) => (slot.skipped ? 0 : estimateSlotDuration(slot, learned) ?? 0));
 
   return logged > 0 ? logged : estimateSessionDuration(workout, learned);
 }

@@ -21,6 +21,7 @@ import { summarizeSession } from "../planning/sessionSummary";
 import { phaseOnDay } from "../planning/trainingBlocks";
 import { hashOf } from "../sync/merge";
 import { formatMinutes } from "../format";
+import { type LearnedDurations } from "../planning/sessionDuration";
 
 /** "All": the whole plan ahead, or everything back to the first session. */
 export const ALL_WEEKS = -1;
@@ -180,17 +181,19 @@ export interface DesiredArgs {
   blocks: TrainingBlock[];
   exerciseTypes: ExerciseTypeDef[];
   options: CalendarSyncOptions;
+  /** How long each exercise type takes you (`trainingState.learnedDurations`), for the events' lengths. */
+  learned: LearnedDurations;
   fromDay: number;
   toDay: number;
 }
 
 /** The events that should be in the calendar for the window, one per session, in day order. */
-export function desiredEvents({ workouts, blocks, exerciseTypes, options, fromDay, toDay, today }: DesiredArgs): DesiredEvent[] {
+export function desiredEvents({ workouts, blocks, exerciseTypes, options, learned, fromDay, toDay, today }: DesiredArgs): DesiredEvent[] {
   const out: DesiredEvent[] = [];
   const seen = new Set<string>();
   for (const w of workouts) {
     if (seen.has(w.id)) continue;
-    const s = toCalendarSession(w);
+    const s = toCalendarSession(w, learned);
     if (!s || s.day < fromDay || s.day > toDay) continue;
     if (s.done && !options.includeDone) continue;
     if (!s.done && s.day < today && !options.keepMissed) continue;
@@ -213,7 +216,7 @@ export function desiredEvents({ workouts, blocks, exerciseTypes, options, fromDa
     lines.push(`Status: ${s.done ? "done" : "planned"}`);
     lines.push(`Duration: ${formatMinutes(s.minutes)}${s.plannedMinutes ? ` (${formatMinutes(s.plannedMinutes)} planned)` : ""}`);
     if (options.exercises) {
-      const names = summarizeSession(w, exerciseTypes, 50).exerciseNames;
+      const names = summarizeSession(w, exerciseTypes, learned, 50).exerciseNames;
       if (names.length) lines.push(`Exercises: ${names.join(", ")}`);
     }
     if (options.planNotes && w.description?.trim()) lines.push("", w.description.trim());

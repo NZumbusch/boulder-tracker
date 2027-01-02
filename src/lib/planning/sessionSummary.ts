@@ -1,7 +1,7 @@
 import type { ExerciseTypeDef, Workout } from "../types";
 import { workoutPlannedLoad } from "../analytics/load";
 import { slotTypeName } from "../exerciseSlot";
-import { estimateSessionDuration } from "./sessionDuration";
+import { estimateSessionDuration, type LearnedDurations } from "./sessionDuration";
 
 /** How many exercise names a one-line session summary lists before "+N more". */
 export const SUMMARY_EXERCISE_NAMES = 3;
@@ -17,7 +17,7 @@ export interface SessionSummary {
 }
 
 /** The one-glance facts about a planned session - what Home's Today rows show under the session name. */
-export function summarizeSession(workout: Workout, exerciseTypes: ExerciseTypeDef[], maxNames = SUMMARY_EXERCISE_NAMES): SessionSummary {
+export function summarizeSession(workout: Workout, exerciseTypes: ExerciseTypeDef[], learned: LearnedDurations, maxNames = SUMMARY_EXERCISE_NAMES): SessionSummary {
   // The same exercise twice reads "Easy Climbing ×2", not "Easy Climbing, Easy Climbing".
   const counts = new Map<string, number>();
   for (const slot of workout.exercises) {
@@ -27,7 +27,7 @@ export function summarizeSession(workout: Workout, exerciseTypes: ExerciseTypeDe
   const names = [...counts].map(([name, n]) => (n > 1 ? `${name} ×${n}` : name));
   return {
     startTime: workout.startTime || undefined,
-    minutes: Math.round(estimateSessionDuration(workout)),
+    minutes: Math.round(estimateSessionDuration(workout, learned)),
     estimated: !workout.plannedDuration,
     exerciseNames: names.slice(0, maxNames),
     moreExercises: Math.max(0, names.length - maxNames),

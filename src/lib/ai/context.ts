@@ -57,6 +57,7 @@ import { ReadingsModel } from "../analytics/daily/readingsModel";
 import type { ExternalActivity } from "../types";
 import type { ExternalLoadConfig } from "../activity/externalLoad";
 import { getDominantBlockForWeek, blockFirstWeekId, blockLastWeekId } from "../planning/trainingBlocks";
+import { type LearnedDurations } from "../planning/sessionDuration";
 
 /**
  * Builds the condensed training-profile data embedded in every AI prompt
@@ -726,6 +727,8 @@ export interface AIContextSource {
   loadWorkouts?: Workout[];
   /** Planned sessions an imported activity took the place of: done, not missed. */
   doneByImportIds: ReadonlySet<string>;
+  /** How long each exercise type takes you, for sessions logged without a length. */
+  learnedDurations: LearnedDurations;
 }
 
 /** A place for a prompt: what the coach can use - never the coordinates. */
@@ -959,7 +962,7 @@ export function buildAIContextProfile(
     const phaseOf = sharing.trainingBlocks
       ? (weekId: string) => source.phaseDefs.find((p) => p.id === getDominantBlockForWeek(source.trainingBlocks, weekId)?.phaseId)?.name
       : undefined;
-    profile.weeklyHistory = buildWeeklyHistory(source.workouts, source.exerciseTypes, source.analyticsCategories, historyWeekIds(asOf, history).summary, phaseOf, { missed: { doneByImport: source.doneByImportIds } });
+    profile.weeklyHistory = buildWeeklyHistory(source.workouts, source.exerciseTypes, source.analyticsCategories, historyWeekIds(asOf, history).summary, phaseOf, { missed: { doneByImport: source.doneByImportIds }, learned: source.learnedDurations });
   }
 
   if (includeCatalog) {

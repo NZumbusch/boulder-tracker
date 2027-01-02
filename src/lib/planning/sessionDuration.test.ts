@@ -9,6 +9,7 @@ import {
 } from "./sessionDuration";
 import { repsPerSet } from "./sessionDuration";
 import type { ExerciseSlot, ExerciseValues, Workout } from "../types";
+import { NO_LEARNED } from "./sessionDuration";
 
 function slot(id: string, prescribed?: ExerciseValues, logged?: ExerciseValues): ExerciseSlot {
   return { id, typeId: "t1", prescribed, logged };
@@ -75,45 +76,45 @@ describe("estimateExerciseDuration", () => {
 
 describe("estimateSlotDuration", () => {
   it("reads the log when present, the plan otherwise", () => {
-    expect(estimateSlotDuration(slot("a", { duration: 30 }, { duration: 42 }))).toBe(42);
-    expect(estimateSlotDuration(slot("a", { duration: 30 }))).toBe(30);
+    expect(estimateSlotDuration(slot("a", { duration: 30 }, { duration: 42 }), NO_LEARNED)).toBe(42);
+    expect(estimateSlotDuration(slot("a", { duration: 30 }), NO_LEARNED)).toBe(30);
   });
 });
 
 describe("estimateSessionDuration", () => {
   it("uses plannedDuration when set, even against a longer exercise sum", () => {
     const w = workout([slot("a", { duration: 60 }), slot("b", { duration: 60 })], { plannedDuration: 90 });
-    expect(estimateSessionDuration(w)).toBe(90);
+    expect(estimateSessionDuration(w, NO_LEARNED)).toBe(90);
   });
 
   it("sums the exercises when there is no plannedDuration", () => {
-    expect(estimateSessionDuration(workout([slot("a", { duration: 20 }), slot("b", { duration: 35 })]))).toBe(55);
+    expect(estimateSessionDuration(workout([slot("a", { duration: 20 }), slot("b", { duration: 35 })]), NO_LEARNED)).toBe(55);
   });
 
   it("derives an exercise with no duration from its set structure rather than defaulting", () => {
     // 20 + (4 sets x 1 rep x 0s on + 3 x 180s) = 20 + 9 = 29
     const w = workout([slot("a", { duration: 20 }), slot("b", { sets: 4, timeBetweenSets: 180 })]);
-    expect(estimateSessionDuration(w)).toBe(29);
+    expect(estimateSessionDuration(w, NO_LEARNED)).toBe(29);
   });
 
   it("falls back to the per-exercise default only when an exercise offers nothing", () => {
     const w = workout([slot("a", { duration: 20 }), slot("b", { minGrade: "6A" })]);
-    expect(estimateSessionDuration(w)).toBe(20 + DEFAULT_EXERCISE_MINUTES);
+    expect(estimateSessionDuration(w, NO_LEARNED)).toBe(20 + DEFAULT_EXERCISE_MINUTES);
   });
 
   it("falls back to the session default for an empty session", () => {
-    expect(estimateSessionDuration(workout([]))).toBe(DEFAULT_SESSION_MINUTES);
+    expect(estimateSessionDuration(workout([]), NO_LEARNED)).toBe(DEFAULT_SESSION_MINUTES);
   });
 
   it("ignores a zero or negative plannedDuration", () => {
-    expect(estimateSessionDuration(workout([slot("a", { duration: 25 })], { plannedDuration: 0 }))).toBe(25);
+    expect(estimateSessionDuration(workout([slot("a", { duration: 25 })], { plannedDuration: 0 }), NO_LEARNED)).toBe(25);
   });
 });
 
 describe("sessionDuration", () => {
   it("uses the recorded actualDuration above everything else", () => {
     const w = workout([slot("a", undefined, { duration: 20 })], { actualDuration: 73, plannedDuration: 90 });
-    expect(sessionDuration(w)).toBe(73);
+    expect(sessionDuration(w, NO_LEARNED)).toBe(73);
   });
 
   it("sums the logged exercises when there is no actualDuration", () => {
@@ -121,23 +122,23 @@ describe("sessionDuration", () => {
       [slot("a", { duration: 30 }, { duration: 25 }), slot("b", { duration: 30 }, { duration: 40 })],
       { plannedDuration: 60 },
     );
-    expect(sessionDuration(w)).toBe(65);
+    expect(sessionDuration(w, NO_LEARNED)).toBe(65);
   });
 
   it("excludes skipped exercises from the actual total", () => {
     const skipped: ExerciseSlot = { ...slot("b", { duration: 30 }), skipped: true };
     const w = workout([slot("a", undefined, { duration: 25 }), skipped]);
-    expect(sessionDuration(w)).toBe(25);
+    expect(sessionDuration(w, NO_LEARNED)).toBe(25);
   });
 
   it("falls back to the estimate when nothing was logged with a duration", () => {
     const w = workout([slot("a", { minGrade: "6A" })], { plannedDuration: 80 });
-    expect(sessionDuration(w)).toBe(80);
+    expect(sessionDuration(w, NO_LEARNED)).toBe(80);
   });
 
   it("never reports zero for a session whose only exercise was skipped", () => {
     const skipped: ExerciseSlot = { ...slot("a", { duration: 30 }), skipped: true };
-    expect(sessionDuration(workout([skipped], { plannedDuration: 45 }))).toBe(45);
+    expect(sessionDuration(workout([skipped], { plannedDuration: 45 }), NO_LEARNED)).toBe(45);
   });
 });
 

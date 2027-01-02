@@ -430,7 +430,7 @@
   });
   const doneCount = $derived(countedWorkouts.filter((w) => w.status === 'completed').length);
   const plannedLoadTotal = $derived(
-    countedWorkouts.reduce((sum, w) => sum + summarizeSession(w, trainingState.exerciseTypes).plannedLoad, 0),
+    countedWorkouts.reduce((sum, w) => sum + summarizeSession(w, trainingState.exerciseTypes, trainingState.learnedDurations).plannedLoad, 0),
   );
   /** The date of a weekday of the selected week. */
   const dateOfDay = (day: DayOfWeek) => weekDayIsos(trainingState.selectedWeekId!)[WEEK_DAYS.indexOf(day)];
@@ -799,7 +799,7 @@
                 onfinalize={(e) => handleDndFinalize(dayKey, e)}
               >
                 {#each dayGroups[dayKey] as workout (workout.id)}
-                  {@const summary = summarizeSession(workout, trainingState.exerciseTypes)}
+                  {@const summary = summarizeSession(workout, trainingState.exerciseTypes, trainingState.learnedDurations)}
                   {@const isThisRunning = trainingState.sessionStore.isRunning(workout.id)}
                   <ListRow
                     sessionId={workout.id}

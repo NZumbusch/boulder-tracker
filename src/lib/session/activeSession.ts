@@ -1,6 +1,6 @@
 import type { BreakReason, SegmentKind, SessionSegment, ExerciseGroup, ExerciseSlot, ExerciseValues, ParameterBlock, PlannedBreak, SessionBreak, Workout } from "../types";
 import type { AddedExerciseTarget } from "../preferences/migrate";
-import { estimateSessionDuration } from "../planning/sessionDuration";
+import { estimateSessionDuration, type LearnedDurations } from "../planning/sessionDuration";
 import { repairSlots } from "./slotList";
 import { keepBreaksInPlace, relocateBreak } from "./breakPlace";
 
@@ -223,8 +223,8 @@ export function appendSegment(list: SessionSegment[] | undefined, open: { kind: 
 }
 
 /** What the session was expected to take, for the "50/100 min" readout. */
-export function expectedMinutes(session: ActiveSession): number {
-  return estimateSessionDuration(session.workout);
+export function expectedMinutes(session: ActiveSession, learned: LearnedDurations): number {
+  return estimateSessionDuration(session.workout, learned);
 }
 
 /** The slot in focus, or `undefined` for an empty session. */

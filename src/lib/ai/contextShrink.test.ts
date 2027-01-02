@@ -3,6 +3,7 @@ import type { Benchmark, BenchmarkTypeDef, OutdoorAscent, Workout } from "../typ
 import { buildWeeklyHistory } from "../analytics/weekSummary";
 import { buildOutdoorSummary, condenseBenchmarks, summarizeWorkout } from "./context";
 import { exerciseModalityLines } from "./coachPrompt";
+import { NO_LEARNED } from "../planning/sessionDuration";
 
 const planned = (id: string, weekId: string, notes: string, skipped = false): Workout =>
   ({ id, status: "planned", date: null, weekId, notes, loadFactor: 0, exercises: skipped ? [{ id: "s", typeId: "x", skipped: true }] : [{ id: "s", typeId: "x" }] }) as unknown as Workout;
@@ -11,13 +12,13 @@ const done = (id: string, weekId: string): Workout => ({ id, status: "completed"
 describe("missed sessions in the weekly history", () => {
   it("names the planned sessions that were left undone, not the ones skipped on purpose", () => {
     const ws = [done("a", "2026-W41"), planned("b", "2026-W41", "Board session"), planned("c", "2026-W41", "Max hangs", true), planned("d", "2026-W40", "Core")];
-    const [w40, w41] = buildWeeklyHistory(ws, [], [], ["2026-W40", "2026-W41"], undefined, { missed: { doneByImport: new Set() } });
+    const [w40, w41] = buildWeeklyHistory(ws, [], [], ["2026-W40", "2026-W41"], undefined, { learned: NO_LEARNED, missed: { doneByImport: new Set() } });
     expect(w41.missed).toEqual(["Board session"]);
     expect(w40).toEqual({ week: "2026-W40", sessions: 0, missed: ["Core"] });
   });
 
   it("is off unless asked for - Home and Insights read the same function", () => {
-    const [w] = buildWeeklyHistory([planned("d", "2026-W40", "Core")], [], [], ["2026-W40"]);
+    const [w] = buildWeeklyHistory([planned("d", "2026-W40", "Core")], [], [], ["2026-W40"], undefined, { learned: NO_LEARNED });
     expect(w).not.toHaveProperty("missed");
   });
 });

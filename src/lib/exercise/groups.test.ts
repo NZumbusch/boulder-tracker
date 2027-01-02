@@ -20,6 +20,7 @@ import {
 } from "./groups";
 import { estimateSessionDuration, sessionDuration } from "../planning/sessionDuration";
 import { workoutActualLoad, workoutPlannedLoad, calculatePlannedLoad } from "../analytics/load";
+import { NO_LEARNED } from "../planning/sessionDuration";
 
 const slot = (id: string, prescribed: ExerciseSlot["prescribed"], extra: Partial<ExerciseSlot> = {}): ExerciseSlot => ({
   id,
@@ -149,7 +150,7 @@ describe("duration and load count a group once", () => {
   });
 
   it("estimates the session as its lone exercises plus each group rounded up", () => {
-    expect(estimateSessionDuration(workout())).toBe(10 + 13);
+    expect(estimateSessionDuration(workout(), NO_LEARNED)).toBe(10 + 13);
   });
 
   it("leaves skipped members out of the actual duration", () => {
@@ -158,7 +159,7 @@ describe("duration and load count a group once", () => {
       exercises: [slot("warm", { duration: 10 }), coreSlots[0], { ...coreSlots[1], skipped: true }, coreSlots[2]],
     });
     // 3 x (120 + 15) + 2 x 60 = 525 s -> 9 min
-    expect(sessionDuration(w)).toBe(10 + 9);
+    expect(sessionDuration(w, NO_LEARNED)).toBe(10 + 9);
   });
 
   it("times members by their share of the group, rests included", () => {

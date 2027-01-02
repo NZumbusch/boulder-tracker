@@ -30,8 +30,9 @@ import {
   phaseOf,
   slotElapsedMs,
 } from '../session/activeSession';
-import { sessionPace, paceSettings, type SessionPace } from '../session/sessionPace';
-import { startExercise, pauseExercise, endWarmup, creditUnstarted, changeoverMinutes, wasStarted, segmentTotals, autoStartDue, autoStartSettings, releaseAutoStart } from '../session/phases';
+import { sessionPace, type SessionPace } from '../session/sessionPace';
+import { DEFAULT_SESSION_SETTINGS, type SessionSettings } from '../session/settings';
+import { startExercise, pauseExercise, endWarmup, creditUnstarted, changeoverMinutes, wasStarted, segmentTotals, autoStartDue, releaseAutoStart } from '../session/phases';
 import { startBreak, endBreak, describeOpenBreak, needsReason, explainBreak, unexplainedBreak, openBreakMs, duePlannedBreak, openBreakOver, skipPlannedBreak, unskipPlannedBreak, changeTakenBreak, passBreaks } from '../session/breaks';
 import { generateId } from '../utils';
 import { ACTIVE_SESSION_KEY, serializeSession, parseStoredSession } from '../session/persistSession';
@@ -80,7 +81,11 @@ export class SessionStore {
   now = $state(Date.now());
   #ticker: ReturnType<typeof setInterval> | null = null;
 
-  constructor() {
+  /** Settings -> Live sessions and what your past sessions taught (`SessionSettings`), read fresh on every use. */
+  readonly #settings: () => SessionSettings;
+
+  constructor(settings: () => SessionSettings = () => DEFAULT_SESSION_SETTINGS) {
+    this.#settings = settings;
     if (typeof localStorage !== 'undefined') {
       const stored = parseStoredSession(localStorage.getItem(ACTIVE_SESSION_KEY));
       // A restored session picks its exercise clock up where it left off
@@ -113,12 +118,17 @@ export class SessionStore {
 
   /** What the session was expected to take - the denominator in "50/100 min". */
   get expectedMinutes() {
-    return this.session ? expectedMinutes(this.session) : 0;
+    return this.session ? expectedMinutes(this.session, this.#settings().learned) : 0;
+  }
+
+  /** The changeover between exercises when the session doesn't set its own (Settings -> Live sessions). */
+  get defaultChangeoverMin(): number {
+    return this.#settings().changeoverMin;
   }
 
   /** Remaining time, finish estimate and running long/short against the plan, live (`lib/session/sessionPace.ts`). */
   get pace(): SessionPace | null {
-    return this.session ? sessionPace(this.session, this.now) : null;
+    return this.session ? sessionPace(this.session, this.now, this.#settings()) : null;
   }
 
   /** `{ done, skipped, settled, total }` - `settled/total` is the "3/5" readout. */
@@ -320,7 +330,7 @@ export class SessionStore {
   /** Logs an exercise. One that was never started (its Start forgotten) is credited the time since the last thing ended, less a changeover. */
   logExercise(slotId: string, values: ExerciseValues) {
     const now = Date.now();
-    this.#apply((s) => releaseAutoStart(logSlot(creditUnstarted(this.#pass(s, slotId), slotId, now, changeoverMinutes(s.workout, paceSettings.changeoverMin)), slotId, values), now));
+    this.#apply((s) => releaseAutoStart(logSlot(creditUnstarted(this.#pass(s, slotId), slotId, now, changeoverMinutes(s.workout, this.#settings().changeoverMin)), slotId, values), now));
   }
 
   /**
@@ -397,7 +407,8 @@ export class SessionStore {
   #autoStart() {
     if (!this.session || this.#autoStarting) return;
     const before = $state.snapshot(this.session) as ActiveSession;
-    const due = autoStartDue(before, { mode: autoStartSettings.mode, changeoverMin: changeoverMinutes(before.workout, paceSettings.changeoverMin), warmup: autoStartSettings.warmup });
+    const settings = this.#settings();
+    const due = autoStartDue(before, { mode: settings.autoStart, changeoverMin: changeoverMinutes(before.workout, settings.changeoverMin), warmup: settings.autoEndWarmup });
     const now = Date.now();
     if (!due || due.at > now) return;
     this.#autoStarting = true;

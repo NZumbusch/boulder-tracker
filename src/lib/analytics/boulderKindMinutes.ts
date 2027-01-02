@@ -1,6 +1,7 @@
 import type { ExerciseValues, Workout } from "../types";
 import { slotMinutes } from "./slotMinutes";
 import { isBoulderKind, type BoulderKind } from "../exercise/boulderKind";
+import { type LearnedDurations } from "../planning/sessionDuration";
 
 export interface BoulderKindMinutes {
   /** Minutes per kind, done sessions only. */
@@ -14,12 +15,12 @@ export interface BoulderKindMinutes {
  * (`slotMinutes`), skipped ones left out. Only exercises with a climbing style count toward `unset`, so a hangboard
  * block is not "a bouldering block without a kind".
  */
-export function boulderKindMinutes(workouts: readonly Workout[]): BoulderKindMinutes {
+export function boulderKindMinutes(workouts: readonly Workout[], learned: LearnedDurations): BoulderKindMinutes {
   const minutes: Record<BoulderKind, number> = { limit: 0, flash: 0, volume: 0, social: 0 };
   let unset = 0;
   for (const w of workouts) {
     if (w.status !== "completed") continue;
-    const share = slotMinutes(w);
+    const share = slotMinutes(w, learned);
     for (const slot of w.exercises ?? []) {
       if (slot.skipped) continue;
       const v: ExerciseValues | undefined = slot.logged ?? slot.prescribed;

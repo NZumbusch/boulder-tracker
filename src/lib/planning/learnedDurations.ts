@@ -6,17 +6,11 @@ import type { Workout } from "../types";
  * from the latest `SAMPLE` times, once there are at least `MIN_SAMPLES`.
  *
  * `estimateSlotDuration` reads it for an exercise with no time of its own and no timed structure - a set of counted
- * reps, a drill - before guessing from the reps. Reactive, so durations derived from it follow new sessions; set by
- * the app from its workouts (`learnFromWorkouts`), empty until then (and in tests unless set).
+ * reps, a drill - before guessing from the reps. It is an input wherever a time is estimated: the app's is
+ * `trainingState.learnedDurations`, derived from the workouts, so estimates follow new sessions.
  */
 const SAMPLE = 8;
 const MIN_SAMPLES = 2;
-
-let learned = $state.raw<Map<string, number>>(new Map());
-
-export function learnedMinutes(typeId: string): number | undefined {
-  return learned.get(typeId);
-}
 
 /** Times per type, newest session first, so the latest `SAMPLE` count. */
 export function learnedDurationsFrom(workouts: readonly Workout[]): Map<string, number> {
@@ -40,13 +34,4 @@ export function learnedDurationsFrom(workouts: readonly Workout[]): Map<string, 
     out.set(typeId, Math.max(1, Math.round(median)));
   }
   return out;
-}
-
-export function learnFromWorkouts(workouts: readonly Workout[]): void {
-  learned = learnedDurationsFrom(workouts);
-}
-
-/** Tests: start from nothing learned. */
-export function forgetLearnedDurations(): void {
-  learned = new Map();
 }

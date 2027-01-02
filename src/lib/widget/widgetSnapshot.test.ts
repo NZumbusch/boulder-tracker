@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { acwrZoneOf, buildWidgetSnapshot, localIsoDate, readinessFactorRows } from "./widgetSnapshot";
 import type { Workout } from "../types";
+import { NO_LEARNED } from "../planning/sessionDuration";
 
 const workout = (notes: string, extra: Partial<Workout> = {}): Workout =>
   ({ id: notes, status: "planned", date: null, notes, exercises: [], ...extra }) as Workout;
@@ -13,8 +14,7 @@ describe("widget snapshot", () => {
 
   it("carries readiness, each day's sessions and the running session", () => {
     const now = new Date(2026, 8, 25, 8, 0);
-    const snap = buildWidgetSnapshot({
-      now,
+    const snap = buildWidgetSnapshot({ learned: NO_LEARNED, now,
       readiness: { score: 71.6, status: "good" } as never,
       days: [
         { date: "2026-09-25", planned: [workout("Board", { startTime: "18:00", plannedDuration: 90 })], done: 1 },
@@ -30,8 +30,7 @@ describe("widget snapshot", () => {
   });
 
   it("names an unnamed session, and has no score before anything is logged", () => {
-    const snap = buildWidgetSnapshot({
-      now: new Date(2026, 8, 25),
+    const snap = buildWidgetSnapshot({ learned: NO_LEARNED, now: new Date(2026, 8, 25),
       readiness: { score: undefined, status: "neutral" } as never,
       days: [{ date: "2026-09-25", planned: [workout("  ")], done: 0 }],
       exerciseTypes: [],
@@ -43,8 +42,7 @@ describe("widget snapshot", () => {
 
   it("hides the readiness score when asked, and carries the week and quick-log through", () => {
     const week = { strip: [{ status: "done" as const }, { status: "planned" as const, today: true as const }], load: 120, done: 1, planned: 3, progress: 0.4, acwr: { ratio: 1.1, zone: "sweet" as const } };
-    const snap = buildWidgetSnapshot({
-      now: new Date(2026, 8, 25),
+    const snap = buildWidgetSnapshot({ learned: NO_LEARNED, now: new Date(2026, 8, 25),
       readiness: { score: 80, status: "good" } as never,
       days: [],
       exerciseTypes: [],
@@ -72,7 +70,7 @@ describe("widget snapshot", () => {
   });
 
   it("carries the detail rows only while readiness is shown", () => {
-    const base = { now: new Date(2026, 8, 25), readiness: { score: 80, status: "good" } as never, days: [], exerciseTypes: [], active: null, readinessDetail: { title: "TODAY", rows: [{ l: "HRV", v: "64 ms" }] } };
+    const base = { now: new Date(2026, 8, 25), readiness: { score: 80, status: "good" } as never, days: [], exerciseTypes: [], learned: NO_LEARNED, active: null, readinessDetail: { title: "TODAY", rows: [{ l: "HRV", v: "64 ms" }] } };
     expect(buildWidgetSnapshot(base).readiness.detail).toEqual({ title: "TODAY", rows: [{ l: "HRV", v: "64 ms" }] });
     expect(buildWidgetSnapshot({ ...base, hideReadiness: true }).readiness.detail).toBeUndefined();
     expect(buildWidgetSnapshot({ ...base, readinessDetail: { title: "TODAY", rows: [] } }).readiness.detail).toBeUndefined();

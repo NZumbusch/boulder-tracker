@@ -153,7 +153,7 @@
     const running = trainingState.sessionStore;
     for (let d = from - 7; d <= to + 7; d += 7) {
       for (const w of trainingState.getWeekPlanView(weekIdOfDayIndex(d)).shown) {
-        const s = toCalendarSession(w, running.isRunning(w.id) ? running.elapsedMinutes : undefined);
+        const s = toCalendarSession(w, trainingState.learnedDurations, running.isRunning(w.id) ? running.elapsedMinutes : undefined);
         if (s && s.day >= from && s.day <= to && !(w.status === 'planned' && imported.replaced.has(w.id)) && !(hideMissed && sessionOutcome(w, { today: todayDay, doneByImport: trainingState.doneByImportIds }) === 'missed')) seen.set(w.id, s);
       }
     }

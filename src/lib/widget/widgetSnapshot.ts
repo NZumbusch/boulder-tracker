@@ -11,6 +11,7 @@ import type { ExerciseTypeDef, Workout } from "../types";
 import type { ReadinessResult } from "../analytics/readiness";
 import { summarizeSession } from "../planning/sessionSummary";
 import type { DayStatus } from "../planning/weekStatus";
+import { type LearnedDurations } from "../planning/sessionDuration";
 
 export const WIDGET_DAYS = 7;
 
@@ -115,6 +116,8 @@ export function buildWidgetSnapshot(input: {
   /** From today on: each day's planned (not yet done) sessions, in order, and how many were completed. */
   days: { date: string; planned: Workout[]; done: number }[];
   exerciseTypes: ExerciseTypeDef[];
+  /** How long each exercise type takes you (`trainingState.learnedDurations`). */
+  learned: LearnedDurations;
   active: WidgetSnapshot["active"];
   week?: WidgetWeek;
   quickLog?: string[];
@@ -136,7 +139,7 @@ export function buildWidgetSnapshot(input: {
       date: day.date,
       done: day.done,
       planned: day.planned.map((w) => {
-        const summary = summarizeSession(w, input.exerciseTypes);
+        const summary = summarizeSession(w, input.exerciseTypes, input.learned);
         return {
           name: sessionName(w),
           ...(summary.startTime ? { time: summary.startTime } : {}),

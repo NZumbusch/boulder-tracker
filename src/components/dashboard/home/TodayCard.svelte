@@ -59,7 +59,7 @@
   <div class="divide-y divide-border">
   {#each todaysWorkouts as workout}
     {@const isThisRunning = trainingState.sessionStore.isRunning(workout.id)}
-    {@const summary = summarizeSession(workout, trainingState.exerciseTypes)}
+    {@const summary = summarizeSession(workout, trainingState.exerciseTypes, trainingState.learnedDurations)}
     {@const showTime = trainingState.homeDetails['today.time']}
     {@const showLoad = trainingState.homeDetails['today.load'] && summary.plannedLoad > 0}
     <ListRow

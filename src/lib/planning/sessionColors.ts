@@ -1,5 +1,5 @@
 import type { AnalyticsCategory, ExerciseSlot, ExerciseTypeDef, Workout } from "../types";
-import { DEFAULT_EXERCISE_MINUTES, estimateSlotDuration } from "./sessionDuration";
+import { DEFAULT_EXERCISE_MINUTES, estimateSlotDuration, type LearnedDurations } from "./sessionDuration";
 import { groupMemberMinutes } from "../exercise/groups";
 import { slotTypeName } from "../exerciseSlot";
 
@@ -23,22 +23,22 @@ function categoryOf(slot: ExerciseSlot, types: ExerciseTypeDef[], categories: An
 }
 
 /** The exercises of a session, in order, each with its length and colour. Skipped ones are left out. */
-export function exerciseSegments(workout: Workout, types: ExerciseTypeDef[], categories: AnalyticsCategory[]): ExerciseSegment[] {
+export function exerciseSegments(workout: Workout, types: ExerciseTypeDef[], categories: AnalyticsCategory[], learned: LearnedDurations): ExerciseSegment[] {
   const inGroup = groupMemberMinutes(workout, workout.status === "completed" ? "actual" : "planned");
   return workout.exercises
     .filter((slot) => !slot.skipped)
     .map((slot) => ({
       slotId: slot.id,
       name: slotTypeName(slot, types),
-      minutes: inGroup.get(slot.id) ?? estimateSlotDuration(slot) ?? DEFAULT_EXERCISE_MINUTES,
+      minutes: inGroup.get(slot.id) ?? estimateSlotDuration(slot, learned) ?? DEFAULT_EXERCISE_MINUTES,
       color: categoryOf(slot, types, categories)?.color,
     }));
 }
 
 /** The colour of the category that takes most of the session; undefined when none of its exercises has a known category. */
-export function sessionColor(workout: Workout, types: ExerciseTypeDef[], categories: AnalyticsCategory[]): string | undefined {
+export function sessionColor(workout: Workout, types: ExerciseTypeDef[], categories: AnalyticsCategory[], learned: LearnedDurations): string | undefined {
   const minutes = new Map<string, number>();
-  for (const seg of exerciseSegments(workout, types, categories)) if (seg.color) minutes.set(seg.color, (minutes.get(seg.color) ?? 0) + seg.minutes);
+  for (const seg of exerciseSegments(workout, types, categories, learned)) if (seg.color) minutes.set(seg.color, (minutes.get(seg.color) ?? 0) + seg.minutes);
   let best: string | undefined;
   for (const [color, m] of minutes) if (best === undefined || m > (minutes.get(best) ?? 0)) best = color;
   return best;
@@ -62,6 +62,6 @@ export function sessionStatus(session: { done: boolean; day: number }, today: nu
  * A session's fill on the calendar: its status colour (done, to do, missed), or - with `byCategory` - the category
  * that takes most of it (the status colour still when it has none).
  */
-export function calendarSessionColor(workout: Workout, types: ExerciseTypeDef[], categories: AnalyticsCategory[], byCategory: boolean, status: SessionStatus = "done"): string {
-  return (byCategory ? sessionColor(workout, types, categories) : undefined) ?? STATUS_CLASS[status];
+export function calendarSessionColor(workout: Workout, types: ExerciseTypeDef[], categories: AnalyticsCategory[], learned: LearnedDurations, byCategory: boolean, status: SessionStatus = "done"): string {
+  return (byCategory ? sessionColor(workout, types, categories, learned) : undefined) ?? STATUS_CLASS[status];
 }

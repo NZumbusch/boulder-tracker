@@ -76,7 +76,7 @@
   // load factor and the calendar export can't disagree about a session's
   // length. Sessions logged before live sessions existed are unaffected.
   function workoutDuration(w: Workout): number {
-    return sessionDuration(w);
+    return sessionDuration(w, trainingState.learnedDurations);
   }
 
   function blockForWorkout(w: Workout) {

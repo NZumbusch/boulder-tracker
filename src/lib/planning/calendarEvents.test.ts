@@ -5,6 +5,7 @@ import {
 } from "./calendarEvents";
 import { weekStartDay } from "../analytics/range";
 import type { Workout } from "../types";
+import { NO_LEARNED } from "./sessionDuration";
 
 const w = (over: Partial<Workout>): Workout =>
   ({ id: "w1", status: "planned", date: null, weekId: "2026-W41", dayOfWeek: "Monday", exercises: [], loadFactor: 0, ...over }) as Workout;
@@ -42,37 +43,37 @@ describe("sessionDay", () => {
 
 describe("toCalendarSession durations", () => {
   it("draws a planned session at its planned length", () => {
-    const s = toCalendarSession(w({ plannedDuration: 90, startTime: "18:00" }))!;
+    const s = toCalendarSession(w({ plannedDuration: 90, startTime: "18:00" }), NO_LEARNED)!;
     expect(s.minutes).toBe(90);
     expect(s.startMin).toBe(1080);
     expect(s.done).toBe(false);
   });
   it("redraws a finished live session at the time it actually took", () => {
     const s = toCalendarSession(
-      w({ status: "completed", plannedDuration: 60, actualDuration: 95, date: new Date(2026, 9, 5, 19).toISOString() }),
+      w({ status: "completed", plannedDuration: 60, actualDuration: 95, date: new Date(2026, 9, 5, 19).toISOString() }), NO_LEARNED,
     )!;
     expect(s.minutes).toBe(95);
     expect(s.plannedMinutes).toBe(60);
     expect(s.done).toBe(true);
   });
   it("does not flag a planned length when the session took exactly that", () => {
-    const s = toCalendarSession(w({ status: "completed", plannedDuration: 60, actualDuration: 60, date: new Date(2026, 9, 5).toISOString() }))!;
+    const s = toCalendarSession(w({ status: "completed", plannedDuration: 60, actualDuration: 60, date: new Date(2026, 9, 5).toISOString() }), NO_LEARNED)!;
     expect(s.plannedMinutes).toBeUndefined();
   });
   it("grows a running session past its plan", () => {
-    expect(toCalendarSession(w({ plannedDuration: 60 }), 75)!.minutes).toBe(75);
-    expect(toCalendarSession(w({ plannedDuration: 60 }), 20)!.minutes).toBe(60);
+    expect(toCalendarSession(w({ plannedDuration: 60 }), NO_LEARNED, 75)!.minutes).toBe(75);
+    expect(toCalendarSession(w({ plannedDuration: 60 }), NO_LEARNED, 20)!.minutes).toBe(60);
   });
   it("skips a planned session with no day", () => {
-    expect(toCalendarSession(w({ dayOfWeek: undefined }))).toBeNull();
+    expect(toCalendarSession(w({ dayOfWeek: undefined }), NO_LEARNED)).toBeNull();
   });
 });
 
 describe("sessionsByDay", () => {
   it("orders timed sessions by time, untimed last", () => {
-    const a = toCalendarSession(w({ id: "a" }))!;
-    const b = toCalendarSession(w({ id: "b", startTime: "19:00" }))!;
-    const c = toCalendarSession(w({ id: "c", startTime: "08:00" }))!;
+    const a = toCalendarSession(w({ id: "a" }), NO_LEARNED)!;
+    const b = toCalendarSession(w({ id: "b", startTime: "19:00" }), NO_LEARNED)!;
+    const c = toCalendarSession(w({ id: "c", startTime: "08:00" }), NO_LEARNED)!;
     expect(sessionsByDay([a, b, c]).get(monday)!.map((s) => s.workout.id)).toEqual(["c", "b", "a"]);
   });
 });

@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import type { TrainingBlock, Workout } from "../types";
 import { DAY_MS } from "../planning/calendarEvents";
 import { toUtcDayIndex } from "../dateUtils";
+import { NO_LEARNED } from "../planning/sessionDuration";
 import {
   ALL_WEEKS, DEFAULT_SYNC_OPTIONS, desiredEvents, localMidnight, moveTarget, planSpan, readMarker, reconcile, syncWindow,
   type CalendarSyncOptions, type DesiredEvent, type ExistingEvent,
@@ -12,7 +13,7 @@ const workout = (over: Partial<Workout>): Workout =>
 
 const TUE = toUtcDayIndex("2026-11-10");
 const desired = (workouts: Workout[], options: Partial<CalendarSyncOptions> = {}, blocks: TrainingBlock[] = []) =>
-  desiredEvents({ workouts, blocks, exerciseTypes: [], options: { ...DEFAULT_SYNC_OPTIONS, ...options }, fromDay: TUE - 28, toDay: TUE + 7, today: TUE - 3 });
+  desiredEvents({ learned: NO_LEARNED, workouts, blocks, exerciseTypes: [], options: { ...DEFAULT_SYNC_OPTIONS, ...options }, fromDay: TUE - 28, toDay: TUE + 7, today: TUE - 3 });
 
 /** The events in the calendar after the app wrote `list`. */
 const written = (list: DesiredEvent[]): ExistingEvent[] =>
@@ -138,7 +139,7 @@ describe("reconcile", () => {
 
 describe("missed sessions", () => {
   const at = (today: number, options: Partial<CalendarSyncOptions> = {}) =>
-    desiredEvents({ workouts: [workout({ startTime: "18:00" })], blocks: [], exerciseTypes: [], options: { ...DEFAULT_SYNC_OPTIONS, ...options }, fromDay: TUE - 28, toDay: TUE + 7, today });
+    desiredEvents({ learned: NO_LEARNED, workouts: [workout({ startTime: "18:00" })], blocks: [], exerciseTypes: [], options: { ...DEFAULT_SYNC_OPTIONS, ...options }, fromDay: TUE - 28, toDay: TUE + 7, today });
 
   it("go once their day is over, unless kept", () => {
     expect(at(TUE)).toHaveLength(1);
@@ -210,9 +211,9 @@ describe("updating from the first version (old markers, missed sessions in the c
     const ahead = workout({ id: "a", startTime: "18:00", dayOfWeek: "Saturday" });
     const args = { blocks: [], exerciseTypes: [], options: DEFAULT_SYNC_OPTIONS, fromDay: TUE - 28, toDay: TUE + 7 };
     // What the first version wrote: every session, markers without times.
-    const before = desiredEvents({ ...args, workouts: [missed, done, ahead], today: TUE - 3, options: { ...DEFAULT_SYNC_OPTIONS, keepMissed: true } });
+    const before = desiredEvents({ learned: NO_LEARNED, ...args, workouts: [missed, done, ahead], today: TUE - 3, options: { ...DEFAULT_SYNC_OPTIONS, keepMissed: true } });
     const oldEvents = written(before).map((e) => ({ ...e, description: e.description!.replace(/ · [0-9a-z]+-[0-9a-z]+(\/a)?$/, "") }));
-    const now = desiredEvents({ ...args, workouts: [missed, done, ahead], today });
+    const now = desiredEvents({ learned: NO_LEARNED, ...args, workouts: [missed, done, ahead], today });
     expect(now.map((e) => e.sessionId).sort()).toEqual(["a", "d"]);
     const c = reconcile(now, oldEvents, localMidnight(TUE - 28), true);
     const idOf = (sessionId: string) => oldEvents.find((e) => readMarker(e.description)?.sessionId === sessionId)!.eventId;

@@ -46,7 +46,7 @@
   const exercises = $derived<ExerciseSlot[]>(workout.exercises ?? []);
   const exerciseCount = $derived(exercises.length);
   const totalSets = $derived(exercises.reduce((acc, e) => acc + (slotValues(e).sets || 0), 0));
-  const durationMinutes = $derived(sessionDuration(workout));
+  const durationMinutes = $derived(sessionDuration(workout, trainingState.learnedDurations));
   const topExercise = $derived(
     exercises.length > 0
       ? [...exercises].sort((a, b) => (slotValues(b).plannedLoad || 0) - (slotValues(a).plannedLoad || 0))[0]

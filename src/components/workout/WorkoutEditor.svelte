@@ -373,7 +373,7 @@
         {@render chip('time', 'ic:baseline-schedule', workout.startTime ? formatClockText(workout.startTime, trainingState.clock12) : 'Time', !!workout.startTime)}
         {#if workout.status === 'completed'}
           <!-- A finished session's chip is the time it took (its load follows); the plan's length stays as planned. -->
-          {@render chip('duration', 'ic:baseline-timer', formatMinutes(sessionDuration(workout)), true)}
+          {@render chip('duration', 'ic:baseline-timer', formatMinutes(sessionDuration(workout, trainingState.learnedDurations)), true)}
         {:else}
           {@render chip('duration', 'ic:baseline-timer', workout.plannedDuration ? formatMinutes(workout.plannedDuration) : 'Duration', !!workout.plannedDuration)}
         {/if}
@@ -419,11 +419,11 @@
             placeholder="Minutes"
             aria-label="Training time in minutes, breaks not counted"
             enterkeyhint="done"
-            value={sessionDuration(workout) || ''}
+            value={sessionDuration(workout, trainingState.learnedDurations) || ''}
             onchange={(e) => {
               const n = Number(e.currentTarget.value);
               workout.actualDuration = e.currentTarget.value === '' || !Number.isFinite(n) || n <= 0 ? undefined : Math.min(Math.round(n), MAX_SESSION_MINUTES);
-              workout.loadFactor = retimedLoad(workout, sessionDuration(workout));
+              workout.loadFactor = retimedLoad(workout, sessionDuration(workout, trainingState.learnedDurations));
             }}
             class="field flex-1"
           />

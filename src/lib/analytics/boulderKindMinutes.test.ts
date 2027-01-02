@@ -2,6 +2,7 @@ import { describe, it, expect } from "vitest";
 import { boulderKindMinutes } from "./boulderKindMinutes";
 import { offersBoulderKind, isBoulderKind } from "../exercise/boulderKind";
 import type { Workout, ExerciseSlot } from "../types";
+import { NO_LEARNED } from "../planning/sessionDuration";
 
 const slot = (id: string, logged: ExerciseSlot["logged"], extra: Partial<ExerciseSlot> = {}): ExerciseSlot => ({ id, typeId: "free-bouldering", logged, ...extra }) as ExerciseSlot;
 const session = (exercises: ExerciseSlot[], extra: Partial<Workout> = {}): Workout =>
@@ -14,7 +15,7 @@ describe("boulderKindMinutes", () => {
       slot("b", { duration: 30, climbingStyle: ["Slab"] }),
       slot("c", { duration: 30, sets: 5 }), // hangboard-like: not bouldering, not "unset"
     ]);
-    const r = boulderKindMinutes([w]);
+    const r = boulderKindMinutes([w], NO_LEARNED);
     expect(r.minutes.limit).toBeCloseTo(60, 6);
     expect(r.unset).toBeCloseTo(30, 6);
     expect(r.minutes.flash + r.minutes.volume + r.minutes.social).toBe(0);
@@ -22,7 +23,7 @@ describe("boulderKindMinutes", () => {
 
   it("scales to the session's length (a 240-min day with two 60-min blocks is 120 each)", () => {
     const w = session([slot("a", { duration: 60, boulderKind: "social" }), slot("b", { duration: 60, boulderKind: "volume" })], { actualDuration: 240 });
-    const r = boulderKindMinutes([w]);
+    const r = boulderKindMinutes([w], NO_LEARNED);
     expect(r.minutes.social).toBeCloseTo(120, 6);
     expect(r.minutes.volume).toBeCloseTo(120, 6);
   });
@@ -31,7 +32,7 @@ describe("boulderKindMinutes", () => {
     const r = boulderKindMinutes([
       session([slot("a", { duration: 60, boulderKind: "limit" })], { status: "planned" }),
       session([slot("b", { duration: 60, boulderKind: "flash" }, { skipped: true }), slot("c", { duration: 60, boulderKind: "hard" as never })]),
-    ]);
+    ], NO_LEARNED);
     expect(Object.values(r.minutes).every((m) => m === 0)).toBe(true);
   });
 });

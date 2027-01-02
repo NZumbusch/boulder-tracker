@@ -39,8 +39,6 @@ export function releaseAutoStart(session: ActiveSession, now: number): ActiveSes
 
 /** Settings → Live sessions → Start the next exercise: 0 never (Start by hand), 1 after the changeover, 2 right away. */
 export type AutoStartMode = 0 | 1 | 2;
-/** The live values of those settings (`App.svelte` keeps them in step with Settings). */
-export const autoStartSettings: { mode: AutoStartMode; warmup: boolean } = { mode: 1, warmup: false };
 
 /**
  * When the exercise in focus starts by itself (2026-12-28, Nathan: "I often forget to start the next exercise"), or

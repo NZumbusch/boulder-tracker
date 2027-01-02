@@ -30,9 +30,6 @@
   import { sessionDuration } from './lib/planning/sessionDuration';
   import { onMount, untrack } from 'svelte';
   import { startWarming } from './lib/analytics/daily';
-  import { learnFromWorkouts } from './lib/planning/learnedDurations.svelte';
-  import { paceSettings } from './lib/session/sessionPace';
-  import { autoStartSettings, type AutoStartMode } from './lib/session/phases';
   import { slotTypeName } from './lib/exerciseSlot';
   import { Capacitor } from '@capacitor/core';
   import { shouldAskForNotifications } from './lib/notifications/promptRule';
@@ -64,15 +61,6 @@
 
   const drawerNav = $derived(trainingState.navStyle === 'drawer');
   $effect(() => { document.documentElement.dataset.nav = trainingState.navStyle; });
-  // How long each exercise takes you, from your live sessions (lib/planning/learnedDurations) - read by every time estimate.
-  $effect(() => { learnFromWorkouts(trainingState.workouts); });
-  // The planned changeover between exercises when a session doesn't set its own (Settings → Live sessions; lib/session/phases).
-  $effect(() => { paceSettings.changeoverMin = trainingState.tunable('session.changeoverMin'); });
-  // Whether a forgotten Start is made up for: the next exercise (and the first, after the warm-up) starting by itself.
-  $effect(() => {
-    autoStartSettings.mode = Math.min(2, Math.max(0, Math.round(trainingState.tunable('session.autoStart')))) as AutoStartMode;
-    autoStartSettings.warmup = trainingState.tunableOn('session.autoEndWarmup');
-  });
   // An exercise that started by itself says so - a buzz and "X started" with Undo (back to the changeover) - wherever you are.
   $effect(() => {
     const ev = trainingState.sessionStore.autoStarted;
@@ -374,7 +362,7 @@
   {#if trainingState.activeWorkout && trainingState.showFatigue}
     <FatigueModal 
       initialData={trainingState.activeWorkout}
-      duration={sessionDuration(trainingState.activeWorkout)}
+      duration={sessionDuration(trainingState.activeWorkout, trainingState.learnedDurations)}
       onConfirm={(data) => trainingState.confirmFatigue(data)} 
     />
   {/if}

@@ -2,7 +2,7 @@ import type { DeviceEvent } from "../calendar/deviceEvents";
 import type { DayOfWeek, ExerciseTypeDef, ExternalActivity, Workout } from "../types";
 import { getWeekId, toUtcDayIndex } from "../dateUtils";
 import { weekStartDay } from "../analytics/range";
-import { estimateSessionDuration, sessionDuration } from "./sessionDuration";
+import { estimateSessionDuration, sessionDuration, NO_LEARNED, type LearnedDurations } from "./sessionDuration";
 import { DAY_ORDER } from "./sortWorkouts";
 import { summarizeSession } from "./sessionSummary";
 
@@ -66,12 +66,12 @@ export function sessionDay(workout: Workout): number | null {
  * `runningMinutes`: how long a live session of this workout has run so far.
  * Once it passes the planned length the block grows with it.
  */
-export function toCalendarSession(workout: Workout, runningMinutes?: number): CalendarSession | null {
+export function toCalendarSession(workout: Workout, learned: LearnedDurations, runningMinutes?: number): CalendarSession | null {
   const day = sessionDay(workout);
   if (day === null) return null;
   const done = workout.status === "completed";
-  const planned = Math.round(estimateSessionDuration(workout));
-  const actual = done ? Math.round(sessionDuration(workout)) : undefined;
+  const planned = Math.round(estimateSessionDuration(workout, learned));
+  const actual = done ? Math.round(sessionDuration(workout, learned)) : undefined;
   const minutes = Math.max(actual ?? planned, runningMinutes ?? 0, 1);
   return {
     workout,
@@ -154,7 +154,8 @@ export function visibleHours(blocks: { top: number; bottom: number }[], minSpan 
 
 /** The exercises of a session as short lines ("Hangboard ×2"), the rest as a count. */
 export function exerciseLines(workout: Workout, types: ExerciseTypeDef[], max: number): { names: string[]; more: number } {
-  const s = summarizeSession(workout, types, max);
+  // Only the names are read: no estimate needed.
+  const s = summarizeSession(workout, types, NO_LEARNED, max);
   return { names: s.exerciseNames, more: s.moreExercises };
 }
 

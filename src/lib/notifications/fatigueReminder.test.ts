@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import type { Workout } from "../types";
+import { NO_LEARNED } from "../planning/sessionDuration";
 
 // Mocked before importing the module under test, per vitest's hoisting
 // convention - lets tests control `Capacitor.isNativePlatform()` and the
@@ -68,7 +69,7 @@ describe("workoutReminderId", () => {
 describe("computeFatigueReminderTime", () => {
   it("returns null when the workout has no weekId", () => {
     const workout = makeWorkout({ weekId: "" });
-    expect(computeFatigueReminderTime(workout)).toBeNull();
+    expect(computeFatigueReminderTime(workout, NO_LEARNED)).toBeNull();
   });
 
   it("combines weekId + dayOfWeek + startTime + duration + buffer", () => {
@@ -80,7 +81,7 @@ describe("computeFatigueReminderTime", () => {
         { id: "e1", typeId: "t1", prescribed: { duration: 40 } },
       ],
     });
-    const result = computeFatigueReminderTime(workout);
+    const result = computeFatigueReminderTime(workout, NO_LEARNED);
     expect(result).not.toBeNull();
     // 18:00 start + 40 min duration + 20 min buffer = 18:60 -> 19:00
     expect(result!.getHours()).toBe(19);
@@ -89,7 +90,7 @@ describe("computeFatigueReminderTime", () => {
 
   it("defaults to noon when startTime is missing", () => {
     const workout = makeWorkout({ weekId: "2026-W01", dayOfWeek: "Monday", startTime: undefined, exercises: [] });
-    const result = computeFatigueReminderTime(workout);
+    const result = computeFatigueReminderTime(workout, NO_LEARNED);
     // No exercises -> estimateSessionDuration's 60 min default + 20 min buffer = 13:20
     expect(result!.getHours()).toBe(13);
     expect(result!.getMinutes()).toBe(20);
@@ -99,14 +100,14 @@ describe("computeFatigueReminderTime", () => {
 describe("syncFatigueReminders", () => {
   it("no-ops on non-native platforms", async () => {
     isNativePlatform.mockReturnValue(false);
-    await syncFatigueReminders([makeWorkout({})]);
+    await syncFatigueReminders([makeWorkout({})], NO_LEARNED);
     expect(checkPermissions).not.toHaveBeenCalled();
     expect(schedule).not.toHaveBeenCalled();
   });
 
   it("no-ops when permission isn't granted, without cancelling or scheduling", async () => {
     checkPermissions.mockResolvedValue({ display: "denied" });
-    await syncFatigueReminders([makeWorkout({})]);
+    await syncFatigueReminders([makeWorkout({})], NO_LEARNED);
     expect(getPending).not.toHaveBeenCalled();
     expect(schedule).not.toHaveBeenCalled();
   });
@@ -120,7 +121,7 @@ describe("syncFatigueReminders", () => {
       startTime: "09:00",
     });
     const completed = makeWorkout({ id: "done", status: "completed" });
-    await syncFatigueReminders([past, completed]);
+    await syncFatigueReminders([past, completed], NO_LEARNED);
     expect(schedule).not.toHaveBeenCalled();
   });
 
@@ -141,7 +142,7 @@ describe("syncFatigueReminders", () => {
       notes: "Finger board session",
     });
 
-    await syncFatigueReminders([upcoming]);
+    await syncFatigueReminders([upcoming], NO_LEARNED);
 
     expect(cancel).toHaveBeenCalledWith({ notifications: [{ id: stalePendingId }] });
     expect(schedule).toHaveBeenCalledTimes(1);
@@ -171,7 +172,7 @@ describe("syncFatigueReminders", () => {
       startTime: "08:00",
     });
 
-    await syncFatigueReminders([upcoming]);
+    await syncFatigueReminders([upcoming], NO_LEARNED);
 
     // The pending daily-metrics reminder must never appear in a fatigue sync's cancel call.
     expect(cancel).not.toHaveBeenCalled();
@@ -188,7 +189,7 @@ describe("syncFatigueReminders with the Settings switch off", () => {
     getPending.mockResolvedValue({ notifications: [{ id: workoutReminderId("a") }, { id: reminderId("dailyMetrics", "x") }] });
     const farFuture = new Date();
     farFuture.setFullYear(farFuture.getFullYear() + 5);
-    await syncFatigueReminders([makeWorkout({ id: "a", weekId: `${farFuture.getFullYear()}-W01`, dayOfWeek: "Monday", startTime: "08:00" })], false);
+    await syncFatigueReminders([makeWorkout({ id: "a", weekId: `${farFuture.getFullYear()}-W01`, dayOfWeek: "Monday", startTime: "08:00" })], NO_LEARNED, false);
     expect(schedule).not.toHaveBeenCalled();
     expect(cancel).toHaveBeenCalledWith({ notifications: [{ id: workoutReminderId("a") }] });
   });
@@ -199,7 +200,7 @@ describe("syncFatigueReminders with the Settings switch off", () => {
     getPending.mockResolvedValue({ notifications: [] });
     const farFuture = new Date();
     farFuture.setFullYear(farFuture.getFullYear() + 5);
-    await syncFatigueReminders([makeWorkout({ id: "b", weekId: `${farFuture.getFullYear()}-W01`, dayOfWeek: "Monday", startTime: "08:00" })]);
+    await syncFatigueReminders([makeWorkout({ id: "b", weekId: `${farFuture.getFullYear()}-W01`, dayOfWeek: "Monday", startTime: "08:00" })], NO_LEARNED);
     expect(schedule).toHaveBeenCalledTimes(1);
   });
 });

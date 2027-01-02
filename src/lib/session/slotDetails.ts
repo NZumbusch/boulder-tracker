@@ -40,7 +40,7 @@ export function slotSummary(slot: ExerciseSlot): string {
   // circuit replaces - its time only means something as part of the group.
   if (slot.groupId && v.timeOn) parts.push(`${v.timeOn} s${v.repLabel === 'Side' || v.repLabel === 'Arm' || v.repLabel === 'Leg' ? ` per ${v.repLabel.toLowerCase()}` : ''}`); // a member's one set: how long it runs
   if (slot.groupId && typeof v.restAfter === 'number') parts.push(`${v.restAfter} s rest`);
-  const mins = slot.groupId ? undefined : estimateSlotDuration(slot);
+  const mins = slot.groupId ? undefined : estimateSlotDuration(slot, trainingState.learnedDurations);
   if (mins) parts.push(`${mins}m`);
   return parts.join(' · ');
 }
