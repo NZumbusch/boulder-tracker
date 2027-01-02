@@ -36,13 +36,16 @@ const blockSaved = await S(`try { const b={id:'e2e-b',name:${JSON.stringify(hypN
 ok(blockSaved === true, `seed a ${hypName} block: ${blockSaved}`);
 await app.go('home', 1500);
 
-// --- 1. Empty state ---
+// --- 1. Empty state: no Habits card on Home; the pitch is a step in Get started (2.14 of the UX overhaul) ---
 let t = await text();
-ok(t.includes('Tick off creatine'), 'empty Habits card shows the starter text');
-const first = await ev(`(()=>{const b=[...document.querySelectorAll('button.chip')].find(b=>b.textContent.trim()==='Creatine'); if(b) b.click(); return !!b})()`);
+ok(!t.includes('pick a starter or make your own'), 'no Habits card (and no pitch) on Home without habits');
+ok(t.includes('Track daily habits'), 'Get started offers the habits step');
+await ev(`[...document.querySelectorAll('button')].find(b=>b.textContent.includes('Track daily habits'))?.click()`); await sleep(700);
+const first = await ev(`(()=>{const ds=[...document.querySelectorAll('[role=dialog]')]; const d=ds[ds.length-1]||document; const b=[...d.querySelectorAll('button.chip')].find(b=>b.textContent.trim()==='Creatine'); if(b) b.click(); return !!b})()`);
 await sleep(500);
-ok(first, 'starter chip Creatine exists');
-ok(await ev(`!!document.querySelector('[aria-label="Add or edit habits"]')`), 'after the first starter the card shows a + chip');
+ok(first, 'starter chip Creatine exists in the editor');
+await ev(`document.querySelector('[aria-label="Close"]')?.click()`); await sleep(600);
+ok(await ev(`!!document.querySelector('[aria-label="Add or edit habits"]')`), 'after the first starter Home shows the Habits card with its + chip');
 await clickSel('[aria-label="Add or edit habits"]'); await sleep(700);
 for (const name of ['Protein', 'Water', 'Energy', 'Alcohol']) {
   const found = await ev(`(()=>{const b=[...document.querySelectorAll('button.chip')].find(b=>b.textContent.trim()===${JSON.stringify(name)}); if(b) b.click(); return !!b})()`);
@@ -193,7 +196,7 @@ ok(/Eggs on toast|Oats, whey, banana/.test(await text()), 'the meal plan opens')
 console.log(await app.shot('e2e-5-card-after'));
 
 // --- 12. Bodyweight chart goal line ---
-await app.click('Quick log: pain, bodyweight, send or test result', 600);
+await app.click('Log…: pain, bodyweight, a send or a test result', 600);
 await ev(`[...document.querySelectorAll('button')].find(b=>b.textContent.trim().startsWith('Bodyweight'))?.click()`); await sleep(800);
 t = await text();
 ok(/Goal \+0\.4 kg\/week: /.test(t), `bodyweight sheet states the goal (${t.match(/Goal [^\n]*/)?.[0]})`);
@@ -261,10 +264,9 @@ await ev(`[...document.querySelectorAll('button')].find(b=>b.textContent.trim().
 ok((await text()).includes('Goals for'), 'the Goals page opens');
 console.log(await app.shot('e2e-8-settings-goals'));
 
-// --- 16. Hide the card from its empty state ---
+// --- 16. No habits, no card (2.14) ---
 await S(`await s.saveHabitDefs([]); return 1`); await app.go('home', 1200);
-await app.click('Hide habits', 600);
-ok((await J(`return s.homeSections.find(x=>x.id==='habits').visible`)) === false, '"Hide habits" hides the section');
+ok(!(await ev(`!!document.querySelector('[aria-label="Edit habits and goals"]')`)), 'with no habits left, Home has no Habits card');
 await S(`s.setHomeSectionVisible('habits', true); return 1`);
 
 console.log('errors:', app.errors.length ? app.errors : 'none');

@@ -39,19 +39,25 @@ describe("isHiddenWhileNew", () => {
 
 describe("buildChecklist", () => {
   const input = (over: Partial<ChecklistInput> = {}): ChecklistInput => ({
-    ...empty, trainingBlocks: [], tourSeen: false, dismissed: false, syncAvailable: false, syncConnected: false, goals: [], ...over,
+    ...empty, trainingBlocks: [], tourSeen: false, dismissed: false, syncAvailable: false, syncConnected: false, goals: [], habitCount: 0, ...over,
   });
 
   it("starts with nothing ticked and is shown", () => {
     const c = buildChecklist(input());
-    expect(c.items.map((i) => [i.id, i.done])).toEqual([["plan", false], ["session", false], ["metric", false], ["tour", false], ["goal", false]]);
+    expect(c.items.map((i) => [i.id, i.done])).toEqual([["plan", false], ["session", false], ["metric", false], ["tour", false], ["goal", false], ["habits", false]]);
     expect(c.visible).toBe(true);
     expect(c.doneCount).toBe(0);
   });
 
   it("ticks each item from real data", () => {
-    const c = buildChecklist(input({ trainingBlocks: [{}], workouts: done(1), dailyMetrics: [{}], tourSeen: true, goals: [{}] }));
+    const c = buildChecklist(input({ trainingBlocks: [{}], workouts: done(1), dailyMetrics: [{}], tourSeen: true, goals: [{}], habitCount: 2 }));
     expect(c.items.every((i) => i.done)).toBe(true);
+    expect(c.visible).toBe(false);
+  });
+
+  it("pitches habits as an optional step that never keeps the card open (2.14)", () => {
+    const c = buildChecklist(input({ trainingBlocks: [{}], workouts: done(1), dailyMetrics: [{}], tourSeen: true }));
+    expect(c.items.find((i) => i.id === "habits")).toMatchObject({ done: false, optional: true });
     expect(c.visible).toBe(false);
   });
 

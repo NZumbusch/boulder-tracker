@@ -33,7 +33,7 @@ describe("defaultPlanChoice", () => {
 });
 
 describe("checklist goal item", () => {
-  const base = { workouts: [], dailyMetrics: [], benchmarks: [], painLogs: [], outdoorAscents: [], trainingBlocks: [], tourSeen: false, dismissed: false, syncAvailable: false, syncConnected: false };
+  const base = { workouts: [], dailyMetrics: [], benchmarks: [], painLogs: [], outdoorAscents: [], trainingBlocks: [], tourSeen: false, dismissed: false, syncAvailable: false, syncConnected: false, habitCount: 0 };
   it("offers an optional 'add a trip or competition' until there is one, and it never keeps the card open", () => {
     const c = buildChecklist({ ...base, goals: [] });
     expect(c.items.find((i) => i.id === "goal")).toMatchObject({ optional: true, done: false });

@@ -12,6 +12,8 @@
   import { checklistState } from '../../../lib/home/checklistState.svelte';
   import { buildChecklist, type ChecklistItemId } from '../../../lib/home/starterChecklist';
   import SectionHeader from './SectionHeader.svelte';
+  import HabitsSheet from '../../habits/HabitsSheet.svelte';
+  import { activeHabits } from '../../../lib/habits/habits';
   import { showUndo } from '../../../lib/toast.svelte';
 
   function hide() {
@@ -20,6 +22,7 @@
   }
 
   let { onBodyweight }: { onBodyweight: () => void } = $props();
+  let habitsOpen = $state(false);
 
   const checklist = $derived(
     buildChecklist({
@@ -34,6 +37,7 @@
       dismissed: checklistState.dismissed,
       syncAvailable: driveSync.available,
       syncConnected: driveSync.connected,
+      habitCount: activeHabits(trainingState.habitDefs).length,
     }),
   );
 
@@ -42,6 +46,7 @@
     else if (id === 'session') trainingState.navigate('add');
     else if (id === 'metric') onBodyweight();
     else if (id === 'tour') void tour.start();
+    else if (id === 'habits') habitsOpen = true;
     else trainingState.navigate('settings');
   }
 </script>
@@ -71,4 +76,8 @@
 
     <button onclick={() => void tour.startExample()} class="btn-quiet text-caption text-primary">Or look around with example data first</button>
   </div>
+{/if}
+
+{#if habitsOpen}
+  <HabitsSheet onClose={() => (habitsOpen = false)} />
 {/if}

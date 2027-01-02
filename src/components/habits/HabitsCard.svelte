@@ -10,14 +10,12 @@
   import type { HabitDef } from '../../lib/types';
   import { groupHabits, valuesOnDay, isDone, progress, dayScore, valueText, tapValue, activeHabits, SCALE_MAX } from '../../lib/habits/habits';
   import { targetUnder, mealPlanFor, MEAL_DAY_TYPES, weightGoalReading, weightGoalText, WEIGHT_STATUS_WORDS } from '../../lib/habits/standingGoals';
-  import { HABIT_PRESETS } from '../../lib/habits/presets';
   import { shiftIso, mealDayTypeOn } from '../../lib/habits/days';
   import { weightTrend, weightRate, pointsInWindow } from '../../lib/analytics/weightTrend';
   import { loggedMetrics } from '../../lib/analytics/metricValues';
   import { BODYWEIGHT_METRIC_ID } from '../../lib/constants';
   import { toUtcDayIndex, weekIdOfIso } from '../../lib/dateUtils';
   import { displayWeight, formatWeight } from '../../lib/units';
-  import { generateId } from '../../lib/utils';
   import SectionHeader from '../dashboard/home/SectionHeader.svelte';
   import HabitsSheet from './HabitsSheet.svelte';
   import Icon from '@iconify/svelte';
@@ -63,12 +61,6 @@
     await set(h, next === 0 && h.direction !== 'atMost' ? undefined : next);
   }
 
-  // --- Starters (no habits yet) ---
-  async function addPreset(p: (typeof HABIT_PRESETS)[number]) {
-    const defs = trainingState.habitDefs;
-    if (defs.some((d) => d.name.toLowerCase() === p.name.toLowerCase() && !d.archived)) return;
-    await trainingState.saveHabitDefs([...defs, { ...p, id: generateId(), order: defs.length }]);
-  }
   let editing = $state(false);
 
   // --- Food ---
@@ -104,8 +96,10 @@
   const STATUS_TONE: Record<string, string> = { onTrack: 'text-status-good', reached: 'text-status-good', slow: 'text-status-caution', fast: 'text-status-caution', wrongWay: 'text-status-risk', unknown: 'text-content-subtle' };
 </script>
 
+<!-- Only with habits set up: the pitch for them is in Get started, not in the daily feed (2.14). -->
+{#if habits.length > 0}
 <div class="card space-y-3">
-  <SectionHeader label="Habits" subtitle={habits.length ? `${back ? `${dayLabel}: ` : ''}${score.done} of ${score.total} done` : 'What you do each day, at a tap'}>
+  <SectionHeader label="Habits" subtitle={`${back ? `${dayLabel}: ` : ''}${score.done} of ${score.total} done`}>
     {#snippet action()}
       {#if habits.length}
         <div class="flex items-center -my-2">
@@ -123,22 +117,7 @@
     {/snippet}
   </SectionHeader>
 
-  {#if habits.length === 0}
-    <div class="space-y-3">
-      <p class="text-body text-content-muted">Tick off creatine, count water, note your protein - pick a starter or make your own.</p>
-      <div class="flex flex-wrap gap-2">
-        {#each HABIT_PRESETS as p (p.name)}
-          <button type="button" class="chip min-h-10" onclick={() => addPreset(p)}>
-            <Icon icon="ic:baseline-add" class="text-base text-primary" /> {p.name}
-          </button>
-        {/each}
-      </div>
-      <div class="flex items-center gap-2">
-        <button type="button" class="btn btn-secondary" onclick={() => (editing = true)}>Set up habits</button>
-        <button type="button" class="btn btn-ghost text-content-subtle" onclick={() => trainingState.setHomeSectionVisible('habits', false)}>Hide habits</button>
-      </div>
-    </div>
-  {:else}
+  {#if habits.length > 0}
     <div class="h-1 rounded-full bg-surface-elevated overflow-hidden" aria-hidden="true">
       <div class="h-full bg-primary rounded-full transition-[width] duration-300" style="width: {score.total ? (score.done / score.total) * 100 : 0}%"></div>
     </div>
@@ -283,6 +262,7 @@
   </div>
   {/if}
 </div>
+{/if}
 
 {#if editing}
   <HabitsSheet onClose={() => (editing = false)} />

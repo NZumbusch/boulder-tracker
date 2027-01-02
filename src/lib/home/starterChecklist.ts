@@ -15,9 +15,11 @@ export interface ChecklistInput extends DataCounts {
   /** Google Drive sync exists on this device (the Android app). */
   syncAvailable: boolean;
   syncConnected: boolean;
+  /** Habits set up (not archived): the habits pitch lives here, not on Home's Habits card (2.14). */
+  habitCount: number;
 }
 
-export type ChecklistItemId = "plan" | "session" | "metric" | "tour" | "goal" | "sync";
+export type ChecklistItemId = "plan" | "session" | "metric" | "tour" | "goal" | "habits" | "sync";
 
 export interface ChecklistItem {
   id: ChecklistItemId;
@@ -47,6 +49,7 @@ export function buildChecklist(input: ChecklistInput): Checklist {
     { id: "metric", label: "Log your bodyweight", hint: "One number starts the trend charts", done: input.dailyMetrics.length > 0 },
     { id: "tour", label: "Take the tour", hint: "Every screen, on example data", done: input.tourSeen },
     { id: "goal", label: "Add a trip or competition", hint: "So your plan can build towards it", done: input.goals.length > 0, optional: true },
+    { id: "habits", label: "Track daily habits", hint: "Tick off creatine, count water, note your protein", done: input.habitCount > 0, optional: true },
   ];
   if (input.syncAvailable) items.push({ id: "sync", label: "Turn on Google Drive sync", hint: "Keeps your phones and tablets in step", done: input.syncConnected, optional: true });
   const required = items.filter((i) => !i.optional);
