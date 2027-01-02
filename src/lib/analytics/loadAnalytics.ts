@@ -405,7 +405,7 @@ export function findRecoveryWarnings(
       ].filter(Boolean);
       warnings.push({
         date: week.weekId,
-        reason: `Load spiked ${Math.round(week.rampRate * 100)}% week-over-week while readiness declined (${signals.join(", ")})`,
+        reason: `Load spiked ${Math.round(week.rampRate * 100)}% on the week before while readiness declined (${signals.join(", ")})`,
       });
     }
   });

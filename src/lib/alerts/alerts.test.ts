@@ -19,6 +19,18 @@ describe("buildAlerts", () => {
     expect(alerts[0]).toMatchObject({ severity: "risk", text: "6 consecutive training days without a rest day" });
   });
 
+  it("says which week a load spike belongs to", () => {
+    // W37 light, W38 doubled with worse sleep; asOf is in W39, so the spike is last week's.
+    const workouts = [done("2026-09-08", { weekId: "2026-W37", loadFactor: 10 }), done("2026-09-15", { weekId: "2026-W38", loadFactor: 20 })];
+    const dailyMetrics: DailyMetricEntry[] = [
+      { id: "m1", metricId: "sleep-score", date: "2026-09-08", value: 80 },
+      { id: "m2", metricId: "sleep-score", date: "2026-09-15", value: 60 },
+    ];
+    const spike = buildAlerts(input({ workouts, dailyMetrics })).find((a) => a.id === "recovery-2026-W38");
+    expect(spike?.text).toMatch(/^Last week \(.+\): load spiked 100% on the week before while readiness declined/);
+    expect(spike?.text).not.toMatch(/week-over-week/);
+  });
+
   it("ignores an old streak", () => {
     const run = ["2026-08-01", "2026-08-02", "2026-08-03", "2026-08-04", "2026-08-05", "2026-08-06"].map((d) => done(d));
     expect(buildAlerts(input({ workouts: run }))).toEqual([]);

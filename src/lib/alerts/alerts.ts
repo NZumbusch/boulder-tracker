@@ -3,7 +3,7 @@ import { groupLogsIntoIssues, issueState, checkInsFor, STATUS_LABELS } from "../
 import { decrementWeekId, getWeekId, toUtcDayIndex } from "../dateUtils";
 import { calculateAcwrForWeeks, correlatePainWithLoadSpikes, findRecoveryWarnings } from "../analytics/loadAnalytics";
 import { loggedMetrics } from "../analytics/metricValues";
-import { formatDay } from "../format";
+import { formatDay, formatWeekRange } from "../format";
 import { metricSourceOf, SOURCE_NAME, type MetricSource } from "../health/metricSource";
 
 export type AlertSeverity = "risk" | "caution" | "info";
@@ -88,7 +88,12 @@ export function buildAlerts(input: AlertInputs): HomeAlert[] {
     for (const warning of findRecoveryWarnings(workouts, dailyMetrics, weekIds, input.config?.restDays)) {
       const isWeek = /^\d{4}-W\d{2}$/.test(warning.date);
       const current = isWeek ? warning.date === currentWeekId || warning.date === previousWeekId : daysAgo(warning.date, asOf) <= 1;
-      if (current) alerts.push({ id: `recovery-${warning.date}`, severity: "risk", text: warning.reason });
+      if (!current) continue;
+      // A week's warning says which week it means: it can sit above a recap of another week ("Down 72%").
+      const text = isWeek
+        ? `${warning.date === currentWeekId ? "This week" : "Last week"} (${formatWeekRange(warning.date)}): ${warning.reason.charAt(0).toLowerCase()}${warning.reason.slice(1)}`
+        : warning.reason;
+      alerts.push({ id: `recovery-${warning.date}`, severity: "risk", text });
     }
   }
 

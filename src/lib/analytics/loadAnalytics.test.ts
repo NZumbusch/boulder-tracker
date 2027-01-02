@@ -375,7 +375,7 @@ describe("findRecoveryWarnings", () => {
 
     const warnings = findRecoveryWarnings(workouts, dailyMetrics, [week1, week2]);
     expect(warnings).toEqual([
-      { date: week2, reason: "Load spiked 100% week-over-week while readiness declined (sleep score down)" },
+      { date: week2, reason: "Load spiked 100% on the week before while readiness declined (sleep score down)" },
     ]);
   });
 
