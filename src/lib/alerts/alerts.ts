@@ -4,6 +4,7 @@ import { decrementWeekId, getWeekId, toUtcDayIndex } from "../dateUtils";
 import { calculateAcwrForWeeks, correlatePainWithLoadSpikes, findRecoveryWarnings } from "../analytics/loadAnalytics";
 import { loggedMetrics } from "../analytics/metricValues";
 import { formatDay } from "../format";
+import { metricSourceOf, SOURCE_NAME, type MetricSource } from "../health/metricSource";
 
 export type AlertSeverity = "risk" | "caution" | "info";
 
@@ -119,13 +120,20 @@ export function buildAlerts(input: AlertInputs): HomeAlert[] {
 
   if (enabled.missingData) {
     const readings = loggedMetrics(dailyMetrics);
+    // A metric an import brings (its newest reading has a source) goes quiet with its source: one alert per source.
+    const sourceGaps = new Map<MetricSource, number>();
     for (const [metricId, name] of Object.entries(METRIC_NAMES)) {
       const days = readings.filter((m) => m.metricId === metricId).map((m) => daysAgo(m.date, asOf)).filter((d) => d >= 0);
       if (days.length === 0) continue;
       const newest = Math.min(...days);
       if (newest >= METRIC_GAP_DAYS && newest <= METRIC_TRACKED_WINDOW_DAYS) {
-        alerts.push({ id: `gap-${metricId}`, severity: "info", text: `No ${name} logged in ${newest} days` });
+        const from = metricSourceOf(readings, metricId, asOf.toISOString().slice(0, 10));
+        if (from) sourceGaps.set(from.source, Math.min(newest, sourceGaps.get(from.source) ?? Infinity));
+        else alerts.push({ id: `gap-${metricId}`, severity: "info", text: `No ${name} logged in ${newest} days` });
       }
+    }
+    for (const [source, days] of sourceGaps) {
+      alerts.push({ id: `gap-source-${source}`, severity: "info", text: `${SOURCE_NAME[source]} data is ${days} days old`, ...(source === "garmin" ? { openImport: true } : {}) });
     }
     for (const w of workouts) {
       if (w.status !== "completed" || !w.date) continue;

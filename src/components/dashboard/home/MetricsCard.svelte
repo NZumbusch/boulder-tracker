@@ -7,6 +7,9 @@
   import { generateId } from '../../../lib/utils';
   import { isLoggedMetricValue, loggedMetrics, averageReading } from '../../../lib/analytics/metricValues';
   import { displayWeight, toKg } from '../../../lib/units';
+  import { metricSourceOf, SOURCE_NAME, type MetricSource } from '../../../lib/health/metricSource';
+  import { healthConnect } from '../../../lib/health/healthConnect.svelte';
+  import { formatDay } from '../../../lib/format';
   import SectionHeader from './SectionHeader.svelte';
   import { tick } from 'svelte';
   import Icon from '@iconify/svelte';
@@ -57,6 +60,11 @@
     }
     return parts.length ? { text: parts.join(' · '), date: latestDate } : null;
   });
+  /** The import that brings a metric: Health Connect runs where it is on, otherwise its page (a Garmin export is a file to pick). */
+  function runImport(source: MetricSource) {
+    if (source === 'health-connect' && healthConnect.supported && healthConnect.enabled) void healthConnect.importNow();
+    else trainingState.uiStore.openSettingsPage(source === 'garmin' ? 'activityImport' : 'healthConnect');
+  }
   let editingMetricId = $state<string | null>(null);
   let draftValue = $state('');
 
@@ -124,6 +132,7 @@
   <div class="divide-y divide-border">
   {#each QUICK_METRICS as def}
     {@const entry = todaysMetric(def.id)}
+    {@const from = metricSourceOf(trainingState.dailyMetrics, def.id, data.todayIso)}
     {@const own = entriesFor(def.id).slice(-7)}
     <!-- The Sleep row falls back to hours asleep (Health Connect) for its sparkline when no scores are logged. -->
     {@const spark = def.id === 'sleep-score' && own.length < 2 ? entriesFor('sleep-duration').slice(-7) : own}
@@ -137,13 +146,21 @@
             <button type="submit" class="btn-icon bg-primary hover:bg-primary-hover text-on-primary hover:text-on-primary" aria-label="Save"><Icon icon="ic:baseline-check" class="text-base" /></button>
             <button type="button" onclick={() => editingMetricId = null} class="btn-icon" aria-label="Cancel"><Icon icon="ic:baseline-close" class="text-base" /></button>
           </form>
+        {:else if !entry && from}
+          <!-- Brought by an import: where it comes from and when it was last read, and the import rather than typing (2.13). -->
+          <span class="flex items-center gap-1">
+            <button onclick={() => runImport(from.source)} class="btn-quiet -ml-1 px-1 text-label text-primary hover:text-primary-hover">Import</button>
+            <button onclick={() => startEdit(def.id)} class="btn-icon w-8 h-8 min-h-8 text-content-subtle" aria-label="Type {def.name} for today" title="Type it instead"><Icon icon="ic:baseline-edit" class="text-sm" /></button>
+          </span>
         {:else}
           <button onclick={() => startEdit(def.id)} class="btn-quiet gap-1.5 -ml-1 px-1 tabular-nums transition-colors {entry ? 'text-body font-semibold text-content hover:text-primary' : 'text-label text-primary hover:text-primary-hover'}" aria-label={entry ? `Edit ${def.name}: ${metricText(def.id, entry.value, def.unit)}` : `Log ${def.name} for today`}>
             {entry ? metricText(def.id, entry.value, def.unit) : '+ Log today'}
             {#if entry}<Icon icon="ic:baseline-edit" class="text-sm text-content-subtle" aria-hidden="true" />{/if}
           </button>
         {/if}
-        {#if def.id === 'hrv' && hrvDelta !== undefined && hrvBaseline !== undefined && trainingState.homeDetails['metrics.hrvBaseline']}
+        {#if !entry && from && editingMetricId !== def.id}
+          <p class="text-caption text-content-subtle tabular-nums">from {SOURCE_NAME[from.source]} · last {formatDay(from.last, { weekday: 'short' })}</p>
+        {:else if def.id === 'hrv' && hrvDelta !== undefined && hrvBaseline !== undefined && trainingState.homeDetails['metrics.hrvBaseline']}
           <p class="text-caption tabular-nums {hrvDelta < -trainingState.readinessConfig.hrvDip ? 'text-status-caution' : 'text-content-subtle'}">
             {hrvDelta >= 0 ? '+' : '−'}{Math.abs(Math.round(hrvDelta * 100))}% vs your 14-day average ({Math.round(hrvBaseline)})
           </p>

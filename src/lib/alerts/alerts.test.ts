@@ -59,6 +59,24 @@ describe("buildAlerts", () => {
     expect(buildAlerts(input({ dailyMetrics: metrics })).map((a) => a.text)).toEqual(["No HRV logged in 8 days"]);
   });
 
+  it("flags metrics an import brings once per source, not once per metric (2.13)", () => {
+    const metrics: DailyMetricEntry[] = [
+      { id: "m1", metricId: "hrv", date: "2026-09-15", value: 60, source: "garmin" },
+      { id: "m2", metricId: "rhr", date: "2026-09-17", value: 50, source: "garmin" },
+      { id: "m3", metricId: "sleep-score", date: "2026-09-16", value: 80, source: "garmin" },
+    ];
+    const alerts = buildAlerts(input({ dailyMetrics: metrics }));
+    expect(alerts).toEqual([{ id: "gap-source-garmin", severity: "info", text: "Garmin data is 6 days old", openImport: true }]);
+  });
+
+  it("keeps the alert per metric for one typed by hand beside an imported one", () => {
+    const metrics: DailyMetricEntry[] = [
+      { id: "m1", metricId: "hrv", date: "2026-09-15", value: 60, source: "health-connect" },
+      { id: "m2", metricId: "rhr", date: "2026-09-14", value: 50 },
+    ];
+    expect(buildAlerts(input({ dailyMetrics: metrics })).map((a) => a.text)).toEqual(["No resting heart rate logged in 9 days", "Health Connect data is 8 days old"]);
+  });
+
   it("nudges to rate a recent session without fatigue ratings", () => {
     const alerts = buildAlerts(input({ workouts: [done("2026-09-22", { id: "w1", notes: "Board", fingers: undefined, systemic: undefined })] }));
     expect(alerts).toEqual([{ id: "unrated-w1", severity: "info", text: 'Rate how "Board" felt', rateWorkoutId: "w1" }]);
