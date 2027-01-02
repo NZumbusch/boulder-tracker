@@ -7,6 +7,7 @@
   import { formatClockText } from '../../lib/timeFormat';
   import { saveFile } from '../../lib/share/saveFile';
   import Sheet from '../ui/Sheet.svelte';
+  import WeekPicker from '../common/WeekPicker.svelte';
   import Toggle from '../ui/Toggle.svelte';
   import { trainingState } from '../../lib/state.svelte';
   import { getWeekId, getWeekIdRange, localIsoDate, weekMondayIso, weekSundayIso, addDaysIso } from '../../lib/dateUtils';
@@ -38,7 +39,8 @@
       const d = new Date();
       d.setDate(d.getDate() + i * 7);
       const id = getWeekId(d);
-      opts.push({ id, label: `${formatWeek(id)}, ${formatWeekRange(id)}${i === 0 ? ' (this week)' : ''}` });
+      const phase = trainingState.phaseWeek(id);
+      opts.push({ id, label: formatWeekRange(id, { year: true }), detail: [formatWeek(id, 'short'), phase && `${phase.name} wk ${phase.week}/${phase.of}`, i === 0 && 'this week'].filter(Boolean).join(' · ') });
     }
     return opts;
   });
@@ -167,18 +169,14 @@
 
 <Sheet title="Training plan as PDF" subtitle="A clean, printable overview ({weekIds.length || 0} week{weekIds.length === 1 ? '' : 's'})" icon="ic:baseline-picture-as-pdf" {onClose}>
   <div class="grid grid-cols-1 gap-3">
-    <label class="space-y-1">
-      <span class="text-label text-content-subtle">From</span>
-      <select bind:value={startWeek} class="field">
-        {#each weekOptions as opt (opt.id)}<option value={opt.id}>{opt.label}</option>{/each}
-      </select>
-    </label>
-    <label class="space-y-1">
-      <span class="text-label text-content-subtle">To</span>
-      <select bind:value={endWeek} class="field">
-        {#each weekOptions as opt (opt.id)}<option value={opt.id}>{opt.label}</option>{/each}
-      </select>
-    </label>
+    <div class="space-y-1">
+      <span class="text-label text-content-subtle" aria-hidden="true">From</span>
+      <WeekPicker value={startWeek} options={weekOptions} label="From" onChange={(id) => (startWeek = id)} />
+    </div>
+    <div class="space-y-1">
+      <span class="text-label text-content-subtle" aria-hidden="true">To</span>
+      <WeekPicker value={endWeek} options={weekOptions} label="To" onChange={(id) => (endWeek = id)} />
+    </div>
   </div>
   {#if weekIds.length === 0}<p class="text-caption text-status-caution" role="alert">"From" has to be before "To".</p>{/if}
 

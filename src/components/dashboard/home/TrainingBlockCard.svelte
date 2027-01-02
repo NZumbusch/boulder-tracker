@@ -2,12 +2,12 @@
   /** The current training block: name and phase, week position, load trend, what's next, and the block note. */
   import { trainingState } from '../../../lib/state.svelte';
   import type { HomeData } from './homeData.svelte';
-  import { blockWeekIds, blockFirstWeekId, blockLastWeekId } from '../../../lib/planning/trainingBlocks';
+  import { blockWeekIds } from '../../../lib/planning/trainingBlocks';
   import { nextBlock, daysUntilDate, blockLoadTrend } from '../../../lib/planning/blockOutlook';
   import NoteSheet from '../../common/NoteSheet.svelte';
   import SectionHeader from './SectionHeader.svelte';
   import Icon from '@iconify/svelte';
-  import { formatDay, formatWeek } from '../../../lib/format';
+  import { formatDay, formatDayRange, formatWeekRange } from '../../../lib/format';
 
   let { data }: { data: HomeData } = $props();
 
@@ -58,7 +58,7 @@
             type="button"
             onclick={() => (pickedWeek = bar.weekId)}
             class="flex-1 h-full flex items-end relative {readout?.weekId === bar.weekId ? 'opacity-100' : 'opacity-70'}"
-            aria-label="{formatWeek(bar.weekId)}: load {bar.actual} done of {bar.planned} planned"
+            aria-label="{formatWeekRange(bar.weekId)}: load {bar.actual} done of {bar.planned} planned"
             aria-pressed={readout?.weekId === bar.weekId}
           >
             <div class="absolute inset-x-0 bottom-0 rounded-t-control border border-dashed {isCurrent ? 'border-primary/60' : 'border-border-strong/60'}" style="height: {(bar.planned / blockTrendMax) * 100}%"></div>
@@ -67,7 +67,7 @@
         {/each}
       </div>
       {#if readout}
-        <p class="text-caption text-content-muted tabular-nums">{formatWeek(readout.weekId)}{readout.weekId === currentWeekId ? ' (this week)' : ''}: load {readout.actual} done of {readout.planned} planned</p>
+        <p class="text-caption text-content-muted tabular-nums">{formatWeekRange(readout.weekId)}{readout.weekId === currentWeekId ? ' (this week)' : ''}: load {readout.actual} done of {readout.planned} planned</p>
       {/if}
       <p class="text-caption text-content-subtle flex items-center gap-x-3 gap-y-1 flex-wrap">
         <span class="inline-flex items-center gap-1.5"><span class="w-3 h-2 rounded-sm bg-primary/60 inline-block" aria-hidden="true"></span>Load done</span>
@@ -90,7 +90,7 @@
   {@const block = dominantBlock}
   <NoteSheet
     title="{block.name} note"
-    subtitle="{currentPhaseName ?? 'Training block'} · {formatWeek(blockFirstWeekId(block), 'short')} – {formatWeek(blockLastWeekId(block), 'short')}"
+    subtitle="{currentPhaseName ?? 'Training block'} · {formatDayRange(block.startDate, block.endDate)}"
     text={block.notes ?? ''}
     placeholder="What this block is for, how to progress it…"
     onSave={(text) => trainingState.saveBlockNotes(block.id, text)}

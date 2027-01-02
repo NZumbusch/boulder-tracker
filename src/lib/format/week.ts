@@ -14,6 +14,15 @@ export function formatWeek(weekId: string, style: 'short' | 'long' = 'long'): st
   return style === 'short' ? `W${n}` : `Week ${n}`;
 }
 
+/**
+ * The ISO week with its own year, for the Plan calendar's header: "2026 · week 53". The year is the week's (2026-W53
+ * runs into January 2027), not the calendar year of the day in focus.
+ */
+export function formatIsoWeek(weekId: string): string {
+  const m = /^(\d{4})-W(\d{2})$/.exec(weekId);
+  return m ? `${m[1]} · week ${Number(m[2])}` : weekId;
+}
+
 /** A week's Monday to Sunday: "Mar 7 – Mar 13" (with the year when it is not this year); '' for a bad id. */
 export function formatWeekRange(weekId: string, opts: Omit<DayOpts, 'weekday'> = {}): string {
   const dates = weekId ? getWeekDates(weekId) : null;

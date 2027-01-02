@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { formatDay, formatDayRange, formatMonth, formatWeekday, formatDateTime, utcDayIso } from './date';
 import { formatMinutes, formatAgo } from './duration';
-import { formatWeek, formatWeekRange, formatWeekLabel, formatWeekWithDates } from './week';
+import { formatWeek, formatIsoWeek, formatWeekRange, formatWeekLabel, formatWeekWithDates } from './week';
 
 const now = new Date(2027, 0, 2, 10);
 
@@ -99,6 +99,9 @@ describe('weeks', () => {
     expect(formatWeek('2026-W42')).toBe('Week 42');
     expect(formatWeek('2026-W07', 'short')).toBe('W7');
     expect(formatWeek('not a week')).toBe('not a week');
+    // The ISO week-year: 2026-W53 ends on Sun 3 Jan 2027 and is still 2026's week.
+    expect(formatIsoWeek('2026-W53')).toBe('2026 · week 53');
+    expect(formatIsoWeek('x')).toBe('x');
   });
 
   it("writes a week's Monday to Sunday", () => {

@@ -13,7 +13,7 @@
   import SectionHeader from './SectionHeader.svelte';
   import Icon from '@iconify/svelte';
   import { weeklyReview } from '../../../lib/analytics/weeklyReview';
-  import { formatMinutes, formatWeek } from '../../../lib/format';
+  import { formatMinutes } from '../../../lib/format';
 
   let { data }: { data: HomeData } = $props();
 
@@ -46,7 +46,7 @@
 
 <div class="card space-y-3">
   <SectionHeader label="Week Recap"
-    subtitle={recap.isCurrentWeek ? `This week so far · ${formatWeek(weekId)}` : `Last week · ${formatWeek(weekId)}`} />
+    subtitle={recap.isCurrentWeek ? `This week so far · ${trainingState.weekLabel(weekId)}` : `Last week · ${trainingState.weekLabel(weekId)}`} />
 
   {#if recap.planned === 0 && recap.sends.length === 0}
     <p class="text-caption text-content-subtle italic">Nothing planned or logged that week.</p>

@@ -38,7 +38,7 @@
   import CalendarOptions from './CalendarOptions.svelte';
   import { NEUTRAL_HEX } from '../../lib/calendar/eventColor';
   import type { DayOfWeek, ExternalActivity, Workout } from '../../lib/types';
-  import { formatDay, formatDayRange, formatMonth, formatWeek, utcDayIso } from '../../lib/format';
+  import { formatDay, formatDayRange, formatMonth, formatIsoWeek, utcDayIso } from '../../lib/format';
 
   type Mode = 'day' | 'week' | 'month' | 'year';
   const MODES: { id: Mode; label: string }[] = [
@@ -184,7 +184,8 @@
   });
   /** Always something under the title, so the header keeps its height from view to view: the week (Day, Week) or the totals (Month, Year). */
   const sublabel = $derived.by(() => {
-    if (mode === 'day' || mode === 'week') return `${year} · ${formatWeek(weekIdOfDayIndex(mode === 'day' ? focus : weekStart)).toLowerCase()}`;
+    // The ISO week with its own year: 2026-W53 runs into January, and is still 2026's week 53.
+    if (mode === 'day' || mode === 'week') return formatIsoWeek(weekIdOfDayIndex(mode === 'day' ? focus : weekStart));
     const counted = sessions.filter((s) => !faded(s));
     const done = counted.filter((s) => s.done).length;
     return counted.length === 0 ? 'Nothing planned' : `${done} done · ${counted.length - done} planned`;

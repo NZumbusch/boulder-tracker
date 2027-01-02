@@ -17,7 +17,7 @@
    */
   import { portal } from '../../lib/ui/portal';
   import { trainingState } from '../../lib/state.svelte';
-  import { getWeekId, getWeekIdRange, getWeekDates, weekMondayIso } from '../../lib/dateUtils';
+  import { getWeekId, getWeekIdRange, getWeekDates } from '../../lib/dateUtils';
   import { deviceCalendar } from '../../lib/calendar/deviceCalendar.svelte';
   import type { DeviceEvent } from '../../lib/calendar/deviceEvents';
   import { showAlert, showConfirm } from '../../lib/utils';
@@ -47,7 +47,8 @@
   import { loadConfig as loadDirectConfig, loadKey as loadDirectKey } from '../../lib/ai/direct/store';
   import { providerInfo, modelInfo } from '../../lib/ai/direct/providers';
   import { estimateCost, formatUsd } from '../../lib/ai/direct/cost';
-  import { formatDay, formatWeek } from '../../lib/format';
+  import { formatDay, formatWeek, formatWeekRange } from '../../lib/format';
+  import WeekPicker from '../common/WeekPicker.svelte';
   import Dialog from '../ui/Dialog.svelte';
 
   /** "organise" is a Change plan flavour (same paste and review) that only regroups exercises and categories; "nutrition" one that only touches habits, goals and meal plans. */
@@ -131,7 +132,9 @@
       const d = new Date();
       d.setDate(d.getDate() + i * 7);
       const id = getWeekId(d);
-      opts.push({ id, label: `${formatWeek(id, 'short')} · ${formatDay(weekMondayIso(id))}` + (i === 0 ? ' (now)' : '') });
+      // Dates for people, the ISO week and the phase week as the small line (D22) - in full, not cut off.
+      const phase = trainingState.phaseWeek(id);
+      opts.push({ id, label: formatWeekRange(id), detail: [formatWeek(id, 'short'), phase && `${phase.name} wk ${phase.week}/${phase.of}`, i === 0 && 'this week'].filter(Boolean).join(' · ') });
     }
     return opts;
   });
@@ -596,13 +599,9 @@
           <section class="space-y-2.5">
             {@render heading(mode === 'generate' ? 'Weeks the AI may change' : 'Weeks to analyse', rangeValid ? `${selectedWeekIds.length} week${selectedWeekIds.length === 1 ? '' : 's'}` : '')}
             <div class="grid grid-cols-[1fr_auto_1fr] narrow:grid-cols-1 items-center gap-2">
-              <select value={startWeek} onchange={(e) => setStart(e.currentTarget.value)} aria-label="From" class="field min-w-0">
-                {#each weekOptions as opt}<option value={opt.id}>{opt.label}</option>{/each}
-              </select>
+              <WeekPicker value={startWeek} options={weekOptions} label="From" onChange={setStart} />
               <Icon icon="ic:baseline-arrow-forward" class="text-content-subtle narrow:rotate-90 narrow:justify-self-center" />
-              <select value={endWeek} onchange={(e) => setEnd(e.currentTarget.value)} aria-label="To" class="field min-w-0">
-                {#each weekOptions as opt}<option value={opt.id}>{opt.label}</option>{/each}
-              </select>
+              <WeekPicker value={endWeek} options={weekOptions} label="To" onChange={setEnd} />
             </div>
             {#if !rangeValid}
               <p class="text-caption text-danger flex items-center gap-1"><Icon icon="ic:baseline-error-outline" class="text-sm" /> "From" has to be before "To".</p>

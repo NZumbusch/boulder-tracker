@@ -79,7 +79,7 @@
   const repeatOptions = $derived([...new Set([...REPEAT_STEPS, repeatWeeks])].sort((a, b) => a - b));
 </script>
 
-<Sheet title="Plan B" icon="ic:baseline-call-split" subtitle="{occurrenceDaysLabel(alt, occurrence)} · {formatWeek(occurrence)} · {formatWeekRange(occurrence)}" {onClose}>
+<Sheet title="Plan B" icon="ic:baseline-call-split" subtitle="{occurrenceDaysLabel(alt, occurrence)} · {formatWeekRange(occurrence)} · {formatWeek(occurrence, 'short')}" {onClose}>
   <label class="block space-y-1">
     <span class="text-label text-content-subtle">Name</span>
     <input bind:value={label} placeholder="Outdoor if dry" class="field" />

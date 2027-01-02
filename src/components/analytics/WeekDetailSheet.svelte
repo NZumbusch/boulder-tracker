@@ -47,12 +47,18 @@
     return d >= bucket.startDay && d <= bucket.endDay;
   };
 
+  // A week is its dates (D22), with the phase week under it; a month its name, with its dates.
   const title = $derived(
     bucket.kind === 'week'
-      ? `Week ${bucket.label.slice(1)}`
+      ? formatDayRange(dayIndexToIso(bucket.startDay), dayIndexToIso(bucket.endDay))
       : formatMonth(dayIndexToIso(bucket.startDay + 10)),
   );
-  const dateRange = $derived(formatDayRange(dayIndexToIso(bucket.startDay), dayIndexToIso(bucket.endDay)));
+  const phaseWeek = $derived(bucket.kind === 'week' && bucket.weekIds.length === 1 ? trainingState.phaseWeek(bucket.weekIds[0]) : null);
+  const dateRange = $derived(
+    bucket.kind === 'week'
+      ? (phaseWeek ? `${phaseWeek.name} wk ${phaseWeek.week}/${phaseWeek.of}` : '')
+      : formatDayRange(dayIndexToIso(bucket.startDay), dayIndexToIso(bucket.endDay)),
+  );
   const blocks = $derived([...new Set(blockSegments(trainingState.trainingBlocks, trainingState.phaseDefs, bucket.weekIds).map((s) => s.name))]);
 
   /** Sort key: a completed session by its date, a planned one by its week and weekday. */
@@ -107,7 +113,7 @@
     <div class="flex items-start justify-between gap-3">
       <div class="min-w-0">
         <h3 class="text-title text-content">{title}</h3>
-        <p class="text-caption text-content-subtle mt-0.5">{dateRange}{blocks.length ? ` · ${blocks.join(', ')}` : ''}</p>
+        <p class="text-caption text-content-subtle mt-0.5">{phaseWeek ? dateRange : [dateRange, blocks.join(', ')].filter(Boolean).join(' · ')}</p>
       </div>
       <button onclick={onClose} class="btn-icon shrink-0" aria-label="Close">
         <Icon icon="ic:baseline-close" class="text-xl" />

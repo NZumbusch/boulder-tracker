@@ -141,12 +141,15 @@ const wk = (id: string) => `W${id.split("-W")[1]}`;
 const n0 = (v: number) => Math.round(v).toLocaleString("en");
 const signed = (v: number) => `${v >= 0 ? "+" : "-"}${Math.abs(Math.round(v))}%`;
 
-/** The review as plain lines, for the AI and for a notification-sized summary. */
-export function blockReviewLines(r: BlockReview): string[] {
-  const lines = [`${r.name} ${wk(r.from)}-${wk(r.to)} (${r.weeks} week${r.weeks === 1 ? "" : "s"}${r.running ? ", still running" : ""}${r.partial ? ", starts or ends mid-week" : ""})`];
+/**
+ * The review as plain lines, for the AI and for a notification-sized summary. `week` writes a week: "W49" for the AI
+ * (the default); the on-screen finding passes the dates (D22).
+ */
+export function blockReviewLines(r: BlockReview, week: (weekId: string) => string = wk): string[] {
+  const lines = [`${r.name} ${week(r.from)}-${week(r.to)} (${r.weeks} week${r.weeks === 1 ? "" : "s"}${r.running ? ", still running" : ""}${r.partial ? ", starts or ends mid-week" : ""})`];
   if (r.sessions.planned > 0) lines.push(`Sessions: ${r.sessions.done} of ${r.sessions.planned} done (${Math.round((r.sessions.done / r.sessions.planned) * 100)}%)`);
   const loads = r.weeklyLoad.filter((w) => w.load > 0);
-  if (loads.length) lines.push(`Load per week: ${loads.map((w) => `${wk(w.weekId)} ${n0(w.load)}`).join(", ")}${r.loadChange !== undefined ? ` (${signed(r.loadChange)} first to last full week)` : ""}`);
+  if (loads.length) lines.push(`Load per week: ${loads.map((w) => `${week(w.weekId)} ${n0(w.load)}`).join(", ")}${r.loadChange !== undefined ? ` (${signed(r.loadChange)} first to last full week)` : ""}`);
   if (r.mix.length) lines.push(`Most time: ${r.mix.map((m) => `${m.name} ${Math.round(m.share * 100)}%`).join(", ")}`);
   for (const t of r.tests) lines.push(`Test ${t.name}: ${signed(t.change)}`);
   if (r.sends.count) lines.push(`Outdoor sends: ${r.sends.count}${r.sends.hardest ? `, hardest ${r.sends.hardest}` : ""}`);

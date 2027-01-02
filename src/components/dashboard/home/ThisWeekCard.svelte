@@ -20,7 +20,7 @@
   import Icon from '@iconify/svelte';
   import { showAcwr } from '../../../lib/help/acwrSheet.svelte';
   import { acwrZone, ACWR_PILL } from '../../../lib/home/acwrZone';
-  import { formatMinutes, formatWeek } from '../../../lib/format';
+  import { formatMinutes } from '../../../lib/format';
 
   let { data }: { data: HomeData } = $props();
 
@@ -66,7 +66,7 @@
 </script>
 
 <div class="card space-y-3">
-  <SectionHeader label="This Week" subtitle={formatWeek(currentWeekId)} info="load"
+  <SectionHeader label="This Week" subtitle={trainingState.weekLabel(currentWeekId)} info="load"
   note={trainingState.homeDetails['thisWeek.note'] ? { has: !!weekNote, open: () => noteOpen = true, what: 'week' } : undefined} />
   {#if trainingState.homeDetails['thisWeek.strip']}
     <div class="grid grid-cols-7 gap-1">
@@ -159,7 +159,7 @@
 {#if noteOpen}
   <NoteSheet
     title="Week note"
-    subtitle="This week · {formatWeek(currentWeekId)}"
+    subtitle="This week · {trainingState.weekLabel(currentWeekId)}"
     text={weekNote}
     placeholder="Circumstances, ideas, anything that explains this week…"
     onSave={(text) => trainingState.saveWeekNote(currentWeekId, text)}

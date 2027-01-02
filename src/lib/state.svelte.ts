@@ -101,7 +101,8 @@ import { syncPlanBReminders, type PlanBReminderInput } from './notifications/pla
 import { outdoorDayHints, hintText } from './weather/planBHint';
 import { coverCandidates, markCovered } from './planning/coveredSessions';
 import { importedOnCalendar } from './planning/calendarActivities';
-import { formatDay, formatWeekWithDates } from './format';
+import { formatDay, formatWeekLabel, formatWeekWithDates, type PhaseWeek } from './format';
+import { phaseWeekOf } from './planning/phaseWeek';
 
 /**
  * Global reactive state for the application, composed from the domain
@@ -898,6 +899,14 @@ class TrainingState {
   /** How a week went (`lib/metrics`): outcomes, minutes, load, % of the plan. The one answer every screen shows. */
   weekFacts(weekId: string): WeekFacts {
     return weekFacts(weekId, this.getWorkoutsForWeek(weekId), this.metricsContext);
+  }
+  /** A week for people (D22): "Dec 28 – Jan 3 · Power wk 2/4"; `iso` adds the small "W53" (Plan, AI). */
+  weekLabel(weekId: string, opts: { iso?: boolean; year?: boolean } = {}): string {
+    return formatWeekLabel(weekId, { phase: phaseWeekOf(this.planningStore.trainingBlocks, this.phaseDefs, weekId), ...opts });
+  }
+  /** Where a week sits in its phase ("wk 2/4"), or null outside one. */
+  phaseWeek(weekId: string): PhaseWeek | null {
+    return phaseWeekOf(this.planningStore.trainingBlocks, this.phaseDefs, weekId);
   }
   /** What happened to one session (`lib/metrics`): outcome, its day, minutes, load, phase. */
   sessionFacts(w: Workout): SessionFacts {

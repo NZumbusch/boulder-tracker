@@ -19,6 +19,8 @@ import { slotTypeName, slotValues } from "../exerciseSlot";
 import { parseFontGrade } from "./grades";
 import { WEEK_DAYS } from "../constants";
 import { ADHERENCE_WEEKS, recentAdherence } from "../metrics";
+import { formatDay, formatWeekRange } from "../format";
+import { weekDayIsos } from "../dateUtils";
 import { hasTargets, isFingerSession, mixGaps, weekProgress } from "./targets";
 import { bestOfSlot } from "./exerciseProgress";
 import { blockReviewLines, blockToReview, buildBlockReview } from "./blockReview";
@@ -259,7 +261,7 @@ function deloadInsight(i: InsightInputs): Insight | undefined {
     group: "push",
     tone: r.sufficient && r.ratio !== undefined && r.ratio > i.config.acwrZones.caution ? "caution" : "info",
     title: `${HARD_WEEKS_BEFORE_DELOAD} weeks without an easier one: time for a lighter week`,
-    detail: `${last.map((id, k) => `W${id.split("-W")[1]} ${n0(recent[k])}`).join(" · ")}. The AI can plan one: "Tired or sore" in Change plan.`,
+    detail: `${last.map((id, k) => `${formatWeekRange(id)}: ${n0(recent[k])}`).join(" · ")}. The AI can plan one: "Tired or sore" in Change plan.`,
     link: { kind: "panel", tab: "overview", section: "section-load" },
   };
 }
@@ -320,6 +322,12 @@ function benchmarkInsights(i: InsightInputs): Insight[] {
   return out.slice(0, 3);
 }
 
+/** When a planned test is, in words: its day ("Tue, Jan 12"), or its week's dates when it has no day (D22). */
+function plannedOn(weekId: string, day?: string): string {
+  const i = day ? (WEEK_DAYS as readonly string[]).indexOf(day) : -1;
+  return i >= 0 ? formatDay(weekDayIsos(weekId)[i], { weekday: "short" }) : formatWeekRange(weekId);
+}
+
 function retestInsight(i: InsightInputs): Insight | undefined {
   const today = toUtcDayIndex(localIsoDate(i.asOf));
   const planned = plannedTestsByType(i.workouts, i.benchmarks, (w) => sessionOutcome(w, { today, doneByImport: i.doneByImport }) === "missed");
@@ -341,7 +349,7 @@ function retestInsight(i: InsightInputs): Insight | undefined {
   const next = status.find((s) => s.scheduled);
   if (!next) return undefined;
   const where = planned.get(next.type.id)?.[0];
-  return { id: "retest", group: "strength", tone: "info", title: `Test planned: ${next.type.name}`, detail: where ? `${where.day ?? "In"} ${where.session ? `${where.session}, ` : ""}week ${where.week.split("-W")[1]}.` : undefined, link };
+  return { id: "retest", group: "strength", tone: "info", title: `Test planned: ${next.type.name}`, detail: where ? `${where.session ? `${where.session}, ` : ""}${plannedOn(where.week, where.day)}.` : undefined, link };
 }
 
 // --- Following a balanced plan ---------------------------------------------------
@@ -427,7 +435,7 @@ function blockInsight(i: InsightInputs): Insight | undefined {
   if (!block) return undefined;
   const review = buildBlockReview(blockInputsFrom(i, block));
   if (!review || review.sessions.planned === 0) return undefined;
-  const lines = blockReviewLines(review).slice(1);
+  const lines = blockReviewLines(review, (id) => formatWeekRange(id)).slice(1);
   return {
     id: `block-${block.id}`,
     group: "plan",
@@ -449,7 +457,7 @@ function taperInsight(i: InsightInputs): Insight | undefined {
   const link: InsightLink = { kind: "taper", goalId: goal.id };
   const days = `${plan.daysToGo} day${plan.daysToGo === 1 ? "" : "s"}`;
   if (over.length > 0) {
-    return { id: "taper", group: "plan", tone: "caution", title: `${goal.name} in ${days}: the plan doesn't ease off`, detail: over.map((w) => `W${w.weekId.split("-W")[1]} has about ${n0((w.done ?? 0) + (w.planned ?? 0))} against a taper of ${n0(w.target)}`).join(" · "), link };
+    return { id: "taper", group: "plan", tone: "caution", title: `${goal.name} in ${days}: the plan doesn't ease off`, detail: over.map((w) => `${formatWeekRange(w.weekId)} has about ${n0((w.done ?? 0) + (w.planned ?? 0))} against a taper of ${n0(w.target)}`).join(" · "), link };
   }
   if (plan.daysToGo <= 28) return { id: "taper", group: "plan", tone: "info", title: `${goal.name} in ${days}`, detail: "The plan eases off towards it - open the taper to compare.", link };
   return undefined;
@@ -496,7 +504,7 @@ function targetInsights(i: InsightInputs): Insight[] {
       group: "plan",
       tone: off.length === 0 ? "good" : off.some((w) => w.p.load!.state === "above") ? "caution" : "info",
       title: `Weekly load in your range ${inRange} of ${active.length} weeks`,
-      detail: off.length ? off.map((w) => `W${w.id.split("-W")[1]} ${n0(w.p.load!.value)} (${w.p.load!.state === "above" ? "over" : "under"})`).join(", ") : undefined,
+      detail: off.length ? off.map((w) => `${formatWeekRange(w.id)}: ${n0(w.p.load!.value)} (${w.p.load!.state === "above" ? "over" : "under"})`).join(", ") : undefined,
       link,
     });
   }

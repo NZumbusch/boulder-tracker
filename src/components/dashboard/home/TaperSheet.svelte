@@ -12,7 +12,7 @@
   import { taperView } from '../../../lib/goals/taperView.svelte';
   import { baseLoad, taperPlan } from '../../../lib/goals/taper';
   import { formatGoalDates } from '../../../lib/goals/goals';
-  import { formatWeek } from '../../../lib/format';
+  import { formatWeekRange } from '../../../lib/format';
 
   const close = () => (taperView.goalId = null);
 
@@ -36,7 +36,7 @@
           {@const total = (w.done ?? 0) + (w.planned ?? 0)}
           <div class="space-y-1">
             <div class="flex items-baseline justify-between gap-2">
-              <p class="text-label text-content">{formatWeek(w.weekId, 'short')} <span class="text-content-subtle font-normal">· {out(w.weeksOut)}</span></p>
+              <p class="text-label text-content">{formatWeekRange(w.weekId)} <span class="text-content-subtle font-normal">· {out(w.weeksOut)}</span></p>
               <p class="text-caption tabular-nums {w.over ? 'text-status-caution' : 'text-content-subtle'}">{total > 0 ? n0(total) : '–'} <span class="text-content-subtle">of {n0(w.target)}</span></p>
             </div>
             <div class="relative h-2.5 rounded-full bg-surface-elevated overflow-hidden">

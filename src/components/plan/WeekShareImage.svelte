@@ -22,7 +22,7 @@
   import { fingerCategoryIds } from '../../lib/analytics/proMetrics';
   import { copyCard, shareCard } from '../../lib/share/cardShare';
   import Icon from '@iconify/svelte';
-  import { formatMinutes, formatWeekRange } from '../../lib/format';
+  import { formatMinutes, formatWeek, formatWeekRange } from '../../lib/format';
   import Dialog from '../ui/Dialog.svelte';
 
   let { weekId, onClose }: { weekId: string; onClose: () => void } = $props();
@@ -33,7 +33,8 @@
   const workouts = $derived(sortWorkoutsBySchedule(trainingState.getWorkoutsForWeek(weekId)));
   const block = $derived(trainingState.getDominantBlockForWeek(weekId));
   const phaseName = $derived(block ? trainingState.phaseDefs.find((p) => p.id === block.phaseId)?.name : undefined);
-  const weekNumber = $derived(weekId.split('-W')[1]);
+  // The week for people is its dates (D22); the ISO week is the small label.
+  const weekDates = $derived(formatWeekRange(weekId));
   const days = $derived(
     [...WEEK_DAYS.map((day) => ({ label: day.slice(0, 3), sessions: workouts.filter((w) => w.dayOfWeek === day) })),
      { label: '—', sessions: workouts.filter((w) => !w.dayOfWeek) }]
@@ -90,8 +91,8 @@
     try {
       await shareCard(containerNode, {
         fileName: `climbing-week-${weekId}.png`,
-        title: `Week ${weekNumber}`,
-        text: `Week ${weekNumber}${phaseName ? ` · ${phaseName}` : ''} - ${workouts.length} session${workouts.length === 1 ? '' : 's'}`,
+        title: weekDates,
+        text: `${weekDates}${phaseName ? ` · ${phaseName}` : ''} - ${workouts.length} session${workouts.length === 1 ? '' : 's'}`,
       });
     } finally {
       busy = null;
@@ -117,9 +118,9 @@
       <div class="relative z-10 shrink-0">
         <div class="flex items-center gap-2 mb-1.5">
           <div class="w-2 h-2 bg-[#2563eb] rounded-full"></div>
-          <span class="text-[10px] font-black text-[#3b82f6] uppercase tracking-[0.2em]">{formatWeekRange(weekId)}</span>
+          <span class="text-[10px] font-black text-[#3b82f6] uppercase tracking-[0.2em]">{formatWeek(weekId)}</span>
         </div>
-        <h2 class="text-3xl font-black text-white tracking-tighter leading-tight">Week {weekNumber}</h2>
+        <h2 class="text-3xl font-black text-white tracking-tighter leading-tight">{weekDates}</h2>
         {#if phaseName || block}
           <p class="text-xs font-bold text-[rgba(255,255,255,0.6)] mt-0.5 truncate">{[block?.name, phaseName].filter((x, i, a) => x && a.indexOf(x) === i).join(' · ')}</p>
         {/if}

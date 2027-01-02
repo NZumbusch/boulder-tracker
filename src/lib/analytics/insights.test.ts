@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import type { ExerciseSlot, Workout } from "../types";
 import { buildDemoData } from "../tour/demoData";
+import { formatWeekRange } from "../format";
 import { buildInsights, DEFAULT_INSIGHT_CONFIG, findingTab, topFindings, type Insight, type InsightInputs } from "./insights";
 import { DEFAULT_FATIGUE_MODEL } from "./readiness";
 import { getWeekId } from "../dateUtils";
@@ -177,7 +178,7 @@ describe("deload suggestion", () => {
   it("suggests a lighter week after four weeks in a row without an easy one", () => {
     const d = buildInsights(inputs(weeks([2000, 2100, 2200, 2300, 2400, 2500, 2600]))).find((x) => x.id === "deload");
     expect(d?.title).toBe("4 weeks without an easier one: time for a lighter week");
-    expect(d?.detail).toContain("W37 2,300");
+    expect(d?.detail).toContain(`${formatWeekRange("2026-W37")}: 2,300`);
   });
 
   it("says nothing when one of the last four was an easy week", () => {

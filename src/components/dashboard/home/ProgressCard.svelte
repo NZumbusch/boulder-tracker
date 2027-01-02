@@ -14,7 +14,7 @@
   import { G } from './format';
   import SectionHeader from './SectionHeader.svelte';
   import Icon from '@iconify/svelte';
-  import { formatDay, formatWeek } from '../../../lib/format';
+  import { formatDay, formatWeekRange } from '../../../lib/format';
 
   let { data }: { data: HomeData } = $props();
 
@@ -30,7 +30,7 @@
     if (!where) return '';
     const start = getWeekDates(where.week)?.start;
     const i = where.day ? (WEEK_DAYS as readonly string[]).indexOf(where.day) : -1;
-    if (!start || i < 0) return formatWeek(where.week, 'short');
+    if (!start || i < 0) return formatWeekRange(where.week);
     return formatDay(new Date(start.getTime() + i * 86400000).toISOString().slice(0, 10), { weekday: 'short' });
   }
   const sends = $derived(sendsSummary(trainingState.outdoorAscents, data.asOf));

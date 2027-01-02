@@ -580,7 +580,7 @@
            the actions used to drop onto their own row, leaving a gap. -->
       <div class="flex items-start justify-between gap-2">
         <div class="flex-1 min-w-0 relative">
-          <span class="text-section uppercase text-content-muted block">{selectedWeekData.isCurrent ? 'This week' : formatWeek(selectedWeekData.id)} <span class="normal-case tracking-normal font-normal text-content-subtle whitespace-nowrap block min-[380px]:inline"><span class="hidden min-[380px]:inline">·&nbsp;</span>{formatWeekRange(selectedWeekData.id)}</span></span>
+          <span class="text-section uppercase text-content-muted block">{selectedWeekData.isCurrent ? 'This week' : formatWeekRange(selectedWeekData.id)} <span class="normal-case tracking-normal font-normal text-content-subtle whitespace-nowrap block min-[380px]:inline"><span class="hidden min-[380px]:inline">·&nbsp;</span>{selectedWeekData.isCurrent ? `${formatWeekRange(selectedWeekData.id)} · ` : ''}{formatWeek(selectedWeekData.id, 'short')}</span></span>
           <!-- The phases the week holds, with their days when it is split. Tapping one opens the Block manager at that day - phases are edited there. -->
           <div class="flex items-center gap-x-3 gap-y-0.5 flex-wrap" data-tour="plan-phase">
             {#each selectedWeekPhases as part (part.block.id)}
@@ -642,7 +642,7 @@
             <Icon icon="ic:baseline-south" class="text-base text-primary shrink-0" />
             <span class="min-w-0 flex-1">
               <span class="block text-label text-content group-hover:text-primary transition-colors">Copy last week here</span>
-              <span class="block text-caption text-content-subtle">{formatWeek(previousWeekId)} · {previousWeekCount} session{previousWeekCount === 1 ? '' : 's'}</span>
+              <span class="block text-caption text-content-subtle">{formatWeekRange(previousWeekId)} · {previousWeekCount} session{previousWeekCount === 1 ? '' : 's'}</span>
             </span>
           </button>
           <div class="pt-3 border-t border-border/60 flex items-center gap-2 flex-wrap">
@@ -928,7 +928,7 @@
   {@const weekId = trainingState.selectedWeekId}
   <NoteSheet
     title="Week note"
-    subtitle="{formatWeek(weekId)} · {formatWeekRange(weekId)}"
+    subtitle={trainingState.weekLabel(weekId, { iso: true })}
     text={selectedWeekNote}
     placeholder="Circumstances, ideas, anything that explains this week…"
     onSave={(text) => trainingState.saveWeekNote(weekId, text)}

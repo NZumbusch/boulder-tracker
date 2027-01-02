@@ -13,7 +13,8 @@
   import { askAboutBlock } from '../../lib/ai/askAbout.svelte';
   import { blockInputsFrom } from '../../lib/analytics/insights';
   import { buildBlockReview } from '../../lib/analytics/blockReview';
-  import { weekDatesText } from '../../lib/dateUtils';
+  import { weekMondayIso, weekSundayIso } from '../../lib/dateUtils';
+  import { formatDay, formatDayRange } from '../../lib/format';
   import Dialog from '../ui/Dialog.svelte';
 
   const close = () => (blockReviewState.blockId = null);
@@ -22,7 +23,6 @@
   const review = $derived(block ? buildBlockReview(blockInputsFrom(trainingState.insightInputs(), block)) : undefined);
   const maxLoad = $derived(Math.max(1, ...(review?.weeklyLoad.map((w) => w.load) ?? [0])));
   const n0 = (v: number) => Math.round(v).toLocaleString();
-  const wk = (id: string) => `W${id.split('-W')[1]}`;
   const signed = (v: number) => `${v >= 0 ? '+' : '−'}${Math.abs(Math.round(v))}%`;
   const avgLoad = $derived.by(() => {
     const done = review?.weeklyLoad.filter((w) => w.load > 0) ?? [];
@@ -37,7 +37,7 @@
       <div class="flex items-start justify-between gap-3">
         <div class="min-w-0">
           <h3 class="text-title text-content truncate">{block.name}</h3>
-          <p class="text-caption text-content-subtle">{wk(review.from)}–{wk(review.to)} · {weekDatesText(review.from, review.to)}{review.running ? ' · still running' : ''}</p>
+          <p class="text-caption text-content-subtle">{formatDayRange(weekMondayIso(review.from), weekSundayIso(review.to), { year: true })}{review.running ? ' · still running' : ''}</p>
         </div>
         <button onclick={close} class="btn-icon shrink-0" aria-label="Close"><Icon icon="ic:baseline-close" class="text-xl" /></button>
       </div>
@@ -58,13 +58,13 @@
       </div>
 
       <div class="space-y-1.5">
-        <p class="text-label text-content-subtle px-1">Load per week (points)</p>
+        <p class="text-label text-content-subtle px-1">Load per week (from its Monday)</p>
         <div class="flex items-end gap-1.5 h-24">
           {#each review.weeklyLoad as w (w.weekId)}
             <div class="flex-1 min-w-0 flex flex-col items-center justify-end gap-1 h-full">
               <span class="text-micro text-content-muted tabular-nums">{n0(w.load)}</span>
               <div class="w-full rounded-t-[3px] bg-series-1/60" style="height: {Math.max(2, (w.load / maxLoad) * 70)}%"></div>
-              <span class="text-micro text-content-subtle tabular-nums">{wk(w.weekId)}</span>
+              <span class="text-micro text-content-subtle tabular-nums">{formatDay(weekMondayIso(w.weekId))}</span>
             </div>
           {/each}
         </div>
