@@ -646,3 +646,15 @@ The Java was never compiled or run (no Android SDK in the cloud session); the re
 - 44.6 Rating sheet on a session without a place: "Where · optional" lists your saved places, the last used first; pick one, save: the session shows it. A session that has a place: no Where row.
 - 44.7 With Garmin activities ending more than two weeks before your sleep/HRV data: Home's alerts say so, tapping opens the import page. Switch off "Garmin data age" in the Alerts card options: it goes.
 - 44.8 Phone at 320 px: the 0-10 buttons, the kind buttons and the place chips fit without overflow.
+
+## 45. UX overhaul stage 0: dates, minutes, overlays, Escape (2027-01-02, branch `ccr-970a6c28-9ukft6`)
+
+- 45.1 Dates follow the phone's date order on every screen (Plan, History, Analytics, Settings pages, the PDF); a range reads "Mar 7 – Mar 13", with the year only when it is not this year. Switch the phone to another region: the order follows.
+- 45.2 Lengths of time read "45m", "1h 52m", "2h" everywhere (Home, History, Plan list, calendar, live session, breaks, PDF); no "45 min" next to "1h 5m".
+- 45.3 Spelling: Analyse (AI Coach), Organise, colour, summarised, recognised.
+- 45.4 Android back key: closes only the top sheet (a sheet over the session viewer, then the viewer); on a tab with nothing open it still goes Home.
+- 45.5 A keyboard on the phone or the web (Escape): on the session viewer it closes the viewer and stays on Plan; with a sheet over the viewer it closes only the sheet; with a menu open it closes the menu only; with nothing open it does nothing. The AI Coach with a pasted reply still asks before closing.
+- 45.6 Stacking: open the session, then the timer, an exercise picker, the rating sheet: each opens above what is there, the floating timer stays above the session but under anything opened over it; Welcome and the import busy screen stay above everything.
+- 45.7 Live session: the changeover default, "Start the next exercise" (never / after the changeover / right away) and "End the warm-up by itself" take effect at once when changed in Settings, during a session too.
+- 45.8 Time estimates for exercises with counted reps follow what your live sessions measured (learned durations), in the session header, the Plan list, the calendar blocks and the phone calendar events.
+- 45.9 A run imported from Strava/Garmin on the day of a planned run: the planned one counts as done on Home (day strip, recap), in the Plan list ("Done (imported)") and in Analytics → Done vs Missed.

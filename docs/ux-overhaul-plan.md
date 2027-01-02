@@ -445,3 +445,47 @@ signing or `versionCode`.
 ## 10. Progress log
 
 - 2027-01-02: review done, survey answered, plan written. Nothing built yet.
+- 2027-01-02: **Stage 0 built** (branch `ccr-970a6c28-9ukft6`, not on `main`), six commits: formatting (0.1),
+  British spelling (0.5), Dialog and the layer stack (0.2), the metrics layer (0.3), and 0.4 in two (done-by-import;
+  session settings and learned durations). Checked: `npm test` (3007 passed, 3 expected failures, 3 todos; the two
+  unhandled errors are the old ones: the offline icon fetch the sandbox blocks, localforage in compactDetails),
+  svelte-check clean, `npm run build`. Headless: `escape-e2e` 11/11 (the old code fails two of its checks, C7),
+  `session-rows` 32/32, `breaks` 38/38, `logged` 19/19, `phases` 26/26, `habits` 68/68, `phase-timeline-touch` 6/6,
+  `autostart` 18/18 (two of its checks failed earlier on both the old and the new code and passed on the last run:
+  timing, not this work). **Not done**: the real backup through `realBackup.private.test.ts` (the upload was gone
+  from the container before it could be read; needs a re-upload), anything on a phone, the Android back button and
+  a hardware Escape key on the device.
+
+  What each item came to, and where it differs from the table above:
+  - 0.1: `lib/format` has `formatDay`, `formatDayRange`, `formatMonth`, `formatWeekday`, `formatDateTime`,
+    `formatAgo`, `formatMinutes`, `formatWeek`, `formatWeekRange`, `formatWeekLabel`, `formatWeekWithDates`;
+    `noHandFormatting.test.ts` fails on `toLocale*String`/`Intl.DateTimeFormat`, forced `en-GB`/`en-US` and a
+    hand-built `" min"` outside it. Two files keep `" min"` on an allowlist: the quick-log language (it is what the
+    parser reads) and the timer presets (fractions of a minute).
+  - 0.2: `Dialog.svelte` over `lib/ui/layerStack.svelte.ts`; `Sheet` is built on it (its `level` prop is gone). Not
+    7 but 20 hand-made `fixed inset-0 z-[…]` overlays moved onto it. A guard test keeps new ones out (the tour's
+    spotlight is the one allowed).
+  - 0.3: `lib/metrics` (`sessionFacts`, `weekFacts`, `sessionOutcome`, `doneShare`), all inputs through
+    `MetricsContext`. The consistency test asserts what already agrees (Recap, day strip, Phase card planned load,
+    Analytics strip and outcomes, AI history) and marks the three known disagreements as expected failures named
+    after the stage 1 items that fix them (1.1 Phase card load, 1.2 % of plan, 1.3 done share with skipped). The
+    Plan list, History and the viewer compute in the component, so they are todos until stage 1 gives them a lib
+    function - the table promised them now.
+  - 0.4: `doneByImport`, `learned` and `SessionSettings` are arguments (required, so a caller cannot forget them);
+    the four registries and their App effects are gone, and `noHiddenInputs.test.ts` keeps them out.
+
+  Judgment calls (overrule any):
+  1. The overlays moved onto `Dialog` keep their own look (full-screen session, centred editor, the drawer); only
+     their stacking, back handling, Escape and dialog semantics are shared. Making them all look like `Sheet` is a
+     design change, not groundwork.
+  2. Stacking is by open order: what opened last is on top (z = 100 + 2 per layer, capped at 158). Two layers are
+     pinned above everything: Welcome (180) and the import busy screen (200). The floating timer and circuit pill sit
+     just above the live session, below anything opened over it.
+  3. Escape goes through the back stack: it closes only the top layer, and only when that layer can be closed; an
+     open menu takes it first.
+  4. Minutes are written "45m", "1h 52m", "2h" everywhere (the Home format), not "45 min".
+  5. AI prompt text keeps fixed English dates and US spelling ("Analyze Past" is the mode's name there): it is read
+     by a model, not by the athlete, and the prompt tests pin it. `lib/ai` is outside both guard tests.
+  6. `weekFacts.planShare` credits a session done by an imported activity with its planned minutes, so a run that
+     replaced a planned run counts toward "% of plan" (the same rule as done/missed).
+  7. `hapticsConfig` is still set by an App effect the same way; it is not one of the four in 0.4 and was left.
