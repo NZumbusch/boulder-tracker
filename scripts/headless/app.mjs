@@ -4,7 +4,7 @@
 //   import { openApp } from './app.mjs';
 //   const app = await openApp({ example: true, theme: 'light' });   // fresh Chrome, example data, welcome skipped
 //   await app.go('plan');                          // navigate through the app's own state
-//   await app.click('Show the calendar');          // a button by aria-label or its text
+//   await app.click('Calendar');                   // a button by aria-label or its text
 //   console.log(await app.shot('plan'));           // a PNG path - every call gets a NEW file name (see below)
 //   await app.startLiveSession();                  // a running session on example data (what `startSession` refuses)
 //   await app.close();

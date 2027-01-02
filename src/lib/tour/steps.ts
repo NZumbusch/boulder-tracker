@@ -78,7 +78,7 @@ export const TOUR_STEPS: TourStep[] = ([
     view: "plan",
     target: "plan-view",
     title: "Weeks or calendar",
-    body: "This button switches between the weeks (phases and the selected week's sessions) and a calendar with Day, Week, Month and Year views - your phone's events beside the sessions, drag a session to move it, and a View button for the layout and for greying the phone's events. Each opens on the day or session you were on.",
+    body: "Weeks shows the phases and the selected week's sessions; Calendar has Day, Week, Month and Year views - your phone's events beside the sessions, drag a session to move it, and a View button for the layout and for greying the phone's events. Each opens on the day or session you were on.",
   },
   {
     view: "plan",

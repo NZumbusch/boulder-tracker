@@ -32,6 +32,7 @@
   import { sessionsDuringTrip } from '../../lib/goals/tripConflicts';
   import NoteSheet from '../common/NoteSheet.svelte';
   import ListRow from '../common/ListRow.svelte';
+  import Segmented from '../ui/Segmented.svelte';
   import { summarizeSession } from '../../lib/planning/sessionSummary';
   import { weekStartDay } from '../../lib/analytics/range';
   import { localDayIndex } from '../../lib/analytics/recoverySeries';
@@ -87,6 +88,10 @@
     view = next;
     try { localStorage.setItem(VIEW_KEY, next); } catch { /* per-viewer convenience only */ }
   }
+  const PLAN_VIEWS: { value: 'blocks' | 'calendar'; label: string; title: string }[] = [
+    { value: 'blocks', label: 'Weeks', title: 'Phases and the selected week' },
+    { value: 'calendar', label: 'Calendar', title: 'Day, week, month and year' },
+  ];
   let isAddingBenchmark = $state(false);
   let editingBenchmark = $state<Benchmark | null>(null);
   let showAICoach = $state(false);
@@ -491,27 +496,6 @@
 <div class="w-full {shownView === 'calendar' ? 'max-w-5xl' : 'page-col'} space-y-4 animate-in fade-in duration-200 pb-12">
   <AppBar title="Plan">
     {#snippet actions()}
-      {#if !inPlanBMode}
-        <!-- Weeks (phases and the selected week) or the calendar: one icon showing where it goes, in place of a row of its own. -->
-        <button
-          onclick={() => setView(shownView === 'calendar' ? 'blocks' : 'calendar')}
-          class="w-10 h-10 flex items-center justify-center text-content-subtle hover:text-content rounded-full hover:bg-surface-elevated/70 transition-colors"
-          aria-label={shownView === 'calendar' ? 'Show the weeks' : 'Show the calendar'}
-          data-tour="plan-view"
-          title={shownView === 'calendar' ? 'Weeks: phases and the selected week' : 'Calendar: day, week, month and year'}
-        >
-          <Icon icon={shownView === 'calendar' ? 'ic:baseline-widgets' : 'ic:baseline-calendar-month'} class="text-xl" />
-        </button>
-      {/if}
-      <button
-        onclick={() => openBlockManager()}
-        class="w-10 h-10 flex items-center justify-center text-content-subtle hover:text-content rounded-full hover:bg-surface-elevated/70 transition-colors"
-        aria-label="Phases"
-        data-tour="plan-blocks"
-        title="Phases"
-      >
-        <Icon icon="ic:baseline-view-week" class="text-xl" />
-      </button>
       <button
         onclick={() => showAICoach = true}
         class="w-10 h-10 flex items-center justify-center text-primary hover:text-primary-hover rounded-full hover:bg-surface-elevated/70 transition-colors"
@@ -523,6 +507,18 @@
       </button>
     {/snippet}
   </AppBar>
+
+  <!-- The two views of the plan by name, and the way to the Phases page (C4). Editing a Plan B happens in the Weeks view only. -->
+  <div class="flex items-center justify-between gap-2">
+    {#if !inPlanBMode}
+      <div data-tour="plan-view">
+        <Segmented label="Plan view" options={PLAN_VIEWS} value={shownView} onChange={setView} />
+      </div>
+    {/if}
+    <button onclick={() => openBlockManager()} aria-label="Phases" class="btn-quiet ml-auto shrink-0 gap-1.5 px-2.5 text-label text-content-muted hover:text-content rounded-control hover:bg-surface-elevated/70" data-tour="plan-blocks">
+      <Icon icon="ic:baseline-view-week" class="text-lg" />Phases
+    </button>
+  </div>
 
   <div class="flex flex-col gap-4">
     {#if shownView === 'calendar'}
