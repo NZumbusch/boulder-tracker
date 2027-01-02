@@ -38,6 +38,7 @@
   import VoiceSettings from './VoiceSettings.svelte';
   import PainCheckInSettings from './PainCheckInSettings.svelte';
   import HabitsEditor from '../habits/HabitsEditor.svelte';
+  import HousekeepingCard from './HousekeepingCard.svelte';
   import GoalsEditor from '../habits/GoalsEditor.svelte';
   import MealPlanEditor from '../habits/MealPlanEditor.svelte';
   import NutritionCoachButton from '../habits/NutritionCoachButton.svelte';
@@ -425,6 +426,7 @@
     <DirectAISettings />
   {:else if page === 'sync'}
     <div class="space-y-4">
+      <HousekeepingCard />
       <SyncSettings />
       <BackupSettings {onExport} {onImport} />
       <SettingsTransfer />
