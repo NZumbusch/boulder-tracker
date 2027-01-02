@@ -1,24 +1,22 @@
 <script lang="ts">
   /** The user's crags: current conditions per crag, their forecast, and a nudge when a planned session day looks prime. */
-  import { trainingState } from '../../../lib/state.svelte';
-  import type { HomeData } from './homeData.svelte';
-  import type { DayOfWeek } from '../../../lib/types';
-  import { getWeekId } from '../../../lib/dateUtils';
-  import { describeWeatherCode } from '../../../lib/weather/codes';
-  import { forecastDayLabel, weekdayName } from '../../../lib/weather/dayLabel';
-  import { outdoorSuggestion } from '../../../lib/weather/suggestion';
-  import { T, FRICTION_STYLE, currentFriction, dayFriction, frictionText, formatRelativeAge } from './format';
-  import SectionHeader from './SectionHeader.svelte';
-  import FrictionMark from './FrictionMark.svelte';
-  import { cragsView, isOffline } from '../../../lib/weather/offline';
+  import { trainingState } from '../../../../lib/state.svelte';
+  import type { HomeData } from '../homeData.svelte';
+  import type { DayOfWeek } from '../../../../lib/types';
+  import { getWeekId } from '../../../../lib/dateUtils';
+  import { describeWeatherCode } from '../../../../lib/weather/codes';
+  import { forecastDayLabel, weekdayName } from '../../../../lib/weather/dayLabel';
+  import { outdoorSuggestion } from '../../../../lib/weather/suggestion';
+  import { T, FRICTION_STYLE, currentFriction, dayFriction, formatRelativeAge } from '../format';
+  import FrictionMark from '../FrictionMark.svelte';
+  import { cragsView, isOffline } from '../../../../lib/weather/offline';
   import Icon from '@iconify/svelte';
 
   let { data }: { data: HomeData } = $props();
 
   const todayIso = $derived(data.todayIso);
-  // Every crag offline: one line, or nothing when the Weather card on Home says it already.
-  const weatherCardShown = $derived(!!trainingState.homeLocation && trainingState.homeSections.some((s) => s.id === 'weather' && s.visible));
-  const view = $derived(cragsView(trainingState.crags.map((_, i) => trainingState.cragWeather[i]), trainingState.homeWeather, weatherCardShown));
+  // Every crag offline: one line, or nothing when the home weather above says it already.
+  const view = $derived(cragsView(trainingState.crags.map((_, i) => trainingState.cragWeather[i]), trainingState.homeWeather, !!trainingState.homeLocation));
   let openCrag = $state<number | null>(null);
   const DAY_NAME_OF: DayOfWeek[] = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   const cragSuggestion = $derived.by(() => {
@@ -35,14 +33,14 @@
 </script>
 
 {#if trainingState.crags.length > 0 && view === 'line'}
-  <div class="card flex items-center gap-2 py-2">
+  <div class="flex items-center gap-2">
     <Icon icon="ic:baseline-cloud-off" class="text-lg text-content-subtle shrink-0" />
     <p class="text-caption text-content-subtle flex-1">Crag weather offline</p>
     <button onclick={() => void trainingState.refreshWeather()} class="btn-quiet px-2 text-caption text-primary">Retry</button>
   </div>
 {:else if trainingState.crags.length > 0 && view === 'rows'}
-  <div class="card space-y-1">
-    <SectionHeader label="Crags" />
+  <div class="space-y-1">
+    <h4 class="text-section uppercase text-content-muted">Crags</h4>
     <div class="divide-y divide-border">
     {#each trainingState.crags as crag, i (`${i}:${crag.name}`)}
       {@const state = trainingState.cragWeather[i]}
@@ -54,11 +52,7 @@
           {#if snap}
             {@const f = currentFriction(snap)}
             <span class="text-label text-content tabular-nums">{T(snap.currentTempC)}</span>
-            {#if trainingState.homeDetails['weather.frictionWord'] || trainingState.homeDetails['weather.frictionNumber']}
-              <span class="px-2 py-0.5 rounded-full border text-caption tabular-nums {FRICTION_STYLE[f.label].badge}">
-                {frictionText(f)}
-              </span>
-            {/if}
+            <span class="px-2 py-0.5 rounded-full border text-caption {FRICTION_STYLE[f.label].badge}">{f.label}</span>
           {:else if state?.unavailable}
             <span class="text-caption text-content-subtle">offline</span>
           {:else}
@@ -96,7 +90,7 @@
       <!-- One Retry for the rows that are offline, not one per row. -->
       <p class="flex items-center gap-2 pt-1 text-caption text-content-subtle"><span class="flex-1">Some forecasts are offline</span><button onclick={() => void trainingState.refreshWeather()} class="btn-quiet px-2 text-caption text-primary">Retry</button></p>
     {/if}
-    {#if cragSuggestion && trainingState.homeDetails['crags.suggestion']}
+    {#if cragSuggestion}
       {@const when = cragSuggestion.date === todayIso ? 'Today' : weekdayName(cragSuggestion.date, undefined, 'long')}
       <p class="text-caption text-content-muted flex items-start gap-1.5 pt-1">
         <Icon icon="ic:outline-lightbulb" class="text-sm text-primary shrink-0 mt-px" />

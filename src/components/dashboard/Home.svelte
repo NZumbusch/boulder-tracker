@@ -5,10 +5,9 @@
   import CheckInStrip from './home/CheckInStrip.svelte';
   import { updater } from '../../lib/update/updater.svelte';
   /**
-   * Home: a header (date, phase and phase week, Log…) and
-   * the cards, in the order and with the visibility set in Settings. Each
-   * card is its own component under `home/`; the values more than one card
-   * reads live in `HomeData`, computed once here and passed down.
+   * Home as a Today hub: a header (date, phase and phase week, Log…), four cards - Today with the readiness line, Check
+   * in, This week, Needs a look - and one line each for the rest (SummaryRows), which opens in a sheet. Each part is its
+   * own component under `home/`; the values more than one of them reads live in `HomeData`, computed once here.
    */
   import { onMount } from 'svelte';
   import { trainingState } from '../../lib/state.svelte';
@@ -16,19 +15,11 @@
   import QuickLogSheet from './QuickLogSheet.svelte';
   import ChecklistCard from './home/ChecklistCard.svelte';
   import ReadinessSheet from './home/ReadinessSheet.svelte';
-  import { hasAnyData, isHiddenWhileNew } from '../../lib/home/newUser';
+  import { hasAnyData } from '../../lib/home/newUser';
   import NeedsALookCard from './home/NeedsALookCard.svelte';
-  import ProgressCard from './home/ProgressCard.svelte';
-  import CragsCard from './home/CragsCard.svelte';
   import TodayCard from './home/TodayCard.svelte';
-  import TimerCard from './home/TimerCard.svelte';
+  import SummaryRows from './home/SummaryRows.svelte';
   import ThisWeekCard from './home/ThisWeekCard.svelte';
-  import TrainingBlockCard from './home/TrainingBlockCard.svelte';
-  import WeekRecapCard from './home/WeekRecapCard.svelte';
-  import NextGoalCard from './home/NextGoalCard.svelte';
-  import RecentActivityCard from './home/RecentActivityCard.svelte';
-  import WeatherCard from './home/WeatherCard.svelte';
-  import CollapsibleCard from './home/CollapsibleCard.svelte';
   import Icon from "@iconify/svelte";
   import PullToRefresh from '../common/PullToRefresh.svelte';
   import { driveSync } from '../../lib/sync/driveSync.svelte';
@@ -136,32 +127,18 @@
   </AppBar>
   <PullToRefresh onRefresh={pullRefresh} label={driveSync.connected ? 'Pull to sync' : 'Pull to refresh'} />
 
-  <!-- Each section in `trainingState.homeSections`' order, skipping hidden
-       ones. The header above isn't part of this list - always shown, first. -->
+  <!-- Today, Check in, This week and Needs a look keep their places; everything else is a summary row, ordered and
+       switched on or off in Settings. -->
   {#if updater.showBanner}<UpdateCard compact />{/if}
   <AndroidAppCard />
+  <ChecklistCard onBodyweight={logBodyweight} />
 
   <div data-tour="home-today"><TodayCard {data} showReadiness={hasData} onReadiness={() => (readinessOpen = true)} /></div>
   <div data-tour="home-checkIn" class="empty:hidden"><CheckInStrip {data} {hasData} onBodyweight={logBodyweight} /></div>
   {#if trainingState.homeSections.some((s) => s.id === 'thisWeek' && s.visible)}<div data-tour="home-thisWeek"><ThisWeekCard {data} /></div>{/if}
   {#if hasData}<div data-tour="home-alerts" class="empty:hidden"><NeedsALookCard {data} /></div>{/if}
 
-  {#each trainingState.homeSections as section (section.id)}
-    {#if section.visible && !isHiddenWhileNew(section.id, trainingState.simpleHome, hasData)}
-      <CollapsibleCard id={section.id}>
-      {#if section.id === 'checklist'}<ChecklistCard onBodyweight={logBodyweight} />
-      {:else if section.id === 'progress'}<ProgressCard {data} />
-      {:else if section.id === 'crags'}<CragsCard {data} />
-      {:else if section.id === 'timer'}<TimerCard />
-      {:else if section.id === 'weekRecap'}<WeekRecapCard {data} />
-      {:else if section.id === 'trainingBlock'}<TrainingBlockCard {data} />
-      {:else if section.id === 'competition'}<NextGoalCard {data} />
-      {:else if section.id === 'recentActivity'}<RecentActivityCard />
-      {:else if section.id === 'weather'}<WeatherCard />
-      {/if}
-      </CollapsibleCard>
-    {/if}
-  {/each}
+  <SummaryRows {data} {hasData} />
 </div>
 
 {#if readinessOpen}<ReadinessSheet {data} onClose={() => (readinessOpen = false)} />{/if}

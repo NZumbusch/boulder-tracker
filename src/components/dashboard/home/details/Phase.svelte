@@ -1,16 +1,16 @@
 <script lang="ts">
-  /** The current training block: name and phase, week position, load trend, what's next, and the block note. */
-  import { trainingState } from '../../../lib/state.svelte';
-  import type { HomeData } from './homeData.svelte';
-  import { blockWeekIds } from '../../../lib/planning/trainingBlocks';
-  import { nextBlock, daysUntilDate, blockLoadTrend } from '../../../lib/planning/blockOutlook';
-  import NoteSheet from '../../common/NoteSheet.svelte';
-  import SectionHeader from './SectionHeader.svelte';
+  /** The current phase: week position, load per week, what's next, and its note. */
+  import { trainingState } from '../../../../lib/state.svelte';
+  import type { HomeData } from '../homeData.svelte';
+  import { blockWeekIds } from '../../../../lib/planning/trainingBlocks';
+  import { nextBlock, daysUntilDate, blockLoadTrend } from '../../../../lib/planning/blockOutlook';
+  import { openPhases } from '../../../../lib/plan/phasesPage.svelte';
+  import NoteSheet from '../../../common/NoteSheet.svelte';
   import Icon from '@iconify/svelte';
-  import { formatDay, formatDayRange, formatWeekRange } from '../../../lib/format';
-  import { LEGACY_LOAD_NOTE } from '../../../lib/metrics';
+  import { formatDay, formatDayRange, formatWeekRange } from '../../../../lib/format';
+  import { LEGACY_LOAD_NOTE } from '../../../../lib/metrics';
 
-  let { data }: { data: HomeData } = $props();
+  let { data, onLeave }: { data: HomeData; /** Called before another screen opens, so the sheet closes. */ onLeave: () => void } = $props();
 
   const currentWeekId = $derived(data.currentWeekId);
   const dominantBlock = $derived(data.dominantBlock);
@@ -30,9 +30,7 @@
   const blockTrendMax = $derived(Math.max(1, ...blockTrend.map((b) => Math.max(b.planned, b.actual))));
 </script>
 
-<div class="card space-y-3">
-  <SectionHeader label="Phase"
-  note={dominantBlock && trainingState.homeDetails['trainingBlock.note'] ? { has: !!dominantBlock.notes, open: () => noteOpen = true, what: 'phase' } : undefined} />
+<div class="space-y-3">
   {#if dominantBlock}
     <p class="text-body text-content font-bold">{dominantBlock.name}{currentPhaseName && currentPhaseName !== dominantBlock.name ? ` (${currentPhaseName})` : ''}</p>
     {#if blockWeekPosition}
@@ -51,7 +49,7 @@
         {/if}
       </div>
     {/if}
-    {#if trainingState.homeDetails['trainingBlock.loadTrend'] && blockTrend.some((b) => b.planned > 0 || b.actual > 0)}
+    {#if blockTrend.some((b) => b.planned > 0 || b.actual > 0)}
       <div class="flex items-end gap-1 h-10 mt-1" role="group" aria-label="Load done against planned load, per week of this phase">
         {#each blockTrend as bar}
           {@const isCurrent = bar.weekId === currentWeekId}
@@ -81,13 +79,19 @@
   {:else}
     <p class="text-caption text-content-subtle italic">No phase covers this week.</p>
   {/if}
-  {#if upcomingBlock && daysToNextBlock !== undefined && trainingState.homeDetails['trainingBlock.next']}
+  {#if upcomingBlock && daysToNextBlock !== undefined}
     {@const nextPhase = trainingState.phaseDefs.find((p) => p.id === upcomingBlock.phaseId)?.name}
     <p class="text-caption text-content-subtle flex items-center gap-1 pt-1">
       <Icon icon="ic:baseline-arrow-forward" class="text-xs shrink-0" />
       <span class="truncate">Next: <span class="text-content-muted">{upcomingBlock.name}{nextPhase && nextPhase !== upcomingBlock.name ? ` (${nextPhase})` : ''}</span> · {daysToNextBlock === 0 ? 'today' : `in ${daysToNextBlock} day${daysToNextBlock === 1 ? '' : 's'}`} ({formatDay(upcomingBlock.startDate)})</span>
     </p>
   {/if}
+  <div class="flex flex-wrap gap-x-4">
+  {#if dominantBlock}
+    <button onclick={() => noteOpen = true} class="btn-quiet -ml-1 px-1 gap-1.5 text-label text-primary"><Icon icon={dominantBlock.notes ? 'ic:baseline-sticky-note-2' : 'ic:outline-sticky-note-2'} class="text-base" />{dominantBlock.notes ? 'Phase note' : 'Add a note'}</button>
+  {/if}
+    <button onclick={() => { onLeave(); openPhases(); }} class="btn-quiet -ml-1 px-1 gap-1.5 text-label text-primary"><Icon icon="ic:baseline-view-timeline" class="text-base" />All phases</button>
+  </div>
 </div>
 
 {#if noteOpen && dominantBlock}

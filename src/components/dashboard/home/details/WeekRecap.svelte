@@ -1,19 +1,18 @@
 <script lang="ts">
   /**
    * A look back at a week: sessions done against the plan, load against the
-   * week before, time trained, the training mix, sends and pain. At the
-   * always the last finished week (`recapWeekId`) - the running one is This Week.
+   * week before, time trained, the training mix, sends and pain. Always
+   * the last finished week (`recapWeekId`) - the running one is This Week.
    */
-  import { trainingState } from '../../../lib/state.svelte';
-  import type { HomeData } from './homeData.svelte';
-  import { decrementWeekId } from '../../../lib/dateUtils';
-  import InfoButton from '../../common/InfoButton.svelte';
-  import { recapWeekId, buildWeekRecap } from '../../../lib/planning/weekRecap';
-  import { joinParts, G } from './format';
-  import SectionHeader from './SectionHeader.svelte';
+  import { trainingState } from '../../../../lib/state.svelte';
+  import type { HomeData } from '../homeData.svelte';
+  import { decrementWeekId } from '../../../../lib/dateUtils';
+  import InfoButton from '../../../common/InfoButton.svelte';
+  import { recapWeekId, buildWeekRecap } from '../../../../lib/planning/weekRecap';
+  import { joinParts, G } from '../format';
   import Icon from '@iconify/svelte';
-  import { weeklyReview } from '../../../lib/analytics/weeklyReview';
-  import { formatMinutes } from '../../../lib/format';
+  import { weeklyReview } from '../../../../lib/analytics/weeklyReview';
+  import { formatMinutes } from '../../../../lib/format';
 
   let { data }: { data: HomeData } = $props();
 
@@ -44,10 +43,7 @@
   const categoryColor = (name: string) => trainingState.analyticsCategories.find((c) => c.name === name)?.color ?? 'bg-content-subtle';
 </script>
 
-<div class="card space-y-3">
-  <SectionHeader label="Week Recap"
-    subtitle={recap.isCurrentWeek ? `This week so far · ${trainingState.weekLabel(weekId)}` : `Last week · ${trainingState.weekLabel(weekId)}`} />
-
+<div class="space-y-3">
   {#if recap.planned === 0 && recap.sends.length === 0}
     <p class="text-caption text-content-subtle italic">Nothing planned or logged that week.</p>
   {:else}
@@ -65,7 +61,7 @@
       <p class="text-caption text-content-subtle tabular-nums flex items-center gap-1.5">
         <span>{joinParts(`load ${Math.round(recap.load)}`, recap.minutes > 0 && formatMinutes(recap.minutes))}</span>
         <InfoButton term="load" />
-        {#if trainingState.homeDetails['weekRecap.compare'] && loadChange !== undefined && Math.abs(loadChange) >= 0.05}
+        {#if loadChange !== undefined && Math.abs(loadChange) >= 0.05}
           <span class="flex items-center text-content-muted">
             <Icon icon={loadChange > 0 ? 'ic:baseline-arrow-upward' : 'ic:baseline-arrow-downward'} class="text-xs" aria-hidden="true" />
             <span class="sr-only">{loadChange > 0 ? 'Up' : 'Down'} </span>{Math.abs(Math.round(loadChange * 100))}% vs the week before
@@ -74,7 +70,7 @@
       </p>
     {/if}
 
-    {#if trainingState.homeDetails['weekRecap.mix'] && mixTotal > 0}
+    {#if mixTotal > 0}
       <div class="space-y-1.5">
         <p class="text-caption text-content-subtle flex items-center gap-1">Training mix <InfoButton term="mix" /></p>
         <div class="flex h-2.5 rounded-full overflow-hidden gap-[2px]" aria-hidden="true">
@@ -91,7 +87,7 @@
       </div>
     {/if}
 
-    {#if trainingState.homeDetails['weekRecap.sends'] && (recap.sends.length > 0 || recap.painEntries > 0)}
+    {#if recap.sends.length > 0 || recap.painEntries > 0}
       <div class="pt-2 border-t border-border/60 space-y-1">
         {#if recap.sends.length > 0}
           <p class="text-caption text-content-muted flex items-center gap-1.5">
@@ -109,7 +105,7 @@
     {/if}
   {/if}
 
-  {#if trainingState.homeDetails['weekRecap.review'] && (beyondClimbing.length > 0 || review.remark)}
+  {#if beyondClimbing.length > 0 || review.remark}
     <div class="pt-2 border-t border-border/60 space-y-1" data-testid="week-review">
       {#each beyondClimbing as line}<p class="text-caption text-content-muted">{line}</p>{/each}
       {#if review.remark}<p class="text-caption text-content font-semibold">{review.remark}</p>{/if}

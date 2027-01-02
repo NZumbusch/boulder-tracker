@@ -1,24 +1,23 @@
 <script lang="ts">
   /** The next competition or outdoor trip: countdown, trip forecast and projects, taper hint, and its note. */
-  import { trainingState } from '../../../lib/state.svelte';
-  import type { HomeData } from './homeData.svelte';
-  import type { GoalEvent, TripProject } from '../../../lib/types';
-  import { formatGoalDates, goalCountdown, coversDate } from '../../../lib/goals/goals';
-  import { GOAL_STYLE } from '../../../lib/planning/goalStyle';
-  import { openPhases } from '../../../lib/plan/phasesPage.svelte';
-  import { tripSummary, resolveCandidate } from '../../../lib/goals/projects';
-  import { taperHint } from '../../../lib/planning/blockOutlook';
-  import { describeWeatherCode } from '../../../lib/weather/codes';
-  import { forecastDayLabel } from '../../../lib/weather/dayLabel';
-  import { T, G, dayFriction } from './format';
-  import FrictionMark from './FrictionMark.svelte';
-  import { showUndo } from '../../../lib/toast.svelte';
-  import NoteSheet from '../../common/NoteSheet.svelte';
-  import { openTaperView } from '../../../lib/goals/taperView.svelte';
-  import SectionHeader from './SectionHeader.svelte';
+  import { trainingState } from '../../../../lib/state.svelte';
+  import type { HomeData } from '../homeData.svelte';
+  import type { GoalEvent, TripProject } from '../../../../lib/types';
+  import { formatGoalDates, goalCountdown, coversDate } from '../../../../lib/goals/goals';
+  import { GOAL_STYLE } from '../../../../lib/planning/goalStyle';
+  import { openPhases } from '../../../../lib/plan/phasesPage.svelte';
+  import { tripSummary, resolveCandidate } from '../../../../lib/goals/projects';
+  import { taperHint } from '../../../../lib/planning/blockOutlook';
+  import { describeWeatherCode } from '../../../../lib/weather/codes';
+  import { forecastDayLabel } from '../../../../lib/weather/dayLabel';
+  import { T, G, dayFriction } from '../format';
+  import FrictionMark from '../FrictionMark.svelte';
+  import { showUndo } from '../../../../lib/toast.svelte';
+  import NoteSheet from '../../../common/NoteSheet.svelte';
+  import { openTaperView } from '../../../../lib/goals/taperView.svelte';
   import Icon from '@iconify/svelte';
 
-  let { data }: { data: HomeData } = $props();
+  let { data, onLeave }: { data: HomeData; /** Called before another screen opens, so the sheet closes. */ onLeave: () => void } = $props();
 
   const todayIso = $derived(data.todayIso);
   const nextGoal = $derived(data.nextGoal);
@@ -31,7 +30,7 @@
     if (!nextGoal || nextGoal.kind !== 'trip' || !snap || trainingState.goalWeather.locationName !== nextGoal.location?.name) return [];
     return snap.daily.filter((d) => coversDate(nextGoal, d.date));
   });
-  let goalNoteOpen = $state(false);
+  let noteOpen = $state(false);
   const competitionTaperHint = $derived(taperHint(daysUntilCompetition, data.currentPhaseName));
 
   async function answerCandidate(goal: GoalEvent, project: TripProject, sendId: string, counts: boolean) {
@@ -45,11 +44,9 @@
   }
 </script>
 
-<div class="card space-y-3">
-  <SectionHeader label={nextGoal ? `Next goal · ${goalCountdown(nextGoal, todayIso)}` : 'Next goal'}
-  note={nextGoal && trainingState.homeDetails['competition.note'] ? { has: !!nextGoal.notes, open: () => goalNoteOpen = true, what: nextGoal.kind === 'trip' ? 'trip' : 'competition' } : undefined} />
+<div class="space-y-3">
   {#if nextGoal && daysUntilCompetition !== undefined}
-    <button onclick={() => openPhases({ goal: nextGoal.id })} class="tap w-full flex items-center gap-3 text-left group">
+    <button onclick={() => { onLeave(); openPhases({ goal: nextGoal.id }); }} class="tap w-full flex items-center gap-3 text-left group">
       <Icon icon={GOAL_STYLE[nextGoal.kind].icon} class="text-xl text-primary shrink-0" />
       <span class="min-w-0 flex-1">
         <span class="block text-body font-bold text-content truncate group-hover:text-primary transition-colors">{nextGoal.name}</span>
@@ -64,7 +61,7 @@
           {nextTripSummary.sends.length} send{nextTripSummary.sends.length === 1 ? '' : 's'} so far{nextTripSummary.hardest ? ` · hardest ${G(nextTripSummary.hardest.grade)}` : ''}
         </p>
       {/if}
-      {#if trainingState.homeDetails['competition.conditions'] && tripForecastDays.length > 0}
+      {#if tripForecastDays.length > 0}
         {@const rain = trainingState.goalWeather.snapshot?.recentRain}
         <div class="flex gap-3 overflow-x-auto no-scrollbar pt-1 border-t border-border/60">
           {#each tripForecastDays as day}
@@ -85,7 +82,7 @@
           </p>
         {/if}
       {/if}
-      {#if trainingState.homeDetails['competition.projects'] && nextTripSummary.projects.length > 0}
+      {#if nextTripSummary.projects.length > 0}
         <div class="pt-1 space-y-1">
           <p class="text-label text-content-muted">Projects {nextTripSummary.projectsDone}/{nextTripSummary.projects.length}</p>
           {#each nextTripSummary.projects as status (status.project.id)}
@@ -110,7 +107,7 @@
         </div>
       {/if}
     {/if}
-    {#if competitionTaperHint && trainingState.homeDetails['competition.taper'] && !nextGoalOngoing}
+    {#if competitionTaperHint && !nextGoalOngoing}
       <p class="text-caption text-status-caution flex items-start gap-1">
         <Icon icon="ic:baseline-info" class="text-sm mt-px shrink-0" />
         <span>{competitionTaperHint}</span>
@@ -119,15 +116,16 @@
     {#if !nextGoalOngoing && daysUntilCompetition <= 35}
       <button onclick={() => openTaperView(nextGoal.id)} class="btn-quiet text-caption text-primary gap-1"><Icon icon="ic:baseline-trending-down" class="text-sm" />See the taper against your plan</button>
     {/if}
+    <button onclick={() => noteOpen = true} class="btn-quiet -ml-1 px-1 gap-1.5 text-label text-primary"><Icon icon={nextGoal.notes ? 'ic:baseline-sticky-note-2' : 'ic:outline-sticky-note-2'} class="text-base" />{nextGoal.notes ? 'Goal note' : 'Add a note'}</button>
   {:else}
     <div class="flex items-center justify-between gap-3">
       <p class="text-caption text-content-subtle">No competition or trip coming up.</p>
-      <button onclick={() => openPhases({ goal: true })} class="btn btn-secondary shrink-0">Add a goal</button>
+      <button onclick={() => { onLeave(); openPhases({ goal: true }); }} class="btn btn-secondary shrink-0">Add a goal</button>
     </div>
   {/if}
 </div>
 
-{#if goalNoteOpen && nextGoal}
+{#if noteOpen && nextGoal}
   {@const goal = nextGoal}
   <NoteSheet
     title="{goal.name} note"
@@ -135,6 +133,6 @@
     text={goal.notes ?? ''}
     placeholder={goal.kind === 'trip' ? 'Logistics, beta, who\'s coming…' : 'Format, rounds, what to prepare…'}
     onSave={(text) => trainingState.saveGoal({ ...$state.snapshot(goal) as GoalEvent, notes: text.trim() || undefined })}
-    onClose={() => goalNoteOpen = false}
+    onClose={() => noteOpen = false}
   />
 {/if}
