@@ -75,7 +75,7 @@
       detail={trainingState.homeDetails['today.exercises'] && summary.exerciseNames.length > 0
         ? `${summary.exerciseNames.join(' · ')}${summary.moreExercises > 0 ? ` +${summary.moreExercises} more` : ''}`
         : undefined}
-      muted={workout.provisional || (!!workout.planB && !workout.planB.active)}
+      muted={!!workout.planB && !workout.planB.active}
       onclick={() => openWorkout(workout, 'view', false, todaysWorkouts)}
       onlongpress={() => openSessionActions(workout, todaysWorkouts)}
     >

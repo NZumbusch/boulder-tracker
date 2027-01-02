@@ -58,7 +58,7 @@
    * Where a cell's tooltip hangs from.
    *
    * A tooltip is `whitespace-nowrap` and can be ~250 characters wide
-   * ("2026-W39 - Capacity (overlapping blocks) - not saved yet"), so one
+   * ("2026-W39 - Capacity (overlapping phases)"), so one
    * centred on an edge cell reaches far outside the card. Cells near
    * either edge anchor to that edge instead of their own centre, which
    * keeps every tooltip inside the grid.

@@ -185,7 +185,7 @@
             onclick={() => handleStartPlanned(p)}
             disabled={blocked}
             title={blocked ? 'Finish or discard the running session first' : undefined}
-            class="w-full px-3 py-2.5 min-h-14 rounded-control text-left transition-all group flex items-center gap-2.5 disabled:opacity-40 disabled:cursor-not-allowed {p.provisional ? 'bg-surface-elevated/30 hover:bg-surface-elevated/60' : 'bg-surface-elevated/50 hover:bg-surface-elevated'}"
+            class="w-full px-3 py-2.5 min-h-14 rounded-control text-left transition-all group flex items-center gap-2.5 disabled:opacity-40 disabled:cursor-not-allowed bg-surface-elevated/50 hover:bg-surface-elevated"
           >
             <span class="w-10 shrink-0 text-center text-caption font-bold text-primary bg-primary/10 py-1 rounded-control leading-none">
               {p.dayOfWeek ? p.dayOfWeek.slice(0, 3) : '—'}
@@ -196,10 +196,6 @@
                 {#if p.planB}<span class="shrink-0 text-caption font-bold text-primary bg-primary/10 px-1.5 py-0.5 rounded-control leading-none" title="Part of a Plan B. Logging it chooses that side.">Plan {p.planB.side}</span>{/if}
               </span>
               <span class="text-caption text-content-subtle flex items-center gap-1">
-                {#if p.provisional}
-                  <!-- Still projected from the phase - logging it saves just this session. -->
-                  <Icon icon="ic:outline-cloud-queue" class="text-xs text-primary/70 shrink-0" />
-                {/if}
                 <span class="truncate">
                   {[
                     p.startTime ? formatClockText(p.startTime, trainingState.clock12) : null,

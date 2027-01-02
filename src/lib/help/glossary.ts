@@ -15,7 +15,6 @@ export type TermId =
   | "mix"
   | "phases"
   | "tests"
-  | "notSaved"
   | "planB"
   | "rhr"
   | "rampRate"
@@ -95,13 +94,6 @@ export const GLOSSARY: Record<TermId, Term> = {
       "A phase type is a kind of training (Capacity, Strength, Power…) with a typical set of sessions.",
       "A phase puts a type on a run of days, and its sessions appear on those days - it can start or end mid-week, so a week can hold two. Phases are edited on the Phases page: a timeline where you drag a phase's ends, split it, move it or repeat a cycle (open it with the phases button in Plan, or by tapping a phase name on the week card). You can still change any single session; only that session is affected.",
       `The phases' sessions can be edited under ${settingsPath('phases')}, where you can also switch between the Getting started and Advanced sets.`,
-    ],
-  },
-  notSaved: {
-    title: "Not saved yet",
-    paragraphs: [
-      "A dashed session comes straight from its phase. It stays that way, following the phase, until you log it, change it, move it or delete it - then it is saved on its own.",
-      "The rest of the week keeps following the phase, so changing Monday never freezes Thursday. A day that has passed is saved as it was planned, so your history doesn't change when the phase does.",
     ],
   },
   planB: {

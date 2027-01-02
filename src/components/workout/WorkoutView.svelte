@@ -167,7 +167,6 @@
         </p>
       {:else}
         <p class="text-caption uppercase text-primary flex items-center gap-1">
-          {#if workout.provisional}<Icon icon="ic:outline-cloud-queue" class="text-sm" />{/if}
           Planned
           {#if workout.planB}
             <span class="flex items-center gap-0.5 normal-case text-content-subtle">· <Icon icon="ic:baseline-call-split" class="text-sm" />Plan {workout.planB.side}{workout.planB.decided && !workout.planB.active ? ', not chosen' : ''}</span>

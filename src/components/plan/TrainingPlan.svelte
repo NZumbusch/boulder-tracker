@@ -417,7 +417,8 @@
   }
 
   // --- The M-S strip over the session list: each day's date, and a dot per
-  // session (filled = done, ring = planned, dashed = not saved yet).
+  // session (filled = done, ring = planned). Whether a session is stored yet is not shown: a
+  // session that follows its phase is the normal state (2.6).
   const weekStrip = $derived.by(() => {
     const start = trainingState.selectedWeekId ? weekStartDay(trainingState.selectedWeekId) : undefined;
     const today = localDayIndex(trainingState.today);
@@ -755,7 +756,7 @@
             <span class="text-label tabular-nums {cell.isToday ? 'text-primary font-bold' : 'text-content'}">{cell.date ?? ''}</span>
             <span class="flex gap-0.5 h-2">
               {#each cell.sessions.slice(0, 3) as w (w.id)}
-                <span class="w-2 h-2 rounded-full {w.status === 'completed' ? 'bg-success' : w.provisional ? 'border border-dashed border-primary' : 'border border-primary'} {counts(w) ? '' : 'opacity-35'}"></span>
+                <span class="w-2 h-2 rounded-full {w.status === 'completed' ? 'bg-success' : 'border border-primary'} {counts(w) ? '' : 'opacity-35'}"></span>
               {/each}
             </span>
             <!-- Inside a Plan B stretch. -->
@@ -813,9 +814,8 @@
                       facts.startTime ? formatClockText(facts.startTime, trainingState.clock12) : undefined,
                       facts.minutes.actual !== undefined ? formatMinutes(shownMinutes(facts)) : `${summary.estimated ? '~' : ''}${formatMinutes(summary.minutes)}`,
                       rowLoad !== undefined ? `load ${rowLoad}` : `${workout.exercises.length} exercise${workout.exercises.length === 1 ? '' : 's'}`,
-                      workout.provisional ? 'not saved yet' : undefined,
                     ].filter(Boolean).join(' · ')}
-                    muted={workout.provisional || !counts(workout)}
+                    muted={!counts(workout)}
                     onclick={arranging ? undefined : () => { noteFocus(workout.dayOfWeek, workout.id); openWorkout(workout, 'view', false, listedDays.flatMap((k) => dayGroups[k])); }}
                     onlongpress={arranging ? null : () => openSessionActions(workout, listedDays.flatMap((k) => dayGroups[k]))}
                   >
