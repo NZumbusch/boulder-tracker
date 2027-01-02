@@ -390,7 +390,7 @@
       <p class="text-caption text-content-subtle px-1 flex flex-wrap items-center gap-x-3 gap-y-0.5" data-testid="fatigue-legend">
         <span>Felt in, out of 10:</span>
         {#each RATING_AXES as a (a.key)}
-          <span><span class="font-semibold" style="color: {FATIGUE_AXIS_COLORS[a.key]}">{a.label[0]}</span> {a.label.toLowerCase()}</span>
+          <span><span class="font-semibold" style="color: {FATIGUE_AXIS_COLORS[a.key]}">{a.letter}</span> {a.label.toLowerCase()}</span>
         {/each}
       </p>
     {/if}

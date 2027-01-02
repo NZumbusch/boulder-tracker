@@ -241,11 +241,11 @@
 
     {#if isCompleted}
       {@const rated = RATING_AXES.some((r) => workout[r.key] != null)}
-      <!-- Unrated: one line and Rate, not four dashes. Rated: the four values; on a narrow card Re-rate is an icon so the
-           labels keep their room. -->
-      <div class="@container p-3.5 bg-surface-elevated/50 rounded-card flex items-center gap-3">
+      <!-- Unrated: one line and Rate, not four dashes. Rated: the four values, and Re-rate is an icon so the labels
+           ("Whole body" the longest) keep their room. -->
+      <div class="p-3.5 bg-surface-elevated/50 rounded-card flex items-center gap-3">
         {#if rated}
-          <div class="flex-1 grid grid-cols-4 gap-1">
+          <div class="flex-1 min-w-0 grid grid-cols-[repeat(4,auto)] justify-between gap-2">
             {#each RATING_AXES as r}
               <div class="min-w-0 text-center">
                 <p class="text-caption text-content-subtle truncate">{r.label}</p>
@@ -258,10 +258,11 @@
         {/if}
         <button
           onclick={() => trainingState.openFatigueModal(workout)}
-          class="btn btn-quiet shrink-0 px-3 @max-[18rem]:px-2.5 text-label text-primary bg-primary/10 hover:bg-primary/20 gap-1.5"
+          class="btn btn-quiet shrink-0 {rated ? 'px-2.5' : 'px-3'} text-label text-primary bg-primary/10 hover:bg-primary/20 gap-1.5"
           aria-label={rated ? 'Re-rate' : 'Rate'}
+          title={rated ? 'Re-rate' : undefined}
         >
-          {#if rated}<Icon icon="ic:baseline-edit" class="text-base hidden @max-[18rem]:block" /><span class="@max-[18rem]:sr-only">Re-rate</span>{:else}Rate{/if}
+          {#if rated}<Icon icon="ic:baseline-edit" class="text-base" />{:else}Rate{/if}
         </button>
       </div>
     {/if}

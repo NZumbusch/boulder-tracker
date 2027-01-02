@@ -4,12 +4,15 @@ import defaults from "../data/defaults.json";
 /** The week, Monday first - the order the planner, schedule and AI all use. */
 export const WEEK_DAYS: DayOfWeek[] = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
-/** The four post-session ratings (1-10), in display order. */
+/**
+ * The four post-session ratings (1-10), in display order: one name and one letter per area, used by every screen
+ * that shows them (the rating sheet, History's letters, Home's fatigue, Analytics). `systemic` is the stored key.
+ */
 export const RATING_AXES = [
-  { key: "fingers", label: "Fingers" },
-  { key: "arms", label: "Arms" },
-  { key: "core", label: "Core" },
-  { key: "systemic", label: "Systemic" },
+  { key: "fingers", label: "Fingers", letter: "F" },
+  { key: "arms", label: "Arms", letter: "A" },
+  { key: "core", label: "Core", letter: "C" },
+  { key: "systemic", label: "Whole body", letter: "W" },
 ] as const;
 
 /**

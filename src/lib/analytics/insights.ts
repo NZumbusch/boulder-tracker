@@ -207,7 +207,7 @@ function fatigueInsight(i: InsightInputs): Insight | undefined {
   const completed = i.workouts.filter((w) => w.status === "completed" && w.date);
   const f = computeFatigueDecay(completed, i.asOf, i.config.fatigueModel);
   const areas: [string, number][] = [];
-  for (const [label, v] of [["Fingers", f.fingers], ["Arms", f.arms], ["Core", f.core], ["Systemic", f.systemic]] as [string, number | undefined][]) {
+  for (const [label, v] of [["Fingers", f.fingers], ["Arms", f.arms], ["Core", f.core], ["Whole body", f.systemic]] as [string, number | undefined][]) {
     if (v !== undefined) areas.push([label, v]);
   }
   if (areas.length === 0) return undefined;

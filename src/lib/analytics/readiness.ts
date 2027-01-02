@@ -384,12 +384,12 @@ function buildAdvice(config: ReadinessConfig, args: {
   }
 
   if (args.fatigueUsed && args.fatigueComposite! >= 7) {
-    clauses.push(args.fatigueFingers === false ? "whole-body fatigue is elevated" : "fingers and systemic fatigue are elevated", p.fatigue);
+    clauses.push(args.fatigueFingers === false ? "whole-body fatigue is elevated" : "finger and whole-body fatigue are elevated", p.fatigue);
   } else if (args.fatigueUsed && p.fatigue >= MODERATE_FATIGUE_COST && !(args.tired && args.tired.length > 0)) {
     // Not "elevated", but it is what the score lost most to: say so rather than lead with something that cost nothing.
     clauses.push(`fatigue from recent sessions is moderate (${args.fatigueComposite!.toFixed(1)}/10)`, p.fatigue);
   } else if (args.fatigueUsed && args.fatigueComposite! <= 3) {
-    clauses.push(args.fatigueFingers === false ? "fatigue is low - you feel fresh" : "fatigue is low - fingers and systemic feel fresh");
+    clauses.push(args.fatigueFingers === false ? "fatigue is low - you feel fresh" : "fatigue is low - fingers and whole body feel fresh");
   }
 
   if (args.acwrUsed && args.acwr.ratio! > config.acwrHighRisk) {

@@ -13,6 +13,7 @@ const SRC = resolve(__dirname, '../..');
 const RETIRED: { item: string; word: RegExp }[] = [
   { item: '2.1 "Log…" and "Log as text"', word: /\bquick log\b/i },
   { item: '2.2 "Log"', word: /\blog a workout\b/i },
+  { item: '2.5 area names', word: /\bsystemic\b|\barms \/ pulling\b/i },
   { item: '2.3 "phase"', word: /\btraining blocks?\b|\bblock (manager|review|note)\b|\b(this|the current|the next|a new|new) block\b|\bblocks of weeks\b|\boverlapping blocks\b/i },
 ];
 
@@ -21,6 +22,8 @@ const SKIP = new Set(['lib/releaseNotes.ts']);
 /** Old words that are kept on purpose: search words (a person may still type them) and stored data. */
 const ALLOWED: Record<string, string[]> = {
   'lib/settings/tree.ts': ['quick log pain bodyweight'],
+  // Code inside a template literal: the stored key of the whole-body rating.
+  'lib/analytics/readiness.ts': ['axis === "systemic"'],
   // Old migration steps: a default name written into old data, a step's description and an error message.
   'lib/storage/migrations.ts': ['Training Block', 'Training blocks become ranges', 'training block ${b.id}'],
 };

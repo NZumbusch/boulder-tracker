@@ -8,6 +8,7 @@
   import { RATING_AXES } from '../../../lib/constants';
   import SectionHeader from './SectionHeader.svelte';
   import ListRow from '../../common/ListRow.svelte';
+  import FatigueLetters from '../../common/FatigueLetters.svelte';
   import { formatDay, formatMinutes } from '../../../lib/format';
 
   const recentActivity = $derived(
@@ -21,18 +22,20 @@
     {#each recentActivity as item}
       {#if item.kind === 'workout'}
         {@const workout = item.workout}
-        {@const fatigue = RATING_AXES.filter((a) => workout[a.key] !== undefined).map((a) => `${a.label} ${workout[a.key]}`)}
+        {@const rated = RATING_AXES.some((a) => workout[a.key] !== undefined)}
         <ListRow
           title={workout.notes || 'Session'}
           meta={joinParts(
             workout.date ? formatDay(workout.date, { weekday: 'short' }) : undefined,
             trainingState.homeDetails['recentActivity.details'] && formatMinutes(sessionDuration(workout, trainingState.learnedDurations)),
           )}
-          detail={trainingState.homeDetails['recentActivity.fatigue'] && fatigue.length > 0 ? `Felt in: ${fatigue.join(' · ')} (of 10)` : undefined}
           value={trainingState.homeDetails['recentActivity.details'] ? Math.round(workout.loadFactor || 0) : undefined}
           valueHint={trainingState.homeDetails['recentActivity.details'] ? 'load' : undefined}
           onclick={() => trainingState.openInHistory(workout.id)}
-        />
+        >
+          <!-- The area ratings as History shows them: the same letters and colours (F7 A7 C6 W6). -->
+          {#snippet detailExtra()}{#if trainingState.homeDetails['recentActivity.fatigue'] && rated}<FatigueLetters ratings={workout} />{/if}{/snippet}
+        </ListRow>
       {:else}
         {@const ascent = item.ascent}
         <ListRow

@@ -27,7 +27,7 @@
     { key: 'fingers', label: 'Fingers', angle: -90 },
     { key: 'arms', label: 'Arms', angle: 0 },
     { key: 'core', label: 'Core', angle: 90 },
-    { key: 'systemic', label: 'Systemic', angle: 180 },
+    { key: 'systemic', label: 'Whole body', angle: 180 },
   ] as const;
 
   const values = $derived({ fingers, arms, core, systemic });

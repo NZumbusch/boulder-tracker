@@ -14,6 +14,7 @@ import { sessionLoad, retimedLoad, cr10Label } from '../../lib/analytics/load';
   import { haptic } from '../../lib/native/haptics';
   import { formatMinutes } from '../../lib/format';
   import Dialog from '../ui/Dialog.svelte';
+  import { FATIGUE_AXIS_COLORS } from '../../lib/constants';
 
   // --- Props ---
   let { 
@@ -240,7 +241,7 @@ import { sessionLoad, retimedLoad, cr10Label } from '../../lib/analytics/load';
 
         <div class="space-y-3">
           <label for="fingers-range" class="flex justify-between text-label text-content-subtle ml-1">
-            <span>Fingers</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full" style="background: {FATIGUE_AXIS_COLORS.fingers}" aria-hidden="true"></span>Fingers</span>
             <span class="text-primary font-mono text-caption tabular-nums">{fingers}/10</span>
           </label>
           <RangeSlider id="fingers-range" bind:value={fingers} />
@@ -248,7 +249,7 @@ import { sessionLoad, retimedLoad, cr10Label } from '../../lib/analytics/load';
 
         <div class="space-y-3">
           <label for="arms-range" class="flex justify-between text-label text-content-subtle ml-1">
-            <span>Arms / Pulling</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full" style="background: {FATIGUE_AXIS_COLORS.arms}" aria-hidden="true"></span>Arms</span>
             <span class="text-primary font-mono text-caption tabular-nums">{arms}/10</span>
           </label>
           <RangeSlider id="arms-range" bind:value={arms} />
@@ -256,7 +257,7 @@ import { sessionLoad, retimedLoad, cr10Label } from '../../lib/analytics/load';
 
         <div class="space-y-3">
           <label for="core-range" class="flex justify-between text-label text-content-subtle ml-1">
-            <span>Core</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full" style="background: {FATIGUE_AXIS_COLORS.core}" aria-hidden="true"></span>Core</span>
             <span class="text-primary font-mono text-caption tabular-nums">{core}/10</span>
           </label>
           <RangeSlider id="core-range" bind:value={core} />
@@ -264,7 +265,7 @@ import { sessionLoad, retimedLoad, cr10Label } from '../../lib/analytics/load';
 
         <div class="space-y-3">
           <label for="systemic-range" class="flex justify-between text-label text-content-subtle ml-1">
-            <span>General Systemic</span>
+            <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full" style="background: {FATIGUE_AXIS_COLORS.systemic}" aria-hidden="true"></span>Whole body</span>
             <span class="text-primary font-mono text-caption tabular-nums">{systemic}/10</span>
           </label>
           <RangeSlider id="systemic-range" bind:value={systemic} />

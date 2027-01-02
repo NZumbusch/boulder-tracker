@@ -111,7 +111,7 @@ export class BackupStore {
     const rows = [];
     const headers = [
       'Date', 'WeekId', 'Phase', 'Day', 'Workout Notes', 'Workout Description', 'Workout Actual Load', 'Workout Planned Load',
-      'Fingers Fatigue', 'Core Fatigue', 'Systemic Fatigue',
+      'Fingers Fatigue', 'Core Fatigue', 'Whole Body Fatigue',
       'Exercise Type', 'Exercise Notes', 'Exercise Duration', 'Exercise Planned Load', 'Reps', 'Sets', 'Weight', 'Distance',
       'Hold Type', 'Hold Size', 'Time On', 'Time Off', 'Rest Time', 'Climbing Style', 'Board Type', 'Board Angle'
     ];
