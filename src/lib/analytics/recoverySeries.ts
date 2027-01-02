@@ -68,8 +68,14 @@ export interface RecoveryDay {
   /** Rolling mean over `ROLLING_AVG_DAYS`. */
   avg?: number;
   baseline?: number;
-  /** Sample standard deviation of the baseline window - the "normal range" is baseline ± sd. */
+  /** Sample standard deviation of the baseline window. */
   sd?: number;
+  /**
+   * Your usual range, from the baseline window: baseline ± sd, or for a score on a fixed scale (`BOUNDED_METRICS`) the
+   * 10th to 90th percentile of the readings, inside the scale - so a Body Battery range never reads "81–104".
+   */
+  low?: number;
+  high?: number;
   /** `value` as % away from baseline, signed so + always means better (resting HR is flipped). */
   deviation?: number;
   /** `avg` as % away from baseline, signed the same way. */
@@ -110,6 +116,35 @@ function sampleSd(values: number[], m: number): number {
   return Math.sqrt(values.reduce((acc, v) => acc + (v - m) ** 2, 0) / (values.length - 1));
 }
 
+/**
+ * Scores on a fixed scale: their usual range is a percentile band clamped to the scale, not mean ± SD, which runs off
+ * the end of a skewed score (a Body Battery that is usually near 100).
+ */
+export const BOUNDED_METRICS: Readonly<Record<string, readonly [number, number]>> = {
+  "body-battery-high": [0, 100],
+  "body-battery-low": [0, 100],
+  "sleep-score": [0, 100],
+  stress: [0, 100],
+};
+export const USUAL_RANGE_PERCENTILES = [0.1, 0.9] as const;
+
+/** The `q` quantile (0-1) of `values`, linear between the two nearest readings. */
+export function quantile(values: readonly number[], q: number): number {
+  const sorted = [...values].sort((a, b) => a - b);
+  const at = (sorted.length - 1) * q;
+  const lo = Math.floor(at);
+  const hi = Math.ceil(at);
+  return sorted[lo] + (sorted[hi] - sorted[lo]) * (at - lo);
+}
+
+function usualRange(metricId: string, history: number[], baseline: number, sd: number): { low: number; high: number } {
+  const bounds = BOUNDED_METRICS[metricId];
+  if (!bounds) return { low: baseline - sd, high: baseline + sd };
+  const [min, max] = bounds;
+  const clamp = (v: number) => Math.min(max, Math.max(min, v));
+  return { low: clamp(quantile(history, USUAL_RANGE_PERCENTILES[0])), high: clamp(quantile(history, USUAL_RANGE_PERCENTILES[1])) };
+}
+
 function percentAway(value: number, baseline: number, higherIsBetter: boolean): number {
   const pct = ((value - baseline) / baseline) * 100;
   return higherIsBetter ? pct : -pct;
@@ -134,6 +169,7 @@ export function recoveryDay(byDay: Map<number, number>, metric: RecoveryMetricSp
     const baseline = mean(history);
     entry.baseline = baseline;
     entry.sd = sampleSd(history, baseline);
+    Object.assign(entry, usualRange(metric.id, history, baseline, entry.sd));
     if (baseline > 0) {
       if (entry.value !== undefined) entry.deviation = percentAway(entry.value, baseline, metric.higherIsBetter);
       if (entry.avg !== undefined) entry.avgDeviation = percentAway(entry.avg, baseline, metric.higherIsBetter);

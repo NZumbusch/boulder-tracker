@@ -167,7 +167,7 @@
     const values: number[] = [];
     for (const d of m.series) {
       if (d.value !== undefined) values.push(d.value);
-      if (d.baseline !== undefined && d.sd !== undefined) values.push(d.baseline + d.sd, d.baseline - d.sd);
+      if (d.low !== undefined && d.high !== undefined) values.push(d.high, d.low);
     }
     const lo = values.length ? Math.min(...values) : 0;
     const hi = values.length ? Math.max(...values) : 1;
@@ -179,8 +179,8 @@
     return {
       ...m,
       band: band(
-        m.series.map((d) => at(d, d.baseline !== undefined && d.sd !== undefined ? d.baseline + d.sd : undefined)),
-        m.series.map((d) => at(d, d.baseline !== undefined && d.sd !== undefined ? d.baseline - d.sd : undefined)),
+        m.series.map((d) => at(d, d.high)),
+        m.series.map((d) => at(d, d.low)),
       ),
       line: segments(m.series.map((d) => at(d, d.avg))),
       dots: dots(m.series.map((d) => at(d, d.value))),

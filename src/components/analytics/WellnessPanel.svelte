@@ -39,7 +39,7 @@
     for (const l of lines) for (const d of l.days) {
       if (d.value !== undefined) vals.push(d.value);
       if (d.avg !== undefined) vals.push(d.avg);
-      if (d.baseline !== undefined && d.sd !== undefined) vals.push(d.baseline - d.sd, d.baseline + d.sd);
+      if (d.low !== undefined && d.high !== undefined) vals.push(d.low, d.high);
     }
     if (vals.length === 0) return { min: 0, max: 1 };
     const min = Math.min(...vals);
@@ -63,10 +63,10 @@
   const avgPath = (days: RecoveryDay[]) => path(days.map((d) => (d.avg === undefined ? null : { x: x(d.day), y: y(d.avg) })));
   const dotPath = (days: RecoveryDay[]) => days.filter((d) => d.value !== undefined).map((d) => `M ${x(d.day).toFixed(2)},${y(d.value!).toFixed(2)} h 0`).join(' ');
   function bandPath(days: RecoveryDay[]): string {
-    const ok = days.filter((d) => d.baseline !== undefined && d.sd !== undefined);
+    const ok = days.filter((d) => d.low !== undefined && d.high !== undefined);
     if (ok.length < 2) return '';
-    const top = ok.map((d) => `${x(d.day).toFixed(2)},${y(d.baseline! + d.sd!).toFixed(2)}`);
-    const bottom = ok.map((d) => `${x(d.day).toFixed(2)},${y(d.baseline! - d.sd!).toFixed(2)}`).reverse();
+    const top = ok.map((d) => `${x(d.day).toFixed(2)},${y(d.high!).toFixed(2)}`);
+    const bottom = ok.map((d) => `${x(d.day).toFixed(2)},${y(d.low!).toFixed(2)}`).reverse();
     return `M ${top.join(' L ')} L ${bottom.join(' L ')} Z`;
   }
 
@@ -117,7 +117,7 @@
 <div id="section-wellness" class="scroll-mt-4 card space-y-3">
   <div class="min-w-0">
     <h3 class="text-section uppercase text-content-muted">Wellness</h3>
-    <p class="text-caption text-content-subtle mt-0.5">From your watch, with the 7-day average as a line and your usual range (28-day baseline ± 1 SD) shaded.</p>
+    <p class="text-caption text-content-subtle mt-0.5">From your watch, with the 7-day average as a line and your usual range shaded (the middle 80% of your last 28 days for scores out of 100, otherwise the 28-day average ± 1 SD).</p>
   </div>
 
   {#if !measure}
@@ -152,7 +152,7 @@
             <span class="inline-block w-2 h-2 rounded-full align-middle mr-1" style="background: var(--color-series-{line.colorSlot})"></span>
             <span class="text-content">{fmt(day?.value)}{day?.value !== undefined && measure.unit ? ` ${measure.unit}` : ''}</span>
             {#if day?.avg !== undefined}<span class="text-content-subtle"> · 7-day {fmt(day.avg)}</span>{/if}
-            {#if day?.baseline !== undefined && day.sd !== undefined}<span class="text-content-subtle"> · usual {fmt(day.baseline - day.sd)}–{fmt(day.baseline + day.sd)}</span>{/if}
+            {#if day?.low !== undefined && day.high !== undefined}<span class="text-content-subtle"> · usual {fmt(day.low)}–{fmt(day.high)}</span>{/if}
           </span>
         {/each}
       {:else}

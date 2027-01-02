@@ -36,7 +36,7 @@ export interface WellnessSummary {
   latest?: { value: number; date: string };
   /** The 7-day average at the latest day. */
   avg?: number;
-  /** The normal range (baseline ± 1 SD) at the latest day. */
+  /** Your usual range at the latest day (`RecoveryDay.low`/`high`: baseline ± 1 SD, or p10-p90 on a fixed scale). */
   range?: { low: number; high: number };
   /** Where the latest 7-day average sits against the normal range. */
   position?: "above" | "within" | "below";
@@ -50,8 +50,8 @@ export function summariseSeries(days: RecoveryDay[]): WellnessSummary {
   if (lastWithValue) out.latest = { value: lastWithValue.value!, date: lastWithValue.date };
   const ref = [...days].reverse().find((d) => d.avg !== undefined && d.baseline !== undefined) ?? lastDay;
   if (ref?.avg !== undefined) out.avg = ref.avg;
-  if (ref?.baseline !== undefined && ref.sd !== undefined) {
-    out.range = { low: ref.baseline - ref.sd, high: ref.baseline + ref.sd };
+  if (ref?.low !== undefined && ref.high !== undefined) {
+    out.range = { low: ref.low, high: ref.high };
     if (ref.avg !== undefined) out.position = ref.avg > out.range.high ? "above" : ref.avg < out.range.low ? "below" : "within";
   }
   return out;

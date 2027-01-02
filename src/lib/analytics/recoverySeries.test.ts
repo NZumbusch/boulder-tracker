@@ -8,6 +8,8 @@ import {
   dailyLoadByDay,
   MIN_BASELINE_READINGS,
   sleepMetricId,
+  recoveryDay,
+  quantile,
   type RecoveryMetricSpec,
 } from "./recoverySeries";
 import { toUtcDayIndex } from "../dateUtils";
@@ -163,5 +165,32 @@ describe("readinessByDay with Health Connect sleep", () => {
     const napped = readinessByDay([], [entry("sleep-duration", DAY0, 4), entry("nap-duration", DAY0, 1.5)], DAY0, DAY0).get(DAY0)!;
     expect(short).toBeLessThan(100);
     expect(napped).toBeGreaterThan(short);
+  });
+});
+
+describe("usual range (stage 1.6)", () => {
+  const series = (values: number[]) => new Map(values.map((v, i) => [100 + i, v]));
+  const day = 100 + 28;
+
+  it("is the 10th-90th percentile for a score out of 100, never past the scale", () => {
+    // A Body Battery that is nearly always full: mean + SD would run past 100.
+    const values = [...Array(24).fill(100), 95, 60, 100, 98];
+    const d = recoveryDay(series(values), { id: "body-battery-high", higherIsBetter: true }, day);
+    expect(d.baseline! + d.sd!).toBeGreaterThan(100);
+    expect(d.high).toBe(100);
+    expect(d.low).toBeCloseTo(quantile(values, 0.1));
+    expect(d.low!).toBeGreaterThanOrEqual(0);
+  });
+
+  it("stays baseline ± SD for a measure with no fixed scale", () => {
+    const values = [50, 60, 55, 65, 58, 62, 57, 61];
+    const d = recoveryDay(series(values), { id: "hrv", higherIsBetter: true }, 100 + values.length);
+    expect(d.low).toBeCloseTo(d.baseline! - d.sd!);
+    expect(d.high).toBeCloseTo(d.baseline! + d.sd!);
+  });
+
+  it("quantile interpolates between the nearest readings", () => {
+    expect(quantile([1, 2, 3, 4, 5], 0.5)).toBe(3);
+    expect(quantile([0, 10], 0.1)).toBeCloseTo(1);
   });
 });
