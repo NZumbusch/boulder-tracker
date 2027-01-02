@@ -419,7 +419,7 @@
       </div>
     {/if}
 
-    {#if activeParams.includes('cadence')}<div class="space-y-1.5"><div class="flex justify-between items-center ml-1"><label for="ex-cadence" class="text-label text-content-subtle">Cadence (boulders or routes / min)</label><TargetHint prescribed={targetValues.cadence} current={cadence} /></div><input id="ex-cadence" type="number" inputmode="numeric" enterkeyhint="next" bind:value={cadence} class="field" /></div>{/if}
+    {#if activeParams.includes('cadence')}<div class="space-y-1.5"><div class="flex justify-between items-center ml-1"><label for="ex-cadence" class="text-label text-content-subtle">Pace (minutes per problem)</label><TargetHint prescribed={targetValues.cadence} current={cadence} /></div><input id="ex-cadence" type="number" inputmode="numeric" enterkeyhint="next" bind:value={cadence} class="field" /></div>{/if}
     {#if activeParams.includes('climbingStyle')}
       <div class="space-y-1.5">
         <p class="text-label text-content-subtle ml-1">Climbing style</p>
@@ -526,7 +526,7 @@
         </div>
       </div>
     {/if}
-    {#if activeParams.includes('difficulty')}<div class="space-y-4 pt-1"><label for="ex-diff" class="flex justify-between text-label text-content-subtle ml-1"><span>Difficulty</span><span class="flex items-center gap-2"><TargetHint prescribed={targetValues.difficulty} current={difficulty} unit="/10" /><span class="text-primary font-mono text-caption tabular-nums">{difficulty}/10</span></span></label><RangeSlider id="ex-diff" bind:value={difficulty} /></div>{/if}
+    {#if activeParams.includes('difficulty')}<div class="space-y-4 pt-1"><label for="ex-diff" class="flex justify-between text-label text-content-subtle ml-1"><span>RPE</span><span class="flex items-center gap-2"><TargetHint prescribed={targetValues.difficulty} current={difficulty} unit="/10" /><span class="text-primary font-mono text-caption tabular-nums">{difficulty}/10</span></span></label><RangeSlider id="ex-diff" bind:value={difficulty} /></div>{/if}
     {#each customFields as def (def.id)}
       <div class="space-y-1.5">
         <div class="flex justify-between items-center ml-1">

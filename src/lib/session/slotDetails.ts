@@ -55,7 +55,7 @@ export function detailPairs(
   slot: ExerciseSlot,
   values?: ExerciseValues,
   { inGroup = false }: { inGroup?: boolean } = {},
-): { label: string; value: string }[] {
+): DetailPair[] {
   if (slot.test) {
     const type = trainingState.benchmarkTypes.find((t) => t.id === slot.test?.typeId);
     const planned = plannedConditionsText(slot, type, trainingState.valueDefs, trainingState.units.weight);
@@ -70,14 +70,16 @@ export function detailPairs(
     slot.activeParameters ?? trainingState.exerciseTypes.find((t) => t.id === slot.typeId)?.parameters ?? [],
     v,
   );
-  const pairs: { label: string; value: string }[] = [];
-  const push = (param: ParameterBlock, value: unknown, suffix = '') => {
+  const pairs: DetailPair[] = [];
+  const push = (param: ParameterBlock, value: unknown, suffix = '', shortSuffix?: string) => {
     if (!params.includes(param)) return;
     if (value === undefined || value === null || value === '') return;
     if (Array.isArray(value) && value.length === 0) return;
     pairs.push({
+      key: param,
       label: paramLabel(param, trainingState.valueDefs),
       value: `${Array.isArray(value) ? value.join(', ') : value}${suffix}`,
+      ...(shortSuffix ? { short: `${Array.isArray(value) ? value.join(', ') : value}${shortSuffix}` } : {}),
     });
   };
   if (params.includes('duration') && typeof v.duration === 'number' && v.duration > 0) pairs.push({ label: paramLabel('duration', trainingState.valueDefs), value: formatMinutes(v.duration) });
@@ -87,14 +89,15 @@ export function detailPairs(
   if (hasPerSet(v)) for (const [key, label, suffix] of [['timeOn', 'timeOn', ' s'], ['boardAngle', 'boardAngle', '°']] as const) { const t = formatPerSet(v, key); if (t && t.includes('/') && params.includes(label)) { const i = pairs.findIndex((p) => p.label === paramLabel(label, trainingState.valueDefs)); if (i >= 0) pairs[i] = { ...pairs[i], value: t + suffix }; } }
   push('holdSize', v.holdSize, ' mm');
   push('holdType', v.holdType);
-  push('timeOn', v.timeOn, ' s');
+  push('timeOn', v.timeOn, ' s', ' s on');
   // In a circuit/superset the group decides the rest between sets, so a
   // member's own set rest is left out rather than shown as if it applied.
   const setRestOnly = inGroup && restSeconds(v).betweenReps === 0;
-  if (!setRestOnly) push('timeOff', v.timeOff, ' s');
-  if (!inGroup) push('restTime', v.timeBetweenSets, ' s');
-  if (inGroup && typeof v.restAfter === 'number') pairs.push({ label: 'Rest after it', value: `${v.restAfter} s` });
-  push('cadence', v.cadence);
+  if (!setRestOnly) push('timeOff', v.timeOff, ' s', ' s off');
+  if (!inGroup) push('restTime', v.timeBetweenSets, ' s', ' s rest');
+  if (inGroup && typeof v.restAfter === 'number') pairs.push({ label: 'Rest after it', value: `${v.restAfter} s`, short: `${v.restAfter} s rest after` });
+  // A pacer's cadence is minutes per problem: "every 4m", not "4 cadence".
+  if (params.includes('cadence') && typeof v.cadence === 'number' && v.cadence > 0) pairs.push({ key: 'cadence', label: 'Pace', value: `a problem every ${formatMinutes(v.cadence)}` });
   push('distance', v.distance, ' km');
   push('boardType', v.boardType);
   push('boardAngle', v.boardAngle, '°');
@@ -103,10 +106,10 @@ export function detailPairs(
   push('leadStyle', v.leadStyle);
   push('mobilityType', v.mobilityType);
   push('movesPerRoute', v.movesPerRoute);
-  push('bodyweightPercent', v.bodyweightPercent, '%');
-  push('maxWeightPercent', v.maxWeightPercent, '%');
+  push('bodyweightPercent', v.bodyweightPercent, '%', '% BW');
+  push('maxWeightPercent', v.maxWeightPercent, '%', '% max');
   push('routeDifficulty', v.routeDifficulty);
-  push('difficulty', v.difficulty);
+  if (params.includes('difficulty') && typeof v.difficulty === 'number') pairs.push({ key: 'difficulty', label: 'RPE', value: String(v.difficulty), short: `RPE ${v.difficulty}` });
   // The athlete's own value types: shown whenever there is a value, archived or not - archiving only stops new use.
   for (const def of trainingState.valueDefs) {
     const text = formatCustomValue(def, v.custom?.[def.id]);
@@ -142,12 +145,38 @@ export function valuesLine(v: ExerciseValues): string {
 }
 
 /**
- * A finished session's few short values as one line ("60 min · 6A–7A · Power"), or null when they need the grid
- * (many, or long). A bare number keeps its label so it still reads ("12 reps", "3 sets").
+ * One label/value of an exercise. `key` names the value (a parameter) when there is one; `short` is how the value
+ * reads on its own, in a line without labels ("RPE 6"), when the value alone would not say what it is.
  */
-export function compactDetails(pairs: { label: string; value: string }[], maxPairs = 4, maxChars = 48): string | null {
+export type DetailPair = { label: string; value: string; key?: string; short?: string };
+
+const BARE_NUMBER = /^[\d.,]+$/;
+
+/**
+ * The values as parts of one line, each readable without its label: a bare number keeps its label ("12 reps",
+ * "3 sets"), a `short` form is used where there is one ("RPE 6"), and a timed hold's count and time read as one
+ * ("2 × 20 s": reps, or sets when there are no reps, times the time on).
+ */
+export function detailParts(pairs: DetailPair[]): string[] {
+  const num = (key: string) => pairs.find((p) => p.key === key && BARE_NUMBER.test(p.value.trim()));
+  const time = pairs.find((p) => p.key === 'timeOn' && /^[\d.,]+ s$/.test(p.value.trim()));
+  const count = time ? num('reps') ?? num('sets') : undefined;
+  const parts: string[] = [];
+  for (const p of pairs) {
+    if (count && p === time) continue;
+    if (count && p === count) { parts.push(`${p.value.trim()} × ${time!.value.trim()}`); continue; }
+    const value = p.value.trim();
+    parts.push(p.short ?? (BARE_NUMBER.test(value) ? `${value} ${value === '1' && p.key === 'sets' ? 'set' : p.label.toLowerCase()}` : value));
+  }
+  return parts;
+}
+
+/**
+ * A finished session's few short values as one line ("60 min · 6A–7A · Power"), or null when they need the grid
+ * (many, or long). See `detailParts` for how each value reads.
+ */
+export function compactDetails(pairs: DetailPair[], maxPairs = 4, maxChars = 48): string | null {
   if (pairs.length === 0 || pairs.length > maxPairs) return null;
-  const parts = pairs.map((p) => (/^[\d.,]+$/.test(p.value.trim()) ? `${p.value.trim()} ${p.label.toLowerCase()}` : p.value.trim()));
-  const line = parts.join(" · ");
+  const line = detailParts(pairs).join(" · ");
   return line.length <= maxChars ? line : null;
 }

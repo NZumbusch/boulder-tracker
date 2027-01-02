@@ -17,7 +17,7 @@
   import { sortWorkoutsBySchedule } from '../../lib/planning/sortWorkouts';
   import { summarizeSession } from '../../lib/planning/sessionSummary';
   import { planShare } from '../../lib/metrics';
-  import { detailPairs } from '../../lib/session/slotDetails';
+  import { detailPairs, detailParts, type DetailPair } from '../../lib/session/slotDetails';
   import { groupSummary } from '../../lib/exercise/groups';
   import { buildPlanPdf, type PlanPdfWeek, type PlanPdfExercise } from '../../lib/export/planPdf';
   import { breaksAtPosition, breakInWords } from '../../lib/session/breaks';
@@ -54,13 +54,8 @@
    * that explains itself (a unit, a grade, a style) goes without its label;
    * a bare number gets it after ("4 sets"); timings keep it in front.
    */
-  function exerciseDetail(pairs: { label: string; value: string }[]): string | undefined {
-    const parts = pairs.map(({ label, value }) => {
-      if (/time|rest/i.test(label)) return `${label} ${value}`;
-      if (/^-?\d+(\.\d+)?$/.test(value)) return `${value} ${label.toLowerCase()}`;
-      return value;
-    });
-    return parts.join(' · ') || undefined;
+  function exerciseDetail(pairs: DetailPair[]): string | undefined {
+    return detailParts(pairs).join(' · ') || undefined;
   }
 
   /** A printout is kept, so its dates always carry the year: "Sep 21 – Sep 27, 2026". */
