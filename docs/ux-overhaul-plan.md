@@ -649,3 +649,56 @@ signing or `versionCode`.
   19. 2.23: AI Coach tabs are one short word each - Plan · Analyse · Context · Tidy · Food - sized to their words (no
      truncating); the title under "AI Coach" keeps the full name ("Change your plan", "Tidy your data") and each tab
      has it as a tooltip. Fits at 320 px too.
+- 2027-01-02: **Stage 3 built** (same branch, not on `main`, not pushed), one commit per item (3.1-3.6) plus one for the
+  docs. Checked: `npm test` (341 files, 3121 passed, 21 skipped; the same unhandled sandbox errors as before), svelte-check clean, `npm run build`.
+  The real backup through `realBackup.private.test.ts`, with a stage 3 block that asserts without printing: every done
+  session is in exactly one week, the one it was done in, and no load is lost; moved sessions are found; the never-done
+  rule is counted and checked again the plain way; every phase gets a colour of its own. Headless at 360 and 400 px,
+  light and dark, example data, Plan in both the Weeks and Calendar views (week as a list and as an hour grid, and the
+  day), plus Home, Phases and the phase settings (and High contrast for the colours). e2e: `plan-nav` 76/76, `session-rows` 32/32, `breaks` 38/38, `logged` 19/19, `phases`
+  26/26 (one run failed while a source file was being edited under the dev server; two runs alone passed), `escape` 11/11,
+  `autostart` 18/18, `habits` 69/69, `phase-timeline-touch` 6/6. `plan-nav-e2e` is new
+  and holds the touch checks of the + menu (hold, slide, lift and tap). **Not done**: anything on a phone - the hold
+  menu was only tried with emulated touch, so its feel, its haptic and the finger covering the rows are untested; the
+  new phase colours were only seen in screenshots.
+
+  Nathan's answers, folded in:
+  - 3.1: the switch and Phases share one row; the title row keeps only AI and the gear.
+  - 3.2: a small menu above the +; the finger can slide to a row, or lift and tap one.
+  - 3.3: a gold bar with the name across the goal's days under the week card's day strip, and a small gold mark on that
+    week in the week grid; a tap opens the goal on the Phases page. It replaces the trip line.
+  - 3.4: one faint line on the planned day, no load or time, a tap goes to the real one; in the calendar a faint outline
+    at the planned time. A session done in another week counts in **the week it was done** (not what was recommended): the
+    planned week shows one fewer, and past numbers change on every screen.
+  - 3.5: Drop, Move and Keep as it is only; **"Make optional" is left out** and comes with stage 7's data change. The note
+    is one line above the sessions in the Weeks card, one session at a time, only while it is still coming up; Keep is
+    quiet until four more misses.
+  - 3.6: palette B: teal, fuchsia, brown, violet, sky, pink, slate, indigo.
+
+  Judgment calls (overrule any):
+  1. 3.1: the Weeks | Calendar switch is hidden while Plan B is being edited.
+  2. 3.2: on Plan the + adds to the day picked in the strip (today, or Monday in another week); "Add to the plan" from
+     any other screen means today. "Log a session" is left out of the menu while a session runs, and the menu is off in
+     Plan B mode. Plan keeps its + while a session runs. Text buttons in empty states stay (they are not a +).
+  3. 3.2: with the rail's hamburger gone, the sync dot sits on the rail's Settings, and the tour restarts from Settings
+     → About & Help.
+  4. 3.3: the Phases page opens over any screen and Back returns there. A tap on a goal opens its edit form. A one-day
+     goal's bar shows only its icon. The timeline marks goals too, and "N sessions planned during it" moved there. The
+     setting for the Goals card under the calendar is gone with the card, and the tour's Goals step joined the Phases one.
+  5. 3.4: a live session that ran past midnight is on the evening it began; a date changed by hand wins. Changing the
+     date of a done session in the editor also moves its plan, as before, so that leaves no "moved" line.
+  6. 3.4: done sessions are no longer dragged in Arrange (their day is a fact; change the date in the editor). Copying a
+     week copies its plan, wherever its sessions were done. Clearing a week clears what it shows, so a session done there
+     but planned for another week goes too and does not come back in its own week.
+  7. 3.4: Month and Year show no "moved" outline (no room for it to mean anything). The AI reads the day and week done.
+  8. 3.5: sessions are the same one by name, ignoring case, across phases; only unnamed ones go by template. A skipped one
+     counts as not done (D4); one done by an imported activity, or marked as done within another session, ends the run.
+  9. 3.5: Drop and Move reach the usual week of every phase running now or later, and sessions saved ahead. A move to a
+     day already over this week leaves this week's session where it is. Keep is remembered on the device only.
+  10. 3.5: the AI gets the pattern once ("Campus: not done the last 6 times it was planned (Mon, Thu)") in place of its
+      single misses, and is asked to drop, move or shorten it. Looking back at past weeks, it is the pattern as it was then.
+  11. 3.6: the thirteen old colours become eight. Where two phases would fall on the same one (green and lime), the
+      class that always means it keeps it and the other takes a free colour. Picking a colour still stores an old class,
+      so an app from before this draws something sensible until stage 7 stores the keys.
+  12. 3.6: the same eight hexes in light and dark, as shown in the question; indigo and teal are quiet on the dark ground
+      (indigo is under 3:1). High contrast lifts teal, violet and indigo. A new phase gets the first colour not in use.

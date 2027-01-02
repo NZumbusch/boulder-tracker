@@ -692,3 +692,17 @@ The Java was never compiled or run (no Android SDK in the cloud session); the re
 - 47.16 AI Coach: the tabs read Plan · Analyse · Context · Tidy · Food, none cut off at 360 px.
 - 47.17 The load-spike alert starts "This week (dates):" or "Last week (dates):"; the week recap never says "−0 on the week before".
 - 47.18 Analytics: tapping a week in a chart shows its dates in the readout; the table under the chart names weeks by dates; the axis keeps "W49".
+
+## 48. UX overhaul stage 3: Plan and navigation (2027-01-02, branch `ccr-970a6c28-9ukft6`)
+
+- 48.1 Plan: Weeks | Calendar switch at the top with Phases beside it, nothing cut off at 360 px and with large text; each view opens on the day you were on.
+- 48.2 The +: a tap does the screen's own thing; a hold opens the small menu above it (feel the haptic); slide to a row and let go, or lift and tap a row; a tap outside or Back closes it. No other + on Plan, Calendar or Log. In Plan it adds to the day picked in the strip. Try it with both bottom bar and drawer, and while a session runs (no "Log" row then).
+- 48.3 Wide window: the rail has no hamburger; the sync dot sits on Settings.
+- 48.4 Phases page opens over Home and Plan, and Back returns to where you were. Goals are a section on it: add, edit, delete (asks first); a goal is gold on the timeline.
+- 48.5 Plan: a gold bar on the goal's days under the day strip, a gold dot on its week in the week grid with a line in the key, gold in the calendar; a tap opens that goal on the Phases page. Home: "Next goal · in 12 days".
+- 48.6 A session planned Monday and done Wednesday: it is on Wednesday in Weeks and the calendar; Monday has the faint "moved to Wed" (a dashed outline at the planned time in the calendar) and a tap goes to the real one.
+- 48.7 Done in another week: the planned week has one session fewer, the week you did it one more (Home's This week, Recap, Phase card, Analytics, History agree); the line on the planned day gives the date and a tap changes the week.
+- 48.8 A live session that runs past midnight stays on the evening it began.
+- 48.9 Copy week copies what was planned; Clear week removes what the week shows, and a session done there but planned for another week does not come back.
+- 48.10 Never done: miss a session four times in a row; while it is still coming up, one line above the sessions of this and later weeks. Drop and Move change the phase's usual week and sessions ahead (Undo restores both), past weeks stay; Keep as it is hides the line until four more misses.
+- 48.11 Phase colours: eight, none green, red, amber or gold; the same in Weeks, calendar, Phases, Analytics, Settings and the PDF; the dark and High contrast themes keep them apart (indigo and teal are the darkest: look at them on the phone outdoors).

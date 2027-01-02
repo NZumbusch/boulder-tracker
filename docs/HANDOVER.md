@@ -81,8 +81,19 @@ Everything below is on `main`, pushed to Testing, **not yet tried on a real devi
 4. ~~Week view on a portrait phone~~ - done 2026-10-15: the list is the default on a portrait phone (setting `plan.weekListOnPhone`).
 5. ~~The welcome slides and README screenshots show the old UI~~ - regenerated 2026-10-29 from the example data (`public/img/intro-*.webp` are 780x1560 crops, the example-data banner cut off; `og.jpg` is the three of them composed). Regenerate again when the look changes; the recipe is in the 2026-10-29 note below.
 6. Search in the top bar, long-press on the + for a speed dial (quick timer), a mark per week in the Year view for phases was replaced by lines (done) - nothing else open there.
-7. The Goals card under the calendar is still a bordered card.
+7. ~~The Goals card under the calendar is still a bordered card~~ - gone 2027-01-02: goals are a section of the Phases page.
 8. Older plan/QA/audit docs (`pre-release-evaluation.md`, `android-backup-audit.md`) are historical; `qa-checklist.md` is the living one.
+
+### UX overhaul, stage 3 (2027-01-02; branch `ccr-970a6c28-9ukft6`, not on `main`, not on a phone)
+
+"Plan and navigation" from `docs/ux-overhaul-plan.md` (§10 has the log, Nathan's answers and the judgment calls). What a later change will trip over:
+
+- **Which day and week a session is on** is `lib/planning/sessionDay.ts` and nothing else. A done session is on the day it was done (the start of a live session that ran past midnight) and **counts in that day's week** (`sessionWeek`), not in its `weekId`. `getWorkoutsForWeek` already re-homes (`planB.ts` `rehome` with `doneElsewhere`); code that filters completed `workouts` by week must use `sessionWeek(w)`. `getPlanOfWeek(weekId)` is the plan as planned, for copying a week. Test fixtures need a `date` inside their `weekId`. Stage 7 replaces the completion date with a stored `day`.
+- **Phases page** is mounted in `App.svelte` and opened from anywhere with `openPhases({ date?, goal? })` (`lib/plan/phasesPage.svelte.ts`); Back returns to the screen that asked. Goals are `GoalsSection.svelte` on it. `GOAL_STYLE` (gold) is the one look of a goal in Plan, the calendar and the timeline.
+- **The +** is `fabFor` plus `fabActions.svelte.ts` (tap, hold menu, slide to a row). A new screen adds its action there; no other + in a header or section.
+- **Never done**: `lib/planning/neverDone.ts` (four or more in a row by name, or by template when unnamed), `trainingState.neverDone` / `changeNeverDone` / `keepNeverDone`, `NeverDoneSheet.svelte`. "Keep as it is" is device-local (`bt.neverDoneKept`). "Make optional" waits for stage 7 (Nathan's call). `missedSessionsAndPatterns` (was `buildMissedSessions`) feeds the AI.
+- **Phase colours**: `lib/planning/phaseColors.ts`. Stored values are still the old Tailwind classes; show phases through `trainingState.shownPhases` (never save those) and a phase row's own colour through `ownPhaseColor`. Stage 7 writes the keys. Categories keep `settings/colorChoices.ts`.
+- `scripts/headless/plan-nav-e2e.mjs` covers all of it, with real touch events for the hold menu (about 1m40s).
 
 ### UX overhaul, stage 2 (2027-01-02; branch `ccr-970a6c28-9ukft6`, not on `main`, not on a phone)
 

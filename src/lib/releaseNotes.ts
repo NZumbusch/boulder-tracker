@@ -20,6 +20,17 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    id: "2027-01-03-plan",
+    title: "Plan, one + and new phase colours",
+    points: [
+      "Plan switches between Weeks and Calendar at the top, with Phases beside it. Goals (competitions and trips) are now on the Phases page; Plan shows them as gold bars on their days, and Home as \"Next goal · in 12 days\".",
+      "One + per screen. Tap it for the usual thing, hold it for a small menu: log a session, add to the plan, record a test, start a timer.",
+      "A session you did on another day shows on the day you did it, with a faint \"moved to Sat\" on the planned day. It counts in the week you did it, so some past weeks' numbers change.",
+      "A planned session you have not done the last four times or more gets one line in Plan, with a way to drop it, move it or keep it as it is.",
+      "The phases have new colours that no longer look like done, missed or a warning.",
+    ],
+  },
+  {
     id: "2027-01-02-words",
     title: "Clearer words, tidier screens",
     points: [
