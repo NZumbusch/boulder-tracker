@@ -706,3 +706,17 @@ The Java was never compiled or run (no Android SDK in the cloud session); the re
 - 48.9 Copy week copies what was planned; Clear week removes what the week shows, and a session done there but planned for another week does not come back.
 - 48.10 Never done: miss a session four times in a row; while it is still coming up, one line above the sessions of this and later weeks. Drop and Move change the phase's usual week and sessions ahead (Undo restores both), past weeks stay; Keep as it is hides the line until four more misses.
 - 48.11 Phase colours: eight, none green, red, amber or gold; the same in Weeks, calendar, Phases, Analytics, Settings and the PDF; the dark and High contrast themes keep them apart (indigo and teal are the darkest: look at them on the phone outdoors).
+
+## 49. UX overhaul stage 4: Home as a Today hub (2027-01-02, branch `ccr-970a6c28-9ukft6`)
+
+- 49.1 Home fits on about two phone screens: Today, Check in, This week, Needs a look (only when something does), then a line per row. Nothing cut off at 360 px and with large text.
+- 49.2 Today: start, length and place of the session with Start; hold it for log, move and skip. On a rest day: nothing planned, with Log.
+- 49.3 The readiness line: the number, the main reason, and since when a reading is missing. A tap opens the whole breakdown with the fatigue bars and sleep, HRV and resting heart rate; log one there and the line changes.
+- 49.4 Check in: tap an open pain issue, answer; the chip gets a tick and there is an Undo. Back closes the question without leaving Home. Weight and Habits open their sheets; the habits count goes up.
+- 49.5 This week: the numbers agree with Plan, History and Analytics. The title opens the mix, the targets and the missed sessions; the load ratio opens its explanation.
+- 49.6 Needs a look: never more than three, warnings first; "N more" shows all. On the weekly check-in day "Review the week and plan the next" is one of them, and "Not this week" puts it away.
+- 49.7 Rows: each line is readable, a tap opens its sheet, Back closes it. Weather & crags with a real forecast, and offline.
+- 49.8 Settings → Home: two cards and seven rows; drag a row by its handle (try it with a finger), switch one off, and Home follows. Your row order and what you had hidden came over from before the update.
+- 49.9 New user (fresh install): Get started first, then Today and This week, no empty cards.
+- 49.10 The tour's Home stops point at the right parts; the welcome slides show the new Home.
+- 49.11 Two devices: while one still runs the older app, check that Home on the new one stays as you set it.

@@ -20,6 +20,17 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    id: "2027-01-04-home",
+    title: "A shorter Home",
+    points: [
+      "Home starts with today: your session with Start, and readiness in one line with the main reason. Tap the line for the breakdown, the fatigue bars, sleep and HRV.",
+      "Check in has the small daily things as chips: open pain issues, bodyweight, habits. This week has sessions, minutes, load and load ratio; tap its title for the training mix and your targets.",
+      "Needs a look shows three things at most. The weekly review is one of them when it is due.",
+      "Everything else is a line each - last week, phase, next goal, progress, recent activity, weather - and a tap opens it.",
+      "Settings for Home are short now: two cards and seven rows to switch on or off, and the rows' order. Your order and what you had hidden carry over. The switches inside the cards, folding and the fatigue radar are gone.",
+    ],
+  },
+  {
     id: "2027-01-03-plan",
     title: "Plan, one + and new phase colours",
     points: [

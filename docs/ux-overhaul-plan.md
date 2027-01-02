@@ -702,3 +702,51 @@ signing or `versionCode`.
       so an app from before this draws something sensible until stage 7 stores the keys.
   12. 3.6: the same eight hexes in light and dark, as shown in the question; indigo and teal are quiet on the dark ground
       (indigo is under 3:1). High contrast lifts teal, violet and indigo. A new phase gets the first colour not in use.
+- 2027-01-02: **Stage 4 built** (same branch, not on `main`), one commit per item (4.1-4.7) plus one for the new e2e
+  script and one for the docs. Checked: `npm test` (342 files, 3141 passed, 21 skipped), svelte-check clean, `npm run build`. The real backup through
+  `realBackup.private.test.ts`, with a stage 4 block that asserts without printing: the stored Home layout carries over
+  whole and once, the recap row says what the week's facts say, every open pain issue has a chip, Needs a look never
+  shows more than three and loses no warning. Headless, Home at 360 and 400 px, light and dark:
+  example data, the real backup with the default layout and with the stored settings from the file, and a new user; no
+  page errors and no sideways scrolling.
+  e2e, one at a time: `session-rows` 32/32, `breaks` 38/38, `logged` 19/19, `phases` 26/26, `escape` all ok, `autostart` 18/18, `plan-nav`
+  76/76, `habits` 71/71, `phase-timeline-touch` 6/6, `home` 61/61 (light 400 and dark 360).
+  `home-e2e` is new. **Not done**: anything on a phone; the weather row and its sheet with a real forecast (the network
+  is blocked here: seen offline and without a place only); dragging a row in Settings → Home by finger (the order was set
+  through the store).
+
+  Nathan's answers, folded in:
+  - 4.1: readiness is a line under the session in the Today card (dot, word and number, the main reason); a tap opens it.
+  - 4.1/4.2: sleep, HRV, resting heart rate and the fatigue bars live in the readiness sheet; bodyweight is in Check in.
+  - 4.2: habits are one chip that opens a sheet.
+  - 4.3: the training mix, the weekly targets and the missed sessions are in a sheet behind the This week title.
+  - 4.4: the weekly check-in is a row in Needs a look ("Review the week and plan the next", "Not this week") and counts
+    towards the three.
+  - 4.6: cards are fixed, Check in and This week can be switched off; rows can be ordered and switched off. Dropped: the
+    54 switches inside the cards, folded cards, the fatigue radar (bars stay), Simple Home (always on now) and the two
+    list lengths (Recent shows 10, Progress up to 10 tests). Only the 0-10 conditions score has no successor.
+
+  Judgment calls (overrule any):
+  1. 4.1: the line adds which reading is missing and since when; readings never logged are only named in the sheet. It
+     stays away until anything is logged. Days under 180 days old are shown without the year.
+  2. 4.1: a session in the Today card shows its start, length, place and exercises, no exercise count or load. There is
+     no Log button beside Start: on a rest day there is one, otherwise hold the session or open it (stage 5 brings the
+     Log sheet).
+  3. 4.2: the four answers drop over the strip and close on a tap outside, Escape or Back; "Not today" is gone. An
+     issue answered today is ticked and a tap opens it. Chips use an issue's short name. The weight chip appears once
+     anything is logged. The pain prompt setting still decides whether pain chips show.
+  4. 4.3: missed sessions moved from Today to the This week sheet, and so did the warning for going over a target. "Load
+     ratio needs 4 weeks" is left out when nothing is planned.
+  5. 4.4: the order is warnings, the weekly review, notes, housekeeping; "N more" opens all of them. Nothing for a new
+     user.
+  6. 4.5: Weather & crags is one row; Timers is a row of its own, only with saved timers. Recap, Progress and Recent
+     activity wait for the first entry. Recent activity leads with the day, as a long name is cut off. Phase and goal
+     notes are in their sheets, and the Phase sheet links to all phases.
+  7. 4.6: Get started leads the page and can only be closed, not switched off. Today, readiness and Needs a look can no
+     longer be hidden.
+  8. 4.6: an older order is kept for the rows; one nobody had changed takes the new default. Weather and Crags were two
+     cards: the row is hidden only when both were. Check in is hidden only when Metrics, Habits and the pain question were
+     all off. Another device on an older app that syncs its layout back can turn Check in on again.
+  9. 4.7: the example data has an open pain issue and two habits now, so Check in has something to show in the tour and
+     on the welcome slides. The tour has two more Home stops (Check in, the rows). All three slides and the share image
+     were rendered again, so they show stage 3's Plan too.
