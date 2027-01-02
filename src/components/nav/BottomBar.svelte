@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * The bottom bar (the default on a phone held upright): four destinations and, in the middle, Log a workout - which
+   * The bottom bar (the default on a phone held upright): four destinations and, in the middle, Log - which
    * becomes the way back into the session while one is running. The current destination is its icon in the chosen accent
    * with a small dot under it (the rail and the drawer keep their soft pill), the label between them when labels are on.
    */
@@ -49,7 +49,7 @@
     <button
       onclick={() => trainingState.navigate('add')}
       class="flex items-center justify-center w-12 h-12 short:w-10 short:h-10 rounded-full cursor-pointer transition-colors duration-200 active:scale-90 {logActive ? accent.solid : 'bg-surface-elevated text-content-muted'}"
-      aria-label="Log a workout"
+      aria-label="Log"
       aria-current={logActive ? 'page' : undefined}
       data-tour="nav-add"
     >

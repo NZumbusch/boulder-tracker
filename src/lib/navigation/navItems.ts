@@ -16,7 +16,7 @@ export interface NavItem {
 export const MAIN_ITEMS: NavItem[] = [
   { id: "home", label: "Home", icon: "ic:baseline-home", view: "home" },
   { id: "plan", label: "Plan", icon: "ic:baseline-calendar-month", view: "plan" },
-  { id: "add", label: "Log a workout", icon: "ic:baseline-plus", view: "add" },
+  { id: "add", label: "Log", icon: "ic:baseline-plus", view: "add" },
   { id: "history", label: "History", icon: "ic:baseline-history", view: "history" },
   { id: "analytics", label: "Analytics", icon: "ic:baseline-show-chart", view: "analytics" },
 ];

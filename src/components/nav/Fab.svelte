@@ -17,7 +17,7 @@
   const accent = $derived(accentClasses(trainingState.navAccent));
 
   const action = $derived(fabFor(trainingState.view, { sessionRunning: trainingState.isSessionActive, inEditor: !!trainingState.planBEditing }));
-  const label = $derived(action === 'add-to-plan' ? 'Add a session to the plan' : 'Log a workout');
+  const label = $derived(action === 'add-to-plan' ? 'Add a session to the plan' : 'Log');
 
   $effect(() => {
     fabActions.showing = action !== null;

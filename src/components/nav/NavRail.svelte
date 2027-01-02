@@ -28,7 +28,7 @@
   >
     <Icon icon={it.icon} class="text-[24px]" />
     <!-- The rail has the room for labels: always on, except on a landscape phone (short) where the setting decides. -->
-    <span class="text-caption font-semibold leading-none {trainingState.navLabels ? '' : 'short:hidden'}">{it.label === 'Log a workout' ? 'Log' : it.label}</span>
+    <span class="text-caption font-semibold leading-none {trainingState.navLabels ? '' : 'short:hidden'}">{it.label}</span>
   </button>
 {/snippet}
 

@@ -4,7 +4,7 @@ import { MAIN_ITEMS, SETTINGS_ITEM, drawerRows, fabFor, appBarBack, menuBadge } 
 describe("destinations", () => {
   it("are the five the bottom bar had, in its order, with Log as the middle one", () => {
     expect(MAIN_ITEMS.map((i) => i.view)).toEqual(["home", "plan", "add", "history", "analytics"]);
-    expect(MAIN_ITEMS.map((i) => i.label)).toEqual(["Home", "Plan", "Log a workout", "History", "Analytics"]);
+    expect(MAIN_ITEMS.map((i) => i.label)).toEqual(["Home", "Plan", "Log", "History", "Analytics"]);
   });
   it("Settings is its own item, reachable from the drawer and the rail on every screen", () => {
     expect(SETTINGS_ITEM).toMatchObject({ view: "settings", label: "Settings" });

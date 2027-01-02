@@ -151,7 +151,7 @@ describe("outside Plan B mode", () => {
   });
 });
 
-describe("the Log a workout list (getStartableWorkoutsForWeek)", () => {
+describe("the Log list (getStartableWorkoutsForWeek)", () => {
   it("shows Plan B's session beside Plan A's while undecided, tagged, in schedule order", async () => {
     await makeOutdoorPlanB();
     await trainingState.finishPlanBEditing();

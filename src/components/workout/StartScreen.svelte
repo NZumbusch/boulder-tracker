@@ -69,7 +69,7 @@
 </script>
 
 <div class="page-col space-y-4 animate-in fade-in slide-in-from-bottom-4 duration-200 pb-12">
-  <AppBar title="Log a workout" />
+  <AppBar title="Log" />
   <div class="space-y-4">
 
     <!-- Start Now is the primary, full-width action: going straight into

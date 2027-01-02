@@ -920,7 +920,7 @@ class TrainingState {
   }
 
   /**
-   * The "Log a workout" screen's list: what counts, plus - while a Plan B is
+   * The "Log" screen's list: what counts, plus - while a Plan B is
    * still undecided - the sessions only its other side has, tagged `planB`,
    * so a Plan B session can be started from here too. Once a side is chosen
    * the side not chosen drops out. (The counted-only list stays
