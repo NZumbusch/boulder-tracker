@@ -113,6 +113,15 @@ export function sessionFacts(w: Workout, ctx: MetricsContext): SessionFacts {
   };
 }
 
+/**
+ * The one load a screen shows for a session (D2): a logged session's rating, otherwise its planned load. Undefined
+ * when there is none to show: logged but not rated, or nothing planned.
+ */
+export function shownLoad(f: Pick<SessionFacts, "minutes" | "load">): number | undefined {
+  if (f.minutes.actual !== undefined) return f.load.rated;
+  return f.load.planned > 0 ? f.load.planned : undefined;
+}
+
 export interface OutcomeCounts {
   done: number;
   skipped: number;

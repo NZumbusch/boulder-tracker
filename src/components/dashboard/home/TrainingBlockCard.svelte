@@ -20,7 +20,7 @@
   const daysToNextBlock = $derived(upcomingBlock ? daysUntilDate(upcomingBlock.startDate, data.todayIso) : undefined);
   const blockTrend = $derived(
     dominantBlock
-      ? blockLoadTrend(blockWeekIds(dominantBlock), (id) => trainingState.getWorkoutsForWeek(id))
+      ? blockLoadTrend(blockWeekIds(dominantBlock), (id) => trainingState.weekFacts(id))
       : [],
   );
   // Tap a week's bar to read its numbers (a hover title does nothing on a phone); the current week is read by default.
@@ -51,14 +51,14 @@
       </div>
     {/if}
     {#if trainingState.homeDetails['trainingBlock.loadTrend'] && blockTrend.some((b) => b.planned > 0 || b.actual > 0)}
-      <div class="flex items-end gap-1 h-10 mt-1" role="group" aria-label="Planned vs logged load per week of this block">
+      <div class="flex items-end gap-1 h-10 mt-1" role="group" aria-label="Load done against planned load, per week of this block">
         {#each blockTrend as bar}
           {@const isCurrent = bar.weekId === currentWeekId}
           <button
             type="button"
             onclick={() => (pickedWeek = bar.weekId)}
             class="flex-1 h-full flex items-end relative {readout?.weekId === bar.weekId ? 'opacity-100' : 'opacity-70'}"
-            aria-label="{formatWeek(bar.weekId)}: {bar.actual} logged of {bar.planned} planned"
+            aria-label="{formatWeek(bar.weekId)}: load {bar.actual} done of {bar.planned} planned"
             aria-pressed={readout?.weekId === bar.weekId}
           >
             <div class="absolute inset-x-0 bottom-0 rounded-t-control border border-dashed {isCurrent ? 'border-primary/60' : 'border-border-strong/60'}" style="height: {(bar.planned / blockTrendMax) * 100}%"></div>
@@ -67,10 +67,10 @@
         {/each}
       </div>
       {#if readout}
-        <p class="text-caption text-content-muted tabular-nums">{formatWeek(readout.weekId)}{readout.weekId === currentWeekId ? ' (this week)' : ''}: {readout.actual} logged of {readout.planned} planned</p>
+        <p class="text-caption text-content-muted tabular-nums">{formatWeek(readout.weekId)}{readout.weekId === currentWeekId ? ' (this week)' : ''}: load {readout.actual} done of {readout.planned} planned</p>
       {/if}
       <p class="text-caption text-content-subtle flex items-center gap-x-3 gap-y-1 flex-wrap">
-        <span class="inline-flex items-center gap-1.5"><span class="w-3 h-2 rounded-sm bg-primary/60 inline-block" aria-hidden="true"></span>Logged load</span>
+        <span class="inline-flex items-center gap-1.5"><span class="w-3 h-2 rounded-sm bg-primary/60 inline-block" aria-hidden="true"></span>Load done</span>
         <span class="inline-flex items-center gap-1.5"><span class="w-3 h-2 rounded-sm border border-dashed border-border-strong inline-block" aria-hidden="true"></span>Planned load</span>
       </p>
     {/if}

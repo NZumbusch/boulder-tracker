@@ -9,7 +9,7 @@ import type { WeightUnit } from "../units";
 import { getWeekDates, getWeekId, decrementWeekId, toUtcDayIndex } from "../dateUtils";
 import { calculateAcwrForWeeks, calculateRollingAcwr, correlatePainWithLoadSpikes, CONSECUTIVE_TRAINING_DAY_THRESHOLD } from "./loadAnalytics";
 import { computeFatigueDecay, computeHrvBaseline, type FatigueModel } from "./readiness";
-import { workoutPlannedLoad, workoutActualLoad } from "./load";
+import { workoutPlannedLoad } from "./load";
 import { loggedMetrics } from "./metricValues";
 import { benchmarkChanges, sendsSummary } from "./progress";
 import { plannedTestsByType, testStatuses, DEFAULT_RETEST_WEEKS } from "../benchmarks/testSlot";
@@ -161,22 +161,6 @@ function acwrInsight(i: InsightInputs): Insight {
   };
 }
 
-/**
- * Rated load runs above or below the exercise estimate a plan is made of;
- * this is how much, over the last sessions, so a planned session can be put
- * on the same scale as logged ones.
- */
-export function ratingScale(workouts: Workout[], limit = 8): number {
-  const recent = workouts
-    .filter((w) => w.status === "completed" && w.date && w.loadFactor > 0)
-    .sort((a, b) => b.date!.localeCompare(a.date!))
-    .slice(0, limit);
-  const estimate = recent.reduce((s, w) => s + workoutActualLoad(w.exercises, w.groups), 0);
-  const rated = recent.reduce((s, w) => s + w.loadFactor, 0);
-  if (estimate <= 0 || rated <= 0) return 1;
-  return Math.min(2, Math.max(0.5, rated / estimate));
-}
-
 /** What ACWR becomes by Sunday if the rest of the week's planned sessions are done. */
 function whatIfInsight(i: InsightInputs): Insight | undefined {
   const weekId = getWeekId(i.asOf);
@@ -190,7 +174,6 @@ function whatIfInsight(i: InsightInputs): Insight | undefined {
     return day !== undefined && isoDayIndex(day) >= todayIndex;
   });
   if (left.length === 0) return undefined;
-  const scale = ratingScale(i.workouts);
   const startMs = dates.start.getTime();
   const simulated: Workout[] = left.map((w) => {
     const idx = isoDayIndex(workoutDay(w)!);
@@ -198,7 +181,8 @@ function whatIfInsight(i: InsightInputs): Insight | undefined {
       ...w,
       status: "completed" as const,
       date: new Date(startMs + idx * DAY_MS).toISOString().slice(0, 10),
-      loadFactor: workoutPlannedLoad(w.exercises, w.groups) * scale,
+      // Planned load is on the rated scale already (planned intensity x minutes, D2).
+      loadFactor: workoutPlannedLoad(w.exercises, w.groups),
     };
   });
   const added = simulated.reduce((s, w) => s + w.loadFactor, 0);
@@ -211,7 +195,7 @@ function whatIfInsight(i: InsightInputs): Insight | undefined {
     group: "push",
     tone: zoneTone(after.ratio, i.config.acwrZones),
     title: `Rest of the week as planned: ratio ${after.ratio.toFixed(2)}`,
-    detail: `${left.length} session${left.length === 1 ? "" : "s"} left, about ${n0(added)} load${Math.abs(scale - 1) > 0.15 ? ` (your ratings usually run ${scale.toFixed(1)}× the plan's estimate)` : ""}. An estimate: lighten a session if it lands well above usual.`,
+    detail: `${left.length} session${left.length === 1 ? "" : "s"} left, about ${n0(added)} planned load. An estimate: lighten a session if it lands well above usual.`,
     link: { kind: "acwr" },
   };
 }
@@ -465,7 +449,7 @@ function taperInsight(i: InsightInputs): Insight | undefined {
   const today = localIsoDate(i.asOf);
   const goal = (i.goals ?? []).filter((g) => g.date >= today).sort((a, b) => a.date.localeCompare(b.date))[0];
   if (!goal) return undefined;
-  const plan = taperPlan({ goal, asOf: i.asOf, base: baseLoad(i.workouts, i.asOf), workoutsForWeek: i.workoutsForWeek, scale: ratingScale(i.workouts) });
+  const plan = taperPlan({ goal, asOf: i.asOf, base: baseLoad(i.workouts, i.asOf), workoutsForWeek: i.workoutsForWeek });
   if (!plan || plan.daysToGo > 35) return undefined;
   const over = plan.weeks.filter((w) => w.over && w.weeksOut <= 1);
   const link: InsightLink = { kind: "taper", goalId: goal.id };

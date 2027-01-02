@@ -1,6 +1,5 @@
-import type { TrainingBlock, Workout } from "../types";
-import { workoutPlannedLoad } from "../analytics/load";
-import { calculateWeeklyAdherence } from "../analytics/loadAnalytics";
+import type { TrainingBlock } from "../types";
+import type { WeekFacts } from "../metrics";
 import { toUtcDayIndex } from "../dateUtils";
 import { sortBlocks } from "./blockPaging";
 
@@ -34,25 +33,20 @@ export function taperHint(daysUntilEvent: number | undefined, currentPhaseName: 
 
 export interface WeekLoadBar {
   weekId: string;
-  /** Planned load of every session in the week, done or not. */
+  /** Planned load of every session in the week, done or not (planned intensity x minutes). */
   planned: number;
-  /** Load actually logged (0 for a week still to come). */
+  /** Rated load of the sessions done (0 for a week still to come): the same number This week and History show. */
   actual: number;
 }
 
 /**
- * Planned vs logged load for each of a block's weeks, for the Training
- * Block card's trend bars. `workoutsForWeek` should return the week's
- * effective sessions (projected ones included), so a week that still
- * follows its phase shows its plan too.
+ * Planned vs done load for each of a phase's weeks, for the Phase card's trend bars, from the metrics layer (D2):
+ * done is the rated load, planned the planned load on the same scale. `factsFor` is `trainingState.weekFacts`, which
+ * reads the week's effective sessions (projected ones included), so a week that still follows its phase shows its plan.
  */
-export function blockLoadTrend(weekIds: string[], workoutsForWeek: (weekId: string) => Workout[]): WeekLoadBar[] {
+export function blockLoadTrend(weekIds: string[], factsFor: (weekId: string) => Pick<WeekFacts, "load">): WeekLoadBar[] {
   return weekIds.map((weekId) => {
-    const workouts = workoutsForWeek(weekId);
-    return {
-      weekId,
-      planned: Math.round(workouts.reduce((sum, w) => sum + workoutPlannedLoad(w.exercises, w.groups), 0)),
-      actual: Math.round(calculateWeeklyAdherence(workouts, weekId).actualLoad),
-    };
+    const { load } = factsFor(weekId);
+    return { weekId, planned: Math.round(load.planned), actual: Math.round(load.done) };
   });
 }

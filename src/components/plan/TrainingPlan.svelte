@@ -47,6 +47,7 @@
   import { tour } from '../../lib/tour/tour.svelte';
   import { flashSession } from '../../lib/plan/flash';
   import { formatMinutes, formatWeek, formatWeekRange } from '../../lib/format';
+  import { shownLoad, weekFacts } from '../../lib/metrics';
 
   // --- Theme ---
   const FALLBACK_PHASE_COLOR = 'bg-status-neutral';
@@ -429,9 +430,9 @@
     }));
   });
   const doneCount = $derived(countedWorkouts.filter((w) => w.status === 'completed').length);
-  const plannedLoadTotal = $derived(
-    countedWorkouts.reduce((sum, w) => sum + summarizeSession(w, trainingState.exerciseTypes, trainingState.learnedDurations).plannedLoad, 0),
-  );
+  // The week's numbers from the metrics layer, over the sessions that count (in Plan B mode, as Plan B sees it).
+  const listFacts = $derived(trainingState.selectedWeekId ? weekFacts(trainingState.selectedWeekId, countedWorkouts, trainingState.metricsContext) : undefined);
+  const loadTotal = $derived(listFacts && listFacts.load.planned + listFacts.load.done > 0 ? listFacts.load : undefined);
   /** The date of a weekday of the selected week. */
   const dateOfDay = (day: DayOfWeek) => weekDayIsos(trainingState.selectedWeekId!)[WEEK_DAYS.indexOf(day)];
   /** Remember the day (and session) you touched, for the calendar to open on when you switch to it. */
@@ -767,7 +768,7 @@
           <div class="min-w-0">
             <h4 class="text-section uppercase text-content-muted">Sessions</h4>
             {#if weekWorkouts.length > 0}
-              <p class="text-caption text-content-subtle tabular-nums">{doneCount} of {countedWorkouts.length} done{hiddenMissed > 0 ? ` · ${hiddenMissed} missed hidden` : ''}{plannedLoadTotal > 0 ? ` · planned load ${plannedLoadTotal} pts` : ''}{#if plannedLoadTotal > 0}{' '}<InfoButton term="load" />{/if}</p>
+              <p class="text-caption text-content-subtle tabular-nums">{doneCount} of {countedWorkouts.length} done{hiddenMissed > 0 ? ` · ${hiddenMissed} missed hidden` : ''}{loadTotal ? ` · ${loadTotal.done > 0 ? `load ${loadTotal.done} done · ${loadTotal.planned} planned` : `planned load ${loadTotal.planned}`}` : ''}{#if loadTotal}{' '}<InfoButton term="load" />{/if}</p>
             {/if}
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
@@ -800,6 +801,7 @@
               >
                 {#each dayGroups[dayKey] as workout (workout.id)}
                   {@const summary = summarizeSession(workout, trainingState.exerciseTypes, trainingState.learnedDurations)}
+                  {@const rowLoad = shownLoad(trainingState.sessionFacts(workout))}
                   {@const isThisRunning = trainingState.sessionStore.isRunning(workout.id)}
                   <ListRow
                     sessionId={workout.id}
@@ -807,7 +809,7 @@
                     meta={[
                       summary.startTime ? formatClockText(summary.startTime, trainingState.clock12) : undefined,
                       `${summary.estimated ? '~' : ''}${formatMinutes(summary.minutes)}`,
-                      summary.plannedLoad > 0 ? `load ${summary.plannedLoad} pts` : `${workout.exercises.length} exercise${workout.exercises.length === 1 ? '' : 's'}`,
+                      rowLoad !== undefined ? `load ${rowLoad}` : `${workout.exercises.length} exercise${workout.exercises.length === 1 ? '' : 's'}`,
                       workout.provisional ? 'not saved yet' : undefined,
                     ].filter(Boolean).join(' · ')}
                     muted={workout.provisional || !counts(workout)}

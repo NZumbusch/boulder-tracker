@@ -13,7 +13,6 @@ import {
   ACWR_LOOKBACK_DAYS,
   calculateAcwrForWeeks,
   calculateWorkoutAdherence,
-  calculateWeeklyAdherence,
   findConsecutiveTrainingDayWarnings,
   findRecoveryWarnings,
   correlatePainWithLoadSpikes,
@@ -322,39 +321,6 @@ describe("calculateWorkoutAdherence", () => {
     const result = calculateWorkoutAdherence(makeWorkout({ exercises: [] }));
     expect(result.completionRate).toBe(0);
     expect(result.totalSlots).toBe(0);
-  });
-});
-
-describe("calculateWeeklyAdherence", () => {
-  it("aggregates adherence across completed workouts in the week, excluding planned ones", () => {
-    const workouts = [
-      makeWorkout({
-        weekId: "W1",
-        status: "completed",
-        exercises: [
-          { id: "a", typeId: "t1", prescribed: { duration: 60, plannedLoad: 1 }, logged: { duration: 50, plannedLoad: 1 } },
-          { id: "b", typeId: "t1", prescribed: { duration: 30, plannedLoad: 1 } },
-        ],
-      }),
-      makeWorkout({
-        weekId: "W1",
-        status: "completed",
-        exercises: [
-          { id: "c", typeId: "t1", prescribed: { duration: 20, plannedLoad: 1 }, logged: { duration: 25, plannedLoad: 1 } },
-        ],
-      }),
-      makeWorkout({
-        weekId: "W1",
-        status: "planned",
-        exercises: [{ id: "d", typeId: "t1", prescribed: { duration: 999, plannedLoad: 1 } }],
-      }),
-    ];
-
-    const result = calculateWeeklyAdherence(workouts, "W1");
-    expect(result.completionRate).toBeCloseTo(2 / 3, 10); // 2 logged of 3 total slots across the 2 completed workouts
-    expect(result.plannedLoad).toBe(110); // 90 + 20
-    expect(result.actualLoad).toBe(105); // 80 + 25
-    expect(result.loadVariance).toBe(-5);
   });
 });
 

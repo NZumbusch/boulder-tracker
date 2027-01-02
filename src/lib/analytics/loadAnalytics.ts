@@ -303,34 +303,6 @@ export function calculateWorkoutAdherence(workout: Workout): AdherenceResult {
   };
 }
 
-export interface WeeklyAdherence {
-  weekId: string;
-  completionRate: number;
-  plannedLoad: number;
-  actualLoad: number;
-  loadVariance: number;
-}
-
-/** Aggregates `calculateWorkoutAdherence` across every completed workout in a week. */
-export function calculateWeeklyAdherence(workouts: Workout[], weekId: string): WeeklyAdherence {
-  const results = workouts
-    .filter((w) => w.weekId === weekId && w.status === "completed")
-    .map(calculateWorkoutAdherence);
-
-  const totalSlots = results.reduce((sum, r) => sum + r.totalSlots, 0);
-  const loggedSlots = results.reduce((sum, r) => sum + r.loggedSlots, 0);
-  const plannedLoad = results.reduce((sum, r) => sum + r.plannedLoad, 0);
-  const actualLoad = results.reduce((sum, r) => sum + r.actualLoad, 0);
-
-  return {
-    weekId,
-    completionRate: totalSlots > 0 ? loggedSlots / totalSlots : 0,
-    plannedLoad,
-    actualLoad,
-    loadVariance: actualLoad - plannedLoad,
-  };
-}
-
 export interface RecoveryWarning {
   /** The week id (readiness-decline warnings) or the last date of the streak (consecutive-day warnings) this warning is anchored to. */
   date: string;

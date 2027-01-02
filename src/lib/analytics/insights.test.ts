@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import type { ExerciseSlot, Workout } from "../types";
 import { buildDemoData } from "../tour/demoData";
-import { buildInsights, DEFAULT_INSIGHT_CONFIG, findingTab, ratingScale, topFindings, type Insight, type InsightInputs } from "./insights";
+import { buildInsights, DEFAULT_INSIGHT_CONFIG, findingTab, topFindings, type Insight, type InsightInputs } from "./insights";
 import { DEFAULT_FATIGUE_MODEL } from "./readiness";
 import { getWeekId } from "../dateUtils";
 
@@ -68,12 +68,6 @@ describe("load ratio", () => {
     const acwr = buildInsights(inputs(ws)).find((i) => i.id === "acwr")!;
     expect(acwr.tone === "risk" || acwr.tone === "caution").toBe(true);
     expect(acwr.link).toEqual({ kind: "acwr" });
-  });
-});
-
-describe("ratingScale", () => {
-  it("is 1 with nothing to compare, and clamped otherwise", () => {
-    expect(ratingScale([])).toBe(1);
   });
 });
 

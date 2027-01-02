@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { ExerciseSlot, TrainingBlock, Workout } from '../types';
 import { toUtcDayIndex } from '../dateUtils';
-import { countOutcomes, doneShare, sessionFacts, sessionOutcome, weekFacts, type MetricsContext } from './facts';
+import { countOutcomes, doneShare, sessionFacts, sessionOutcome, shownLoad, weekFacts, type MetricsContext } from './facts';
 
 // 2026-W46 runs Mon 9 Nov - Sun 15 Nov.
 const WEEK = '2026-W46';
@@ -59,6 +59,13 @@ describe('load (D2)', () => {
     const unrated = sessionFacts(done({ loadFactor: 0, sessionRpe: undefined }), ctx());
     expect(unrated.load.rated).toBeUndefined();
     expect(unrated.load.legacy).toBe(false);
+  });
+
+  it('shows one load per session: the rating when logged, the planned load otherwise, nothing for an unrated one', () => {
+    expect(shownLoad(sessionFacts(done(), ctx()))).toBe(600);
+    expect(shownLoad(sessionFacts(w(), ctx()))).toBe(300);
+    expect(shownLoad(sessionFacts(done({ loadFactor: 0, sessionRpe: undefined }), ctx()))).toBeUndefined();
+    expect(shownLoad(sessionFacts(w({ exercises: [] }), ctx()))).toBeUndefined();
   });
 });
 

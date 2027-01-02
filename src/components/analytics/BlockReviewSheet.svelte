@@ -49,7 +49,7 @@
         </div>
         <div class="tile">
           <p class="text-caption text-content-subtle flex items-center gap-1">Load a week <InfoButton term="load" /></p>
-          <p class="text-body font-semibold tabular-nums">{avgLoad ? `${n0(avgLoad)} pts` : '–'}</p>
+          <p class="text-body font-semibold tabular-nums">{avgLoad ? n0(avgLoad) : '–'}</p>
         </div>
         <div class="tile">
           <p class="text-caption text-content-subtle">Load change, first to last week</p>

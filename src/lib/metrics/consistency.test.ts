@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { ExerciseSlot, Workout } from '../types';
 import { toUtcDayIndex } from '../dateUtils';
-import { doneShare as metricsDoneShare, countOutcomes as metricsCounts, weekFacts, type MetricsContext } from './facts';
+import { doneShare as metricsDoneShare, countOutcomes as metricsCounts, shownLoad, weekFacts, type MetricsContext } from './facts';
 import { buildWeekRecap, planProgress } from '../planning/weekRecap';
 import { blockLoadTrend } from '../planning/blockOutlook';
 import { buildWeeklyHistory } from '../analytics/weekSummary';
@@ -70,11 +70,12 @@ describe('one week, the same numbers everywhere', () => {
   });
 
   it('Home, Phase card: the planned load of each week', () => {
-    expect(blockLoadTrend([WEEK], () => week)[0].planned).toBe(facts.load.planned);
+    expect(blockLoadTrend([WEEK], () => facts)[0].planned).toBe(facts.load.planned);
   });
 
-  it.fails('Home, Phase card: the load done is the rated load (1.1, D2)', () => {
-    expect(blockLoadTrend([WEEK], () => week)[0].actual).toBe(facts.load.done);
+  it('Home, Phase card: the load done is the rated load (1.1, D2)', () => {
+    expect(blockLoadTrend([WEEK], () => facts)[0].actual).toBe(facts.load.done);
+    expect(facts.load.done).toBe(calculateWeeklyLoad(week, WEEK));
   });
 
   it.fails('Home, This week: % of the plan is minutes done / planned (1.2, D3)', () => {
@@ -104,7 +105,16 @@ describe('one week, the same numbers everywhere', () => {
     expect(line.load).toBe(facts.load.done);
   });
 
-  it.todo('Plan list: rows and section total read sessionFacts (1.1, 1.7)');
+  it('Plan list: a done row shows its rated load (History\'s number), a planned row its planned load (1.1, D2)', () => {
+    const mon = facts.sessions.find((f) => f.id === 'mon')!;
+    const sat = facts.sessions.find((f) => f.id === 'sat')!;
+    expect(shownLoad(mon)).toBe(week.find((x) => x.id === 'mon')!.loadFactor);
+    expect(shownLoad(sat)).toBe(sat.load.planned);
+    // The section total is the week's: rated load done, planned load of every session.
+    expect(facts.sessions.reduce((t, f) => t + (f.minutes.actual !== undefined ? shownLoad(f) ?? 0 : 0), 0)).toBe(facts.load.done);
+  });
+
+  it.todo('Plan list: rows show actual minutes and start of done sessions (1.7)');
   it.todo('History: each row reads sessionFacts (1.7)');
   it.todo('Session viewer: header load and "Against the plan" read sessionFacts (1.1, 1.2)');
 });

@@ -45,7 +45,7 @@
       if (workout.date) parts.push(formatDay(workout.date, { weekday: 'short' }));
       const mins = sessionDuration(workout, trainingState.learnedDurations);
       if (mins > 0) parts.push(formatMinutes(mins));
-      if (workout.loadFactor) parts.push(`load ${Math.round(workout.loadFactor)} pts`);
+      if (workout.loadFactor) parts.push(`load ${Math.round(workout.loadFactor)}`);
     } else {
       if (workout.dayOfWeek) parts.push(workout.dayOfWeek);
       if (workout.startTime) parts.push(formatClockText(workout.startTime, trainingState.clock12));

@@ -34,7 +34,6 @@
   import { hasProfile } from '../../lib/ai/coachNotes';
   import { hasTargets } from '../../lib/analytics/targets';
   import { baseLoad, taperPlan } from '../../lib/goals/taper';
-  import { ratingScale } from '../../lib/analytics/insights';
   import type { DayOfWeek } from '../../lib/types';
   import { QUICK_ADAPTS, spanWeeks, withGoal, toggleGoal, hasGoal, loadLastRequest, saveLastRequest } from '../../lib/ai/quickAdapt';
   import { loadChangeLog, appendChange } from '../../lib/ai/changeLog';
@@ -96,7 +95,7 @@
   function applyTaper(goalId: string) {
     const target = trainingState.goals.find((g) => g.id === goalId);
     if (!target) return;
-    const plan = taperPlan({ goal: target, asOf: trainingState.today, base: baseLoad(trainingState.workouts, trainingState.today), workoutsForWeek: (id) => trainingState.getWorkoutsForWeek(id), scale: ratingScale(trainingState.workouts) });
+    const plan = taperPlan({ goal: target, asOf: trainingState.today, base: baseLoad(trainingState.workouts, trainingState.today), workoutsForWeek: (id) => trainingState.getWorkoutsForWeek(id) });
     if (!plan) return;
     startWeek = plan.weeks[0].weekId;
     endWeek = plan.weeks[plan.weeks.length - 1].weekId;

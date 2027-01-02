@@ -1,7 +1,9 @@
 import { describe, it, expect } from "vitest";
 import type { ExerciseSlot, TrainingBlock, Workout } from "../types";
 import { blockLoadTrend, daysUntilDate, nextBlock, taperHint } from "./blockOutlook";
-import { weekMondayIso, weekSundayIso } from "../dateUtils";
+import { weekMondayIso, weekSundayIso, toUtcDayIndex } from "../dateUtils";
+import { weekFacts, type MetricsContext } from "../metrics";
+import { NO_LEARNED } from "./sessionDuration";
 
 const block = (id: string, start: string, end: string): TrainingBlock => ({ id, name: id, phaseId: "p", startDate: weekMondayIso(start), endDate: weekSundayIso(end) });
 
@@ -41,19 +43,20 @@ describe("taperHint", () => {
 
 describe("blockLoadTrend", () => {
   const slot = { id: "s", typeId: "t", prescribed: { duration: 60, plannedLoad: 5 } } as ExerciseSlot;
-  const w = (weekId: string, status: "planned" | "completed") =>
-    ({ id: weekId + status, status, date: status === "completed" ? "2026-09-21" : null, weekId, loadFactor: 0, exercises: [slot] }) as Workout;
+  const w = (weekId: string, status: "planned" | "completed", loadFactor = 0) =>
+    ({ id: weekId + status + loadFactor, status, date: status === "completed" ? "2026-09-21" : null, weekId, loadFactor, sessionRpe: 6, actualDuration: 60, exercises: [slot] }) as Workout;
+  const ctx: MetricsContext = { today: toUtcDayIndex("2026-10-05"), doneByImport: new Set(), learned: NO_LEARNED, phases: [] };
 
-  it("counts every session's plan, but only logged sessions as actual", () => {
+  it("counts every session's plan, and the rated load of the sessions done (D2)", () => {
     const byWeek: Record<string, Workout[]> = {
-      "2026-W38": [w("2026-W38", "completed"), w("2026-W38", "completed")],
-      "2026-W39": [w("2026-W39", "completed"), w("2026-W39", "planned")],
+      "2026-W38": [w("2026-W38", "completed", 360), w("2026-W38", "completed", 420)],
+      "2026-W39": [w("2026-W39", "completed", 360), w("2026-W39", "planned")],
       "2026-W40": [w("2026-W40", "planned")],
     };
-    const bars = blockLoadTrend(["2026-W38", "2026-W39", "2026-W40"], (id) => byWeek[id] ?? []);
+    const bars = blockLoadTrend(["2026-W38", "2026-W39", "2026-W40"], (id) => weekFacts(id, byWeek[id] ?? [], ctx));
     const one = bars[2].planned;
-    expect(one).toBeGreaterThan(0);
+    expect(one).toBe(300);
     expect(bars.map((b) => b.planned)).toEqual([2 * one, 2 * one, one]);
-    expect(bars.map((b) => b.actual)).toEqual([2 * one, one, 0]);
+    expect(bars.map((b) => b.actual)).toEqual([780, 360, 0]);
   });
 });

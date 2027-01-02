@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import type { ExerciseSlot, GoalEvent, Workout } from "../types";
-import { baseLoad, taperPlan, TAPER_SHARES } from "./taper";
+import { baseLoad, plannedWeekLoad, taperPlan, TAPER_SHARES } from "./taper";
 
 const asOf = new Date(2026, 9, 11, 12); // Sunday of W41
 const done = (weekId: string, load: number): Workout => ({ id: `d${weekId}`, status: "completed", date: "2026-09-01", weekId, loadFactor: load, exercises: [] }) as Workout;
@@ -22,7 +22,7 @@ describe("taperPlan", () => {
   const workoutsForWeek = (all: Workout[]) => (id: string) => all.filter((w) => w.weekId === id);
 
   it("eases the target off week by week towards the goal's week", () => {
-    const p = taperPlan({ goal, asOf, base, workoutsForWeek: workoutsForWeek([]), scale: 1 })!;
+    const p = taperPlan({ goal, asOf, base, workoutsForWeek: workoutsForWeek([]) })!;
     expect(p.daysToGo).toBe(21);
     expect(p.weeks.map((w) => [w.weekId, w.weeksOut, Math.round(w.target)])).toEqual([
       ["2026-W41", 3, 2000], ["2026-W42", 2, 1700], ["2026-W43", 1, 1300], ["2026-W44", 0, 800],
@@ -31,28 +31,27 @@ describe("taperPlan", () => {
 
   it("flags a week whose plan is well over its target", () => {
     // 220 minutes at intensity 8 is a big planned load for the week before the goal.
-    const p = taperPlan({ goal, asOf, base, workoutsForWeek: workoutsForWeek([planned("2026-W43", 220), planned("2026-W44", 10, 3)]), scale: 1 })!;
+    const p = taperPlan({ goal, asOf, base, workoutsForWeek: workoutsForWeek([planned("2026-W43", 220), planned("2026-W44", 10, 3)]) })!;
     const w43 = p.weeks.find((w) => w.weekId === "2026-W43")!;
     expect(w43.planned).toBeGreaterThan(w43.target * 1.2);
     expect(w43.over).toBe(true);
     expect(p.weeks.find((w) => w.weekId === "2026-W44")!.over).toBe(false);
   });
 
-  it("counts what is done plus what is still planned, and scales the plan to rated load", () => {
+  it("counts what is done plus what is still planned, the plan at its planned load (same scale, D2)", () => {
     const w = [done("2026-W41", 1500), planned("2026-W41", 60)];
-    const lo = taperPlan({ goal, asOf, base, workoutsForWeek: workoutsForWeek(w), scale: 0.5 })!.weeks[0];
-    const hi = taperPlan({ goal, asOf, base, workoutsForWeek: workoutsForWeek(w), scale: 2 })!.weeks[0];
-    expect(lo.done).toBe(1500);
-    expect(hi.planned! / lo.planned!).toBeCloseTo(4, 5);
+    const week = taperPlan({ goal, asOf, base, workoutsForWeek: workoutsForWeek(w) })!.weeks[0];
+    expect(week.done).toBe(1500);
+    expect(week.planned).toBe(plannedWeekLoad([w[1]]));
   });
 
   it("has nothing for a goal that is past or without a base to taper from", () => {
-    expect(taperPlan({ goal: { ...goal, date: "2026-10-01" }, asOf, base, workoutsForWeek: workoutsForWeek([]), scale: 1 })).toBeUndefined();
-    expect(taperPlan({ goal, asOf, base: 0, workoutsForWeek: workoutsForWeek([]), scale: 1 })).toBeUndefined();
+    expect(taperPlan({ goal: { ...goal, date: "2026-10-01" }, asOf, base, workoutsForWeek: workoutsForWeek([]) })).toBeUndefined();
+    expect(taperPlan({ goal, asOf, base: 0, workoutsForWeek: workoutsForWeek([]) })).toBeUndefined();
   });
 
   it("starts at the running week when the goal is within the taper's length", () => {
-    const p = taperPlan({ goal: { ...goal, date: "2026-10-20" }, asOf, base, workoutsForWeek: workoutsForWeek([]), scale: 1 })!;
+    const p = taperPlan({ goal: { ...goal, date: "2026-10-20" }, asOf, base, workoutsForWeek: workoutsForWeek([]) })!;
     expect(p.weeks.map((w) => w.weeksOut)).toEqual([2, 1, 0]);
     expect(TAPER_SHARES[1]).toBe(0.65);
   });

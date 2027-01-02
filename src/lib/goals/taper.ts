@@ -51,9 +51,9 @@ export function baseLoad(workouts: readonly Workout[], asOf: Date, weeks = 4): n
   return loads.length ? loads.reduce((a, b) => a + b, 0) / loads.length : 0;
 }
 
-/** What a week's still-planned sessions come to, on the scale of the sessions logged (`scale` is rated load per planned-estimate point). */
-export function plannedWeekLoad(sessions: readonly Workout[], scale: number): number {
-  return sessions.filter((w) => w.status === "planned" && !isSkippedWorkout(w)).reduce((s, w) => s + workoutPlannedLoad(w.exercises, w.groups), 0) * scale;
+/** What a week's still-planned sessions come to: their planned load, on the same scale as the rated load (D2). */
+export function plannedWeekLoad(sessions: readonly Workout[]): number {
+  return sessions.filter((w) => w.status === "planned" && !isSkippedWorkout(w)).reduce((s, w) => s + workoutPlannedLoad(w.exercises, w.groups), 0);
 }
 
 export function taperPlan(opts: {
@@ -61,8 +61,6 @@ export function taperPlan(opts: {
   asOf: Date;
   base: number;
   workoutsForWeek: (weekId: string) => Workout[];
-  /** Rated load per planned-estimate point (see `ratingScale`). */
-  scale: number;
 }): TaperPlan | undefined {
   const { goal, asOf, base } = opts;
   if (base <= 0) return undefined;
@@ -77,7 +75,7 @@ export function taperPlan(opts: {
     if (id < current) break;
     const sessions = opts.workoutsForWeek(id);
     const target = base * TAPER_SHARES[weeksOut];
-    const planned = plannedWeekLoad(sessions, opts.scale);
+    const planned = plannedWeekLoad(sessions);
     const done = sessions.filter((w) => w.status === "completed").reduce((s, w) => s + (w.loadFactor || 0), 0);
     // Load that is done plus load still planned is what the week will have added up to.
     const total = done + planned;

@@ -11,7 +11,6 @@
   import { trainingState } from '../../../lib/state.svelte';
   import { taperView } from '../../../lib/goals/taperView.svelte';
   import { baseLoad, taperPlan } from '../../../lib/goals/taper';
-  import { ratingScale } from '../../../lib/analytics/insights';
   import { formatGoalDates } from '../../../lib/goals/goals';
   import { formatWeek } from '../../../lib/format';
 
@@ -19,7 +18,7 @@
 
   const goal = $derived(trainingState.goals.find((g) => g.id === taperView.goalId));
   const base = $derived(baseLoad(trainingState.workouts, trainingState.today));
-  const plan = $derived(goal ? taperPlan({ goal, asOf: trainingState.today, base, workoutsForWeek: (id) => trainingState.getWorkoutsForWeek(id), scale: ratingScale(trainingState.workouts) }) : undefined);
+  const plan = $derived(goal ? taperPlan({ goal, asOf: trainingState.today, base, workoutsForWeek: (id) => trainingState.getWorkoutsForWeek(id) }) : undefined);
   const scaleMax = $derived(Math.max(1, ...(plan?.weeks.flatMap((w) => [w.target, (w.done ?? 0) + (w.planned ?? 0)]) ?? [0])));
   const n0 = (v: number) => Math.round(v).toLocaleString();
   const out = (w: number) => (w === 0 ? 'goal week' : `${w} week${w === 1 ? '' : 's'} out`);
@@ -53,7 +52,7 @@
         <span class="inline-flex items-center gap-1.5"><span class="w-3 h-2 rounded-full bg-primary/60 inline-block" aria-hidden="true"></span>Done plus planned</span>
         <span class="inline-flex items-center gap-1.5"><span class="w-3 h-2 rounded-full bg-status-caution inline-block" aria-hidden="true"></span>Over the target</span>
       </p>
-      <p class="text-caption text-content-subtle leading-relaxed">The plan's sessions are counted at the rate your ratings usually run against the plan, so this is an estimate.</p>
+      <p class="text-caption text-content-subtle leading-relaxed">Sessions still to come count at their planned load (planned effort × minutes), so this is an estimate.</p>
     {/if}
 
     {#snippet footer()}

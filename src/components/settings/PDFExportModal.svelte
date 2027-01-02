@@ -114,7 +114,8 @@
       return {
         day: dayLabel(w),
         name: w.notes || 'Session',
-        meta: [summary.startTime ? formatClockText(summary.startTime, trainingState.clock12) : undefined, `${summary.estimated ? '~' : ''}${formatMinutes(summary.minutes)}`, summary.plannedLoad > 0 ? `load ${summary.plannedLoad}` : undefined].filter(Boolean).join(' · '),
+        meta: [summary.startTime ? formatClockText(summary.startTime, trainingState.clock12) : undefined, `${summary.estimated ? '~' : ''}${formatMinutes(summary.minutes)}`, !done && summary.plannedLoad > 0 ? `load ${summary.plannedLoad}` : undefined].filter(Boolean).join(' · '),
+        // A done session's load is its rating ("Done · load 630"), not the plan's (D2).
         ...(done ? { done: { load: w.loadFactor } } : {}),
         description: w.description,
         exercises: rowsOf(w, done),

@@ -77,6 +77,7 @@ import { UiStore } from './stores/uiStore.svelte';
 import { SessionStore } from './stores/sessionStore.svelte';
 import { autoStartMode, type SessionSettings } from './session/settings';
 import { learnedDurationsFrom } from './planning/learnedDurations';
+import { weekFacts, sessionFacts, type MetricsContext, type WeekFacts, type SessionFacts } from './metrics';
 import type { LearnedDurations } from './planning/sessionDuration';
 import { layout } from './navigation/layoutMode.svelte';
 import { placeByName, samePlaceName, hasCoordinates, homeLocationOf, cragLocationsOf, withHome, withCrags, type Place } from './places/places';
@@ -889,6 +890,19 @@ class TrainingState {
       text: (w) => this.sessionText(w),
     }).replaced;
   });
+
+  /** What the metrics layer (`lib/metrics`) reads: today, the imports that count as done, learned durations, the phases. */
+  get metricsContext(): MetricsContext {
+    return { today: toUtcDayIndex(this.todayIso), doneByImport: this.doneByImportIds, learned: this.learnedDurations, phases: this.planningStore.trainingBlocks };
+  }
+  /** How a week went (`lib/metrics`): outcomes, minutes, load, % of the plan. The one answer every screen shows. */
+  weekFacts(weekId: string): WeekFacts {
+    return weekFacts(weekId, this.getWorkoutsForWeek(weekId), this.metricsContext);
+  }
+  /** What happened to one session (`lib/metrics`): outcome, its day, minutes, load, phase. */
+  sessionFacts(w: Workout): SessionFacts {
+    return sessionFacts(w, this.metricsContext);
+  }
 
   getPlannedWorkoutsForWeek(weekId: string) {
     return sortWorkoutsBySchedule(
