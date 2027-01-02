@@ -20,6 +20,17 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    id: "2027-01-02-numbers",
+    title: "The same numbers everywhere",
+    points: [
+      "Home, Plan, the Phase card and Analytics now agree: a done session shows the load you rated, a planned one its planned load, and \"% of the plan\" is training minutes done of those planned.",
+      "Progress and the findings count sessions the same way and say over which weeks (\"last 4 weeks: 9 of 12\"); a skipped session counts as not done. The streak has its own line.",
+      "Weeks are named by their dates and phase week; the week number stays small in Plan. The AI Coach and PDF export pick weeks from a list that shows the dates in full.",
+      "Done sessions show the minutes they took and when they really started. A session's phase is the one of the day you did it.",
+      "Readiness says since when sleep or HRV is missing and starts with what cost the most; \"custom model\" shows when you changed its settings. Usual ranges of scores out of 100 stay inside 0-100. Charts say when they include sessions from before the new load formula.",
+    ],
+  },
+  {
     id: "2027-01-02-load",
     title: "Load you can explain",
     points: [
