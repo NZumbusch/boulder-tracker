@@ -1,0 +1,447 @@
+# UX overhaul plan (2027-01-02)
+
+The plan that follows the senior UX review of a real backup (the review itself quotes private data and lives only in
+`stuff/`, git-ignored). Every finding of that review is mapped to a work item here; the matrix in §9 proves coverage.
+Nathan's decisions came from an up-front survey (§1). Judgment calls I made are in §2 - each can be overruled before
+its stage starts.
+
+Rules that hold for every stage (from `CLAUDE.md` / `HANDOVER.md`): tests first, one commit per concern, `npm test`
++ `npm run check` before every commit, `npm run build` before pushing; a push to `main` ships to Testing devices, so a
+stage is pushed only when it is complete and Nathan says so; new sheets call `backWhile`, new settings go through the
+registries, `npm run icons` after a new icon, weeks are read with `getWorkoutsForWeek`; nothing is claimed about a
+phone that was only seen headless.
+
+---
+
+## 1. Decisions (survey, 2027-01-02)
+
+| # | Question | Nathan's answer |
+|---|---|---|
+| D1 | Taste calls | Cut the unnecessary settings (decide one, delete the other). Advanced users get a **settings file** (a text/JSON file editable like VS Code's `settings.json`) holding everything - *if that is not too much effort; skip it otherwise*. |
+| D2 | Load on screen | Rated load for done sessions, planned load (same scale) for planned ones. The logged-values estimate leaves every screen. |
+| D3 | "% of the plan" | Training minutes done ÷ planned minutes. |
+| D4 | Skipped sessions | **Count as not done** everywhere (shown as "skipped", but in the denominator). |
+| D5 | Home | Today hub + one-line summary rows. |
+| D6 | Readiness | One line inside the Today card; the big ring goes. |
+| D7 | + buttons | One + per screen with a context default; long-press for the rest; section/header +s and the rail's hamburger go. |
+| D8 | Plan top bar | Segmented **Weeks \| Calendar**; Phases a labelled button; AI and gear stay icons. |
+| D9 | Logging | One Log sheet with four entries (Start live · I just did it · As text · Earlier), all ending in the same rating screen; the plan coach uses the same save path. |
+| D10 | Rating | RPE + all four areas **required**, all **unset** at the start (no default 5). |
+| D11 | Empty areas | n/a - areas stay required. |
+| D12 | Old back-filled dates | Sessions whose completion day differs from their planned day get the **completion day**, silently. |
+| D13 | Categories | One training **quality** + **area weights** (fingers/arms/core/whole body, 0-3) per exercise; Free Bouldering takes both from its kind; groups stay as folders. |
+| D14 | Problem log | Build it. Per-gym grade scales with a **Font map** set once per gym; outdoors and boards in Font. Only problems you choose to add (no warm-ups); result = flash · sent · close (one move off) · all moves in parts · high point x/y; style tags; unsent problems stay open as projects. **Boards too**: a board problem by name, board type and the angle(s) worked, same tags; no links. |
+| D15 | Places | Ids + short display names + aliases; sessions, sends and weather point at the same place. |
+| D16 | Day status | Build (sick · travel · busy/exam · rest); a pain issue that is really an illness can be turned into sick days. |
+| D17 | Coach | One Coach surface with a context chip. **Copy-paste stays the primary path**; direct AI secondary. |
+| D18 | Share target | Yes: Boulder Tracker appears in Android's share sheet for JSON/text and opens the Coach's review step. |
+| D19 | AI text length | Prompt guidance only (no trimming, no rejection) - the UI copes with long text. |
+| D20 | Prompt size | Presets (Quick / Normal / Deep) per request; the individual switches stay under Advanced. |
+| D21 | Garmin raw archive | A **separate synced file**, out of the main sync doc and normal backups. |
+| D22 | Week labels | Dates + phase week ("Mar 7 – Mar 13 · Power wk 2/4"); ISO week only as a small label in Plan and in AI prompts. |
+| D23 | Spelling | British. |
+| D24 | Never-done sessions | Quiet note in Plan after 4+ misses in a row, with Drop · Move · Make optional; the coach sees the pattern. |
+| D25 | Done on another day | On the day done in both views; the planned day shows a faint "moved to Sat". |
+| D26 | Long changeovers | A long changeover was already the **next** exercise: count it towards the next one. |
+| D27 | Goals | Edited on the Phases page; in Plan a goal is a bar on its days; Home's summary row counts down. |
+| D28 | Tests | Each test type names its exercise; the exercise's progress chart shows test results as marked points. |
+| D29 | Wide screens | Yes, as a late stage. |
+| D30 | Colours | Phases get their own palette; green/amber/red stay for status; existing phases are remapped once. |
+
+Decided earlier, not reopened: past sessions keep their load (load-model plan, call 1); saving a new session needs
+the overall rating (call 4).
+
+## 2. Judgment calls made for this plan (overrule before the stage starts)
+
+1. **Area ratings as chip rows, not sliders.** D10 wants them unset; an unset slider has no honest look, a 1-10 chip
+   row (like the RPE row) does. Save stays disabled until all five are answered; the sheet scrolls to the first gap.
+2. **Session name leaves the rating sheet** (it is renamed in the editor/viewer). A rating is not the place to
+   rename; the sheet gets shorter.
+3. **RPE 9's label** becomes "Very, very hard" (8 stays "Very hard +"), so no two buttons read the same.
+4. **Long changeover threshold**: 5 minutes, a tunable (`session.longChangeoverMin`, file-only per D1). Applied on
+   read to every stored timeline, old ones included - nothing is rewritten; the recap, pace, learned durations and
+   the time bar all read one pure function.
+5. **Skipped in the Done vs Missed card** stays its own colour, but the % becomes done ÷ (done + missed + skipped),
+   and the "don't count against you" sentence goes.
+6. **Streak** stays, labelled "weeks in a row with a session", and moves away from the done % so they don't read as
+   a contradiction.
+7. **Bottom bar**: its centre + becomes the screen's one + (context default per D7). On Plan it adds to the selected
+   day; elsewhere it opens Log.
+8. **Dates** follow the device locale everywhere; forced `en-GB` in alerts and the plan-B hint goes.
+9. **Housekeeping alerts** (no backup, metric gaps) move from Home to Settings → Data, with one "Needs a look" row on
+   Home when one is older than its threshold.
+10. **Board projects** are keyed by board type + problem name (not by gym), so a board problem shows up wherever that
+    board is.
+11. **Garmin archive file**: per device (`garmin-<device>.json`), rows deduplicated by their existing key, merged like
+    the main doc; backups exclude it by default and gain an "Include Garmin archive" switch.
+12. **Settings file format**: JSON with only non-default values (like VS Code), validated through the same repair as
+    the preferences (`preferences/migrate.ts`); invalid keys are reported, not applied. Optional stage (D1).
+13. **Phase palette**: 8 hues outside green/amber/red (teal, indigo, violet, slate, sky, fuchsia, cyan, stone),
+    stored as palette keys; old Tailwind class strings map once.
+14. **Legacy load signal**: charts and the load info sheet say "sessions before 2 Jan 2027 use the old formula"; no
+    conversion (per the earlier decision).
+
+---
+
+## 3. Target model in one page
+
+- **Numbers** come from one place, `lib/metrics`: `sessionFacts(w)` → outcome (done · skipped · missed · upcoming),
+  the day it happened, minutes (actual, planned), load (rated, planned), phase; `weekFacts(weekId)` →
+  counts, minutes done/planned, % of plan (minutes), load done/planned, load ratio. It knows Plan B, imports-as-done,
+  projected sessions and the legacy load. Cards only format.
+- **Sessions** have `name`, `day` (when it happened, YYYY-MM-DD) + `startTime`, `completedAt` (the save moment), no
+  `blockId` (the phase is read from the day).
+- **Exercises** have one `quality` and `areas` weights; `group` is a folder; Free Bouldering reads both from its kind.
+- **Places** have ids, a short name, aliases, a kind, and (gyms) a grade scale with a Font map.
+- **Problems** (new table): place or board, name, grade (scale + value), style tags, angle(s) for boards, and attempts
+  per session with a result; open until sent.
+- **Day status** (new table): day → sick · travel · busy · rest, with an optional note.
+- **Home** = Today (session + readiness line) · Check in (pain, weight, habits) · This week · Needs a look · summary
+  rows.
+- **Log** = one sheet, four entries, one rating screen.
+- **Coach** = one surface with a context chip; copy-paste first; share target on Android.
+- **Settings** = the essentials in the UI; everything else in Advanced / the settings file.
+
+---
+
+## 4. Stages
+
+Each stage lists its items (→ finding ids from the review, see §9), the tests that come first, and how it is checked.
+Sizes: S ≈ a day, M ≈ 2-4 days, L ≈ a week.
+
+### Stage 0 - Groundwork (no visible change except bug fixes) · M
+
+| Item | What | Findings |
+|---|---|---|
+| 0.1 | **Formatting**: `formatDay`, `formatDayRange`, `formatMinutes`, `formatWeekLabel` (D22) in `lib/format/`; every component and lib file switched; forced `en-GB` removed; PDF keeps its own layout but calls the helpers. A test greps components for hand-built `" min"` and `toLocaleDateString`. | A2, A4, E6, G10, I4, §2.6 |
+| 0.2 | **Dialog primitive**: one `Dialog`/`Sheet` layer (z order from a stack, not class names), registering with `backWhile`; the 7 sheets outside `Sheet` moved onto it; `dialogLayer.ts` owns Escape (fixes Escape closing the viewer *and* leaving the tab). | C7, I1 |
+| 0.3 | **Metrics layer** `lib/metrics` (§3) with tests per rule, plus a **consistency test**: for a fixture week, Home (This week, Block card, Recap), Plan list, History, the viewer and Analytics get the same numbers from it. | A1-A3, A8, §2.1 |
+| 0.4 | **No hidden registries**: `learnedDurations`, `doneByImport`, `paceSettings`, `autoStartSettings` become explicit inputs of the metrics/session functions (the App effects go). | I2 |
+| 0.5 | **British spelling** pass (Organise/Analyse/colour), plus a word list test for user-facing strings (`Analyze`, `Organize`, `color` in text). | B4 |
+
+Check: tests, svelte-check, the real backup through `realBackup.private.test.ts`, a headless Escape check.
+
+### Stage 1 - Numbers agree · M
+
+| Item | What | Findings |
+|---|---|---|
+| 1.1 | **Load (D2)**: done = rated, planned = planned; Block card bars and readout, Plan list rows and section total, viewer header, week recap; "pts"/"points" → "load"; the "rest of the week" finding uses planned load directly (no `ratingScale` footnote; `ratingScale` removed if nothing else needs it). | #1, A1, B5 |
+| 1.2 | **% of plan (D3)** = minutes done ÷ planned: This week, Block card, recap, viewer's "Against the plan", AI weekly history line. | #1, A1 |
+| 1.3 | **Adherence (D4)**: one definition in `metrics` (skipped = not done); Progress, Done vs Missed (copy changed), findings, recap, AI missed-sessions line; every figure states its window ("last 4 weeks: 9 of 12"); streak relabelled (§2.6). | #2, A3 |
+| 1.4 | **Week labels (D22)**: dates + phase week in Home header, This week, Recap, Block card, AI week pickers (custom picker instead of truncating native selects), findings ("week 04" → dates); calendar header uses the ISO week-year; ISO week small in Plan. | #6, A4, G4 |
+| 1.5 | **Readiness copy**: stale inputs say when the last reading was ("no sleep or HRV since Mon 14 Mar"), "never had data" stays separate; the headline = the biggest deduction; "load (ACWR)" → "load ratio"; a small "custom model" mark when model tunables differ from defaults. | #7, A5, B8, H3 |
+| 1.6 | **Wellness ranges**: bounded metrics (Body Battery, sleep score, stress) use p10-p90 of the baseline window, clamped to the scale. | A6 |
+| 1.7 | **Durations and times of done sessions**: Plan list, Log tab list and Today show actual minutes and the real start; "planned" only in comparisons (calendar keeps "95 min (90 planned)"). | A2, A8 |
+| 1.8 | **Phase from the day** everywhere (History label and filter, Block review, AI history) via `phaseOnDay`; `blockId` no longer read (dropped in stage 7). | #8, F3 |
+| 1.9 | **Legacy load note** in the load info sheet and on charts spanning 2 Jan 2027 (§2.14). | §3 legacy scale |
+
+Check: the consistency test, the private backup test (numbers per week printed and compared by hand once), headless
+Home / Plan / History / Analytics at phone size.
+
+### Stage 2 - Words and small UI fixes · M
+
+| Item | What | Findings |
+|---|---|---|
+| 2.1 | Home pencil "Quick log" → **"Log…"**; viewer "Quick log" → **"Log as text"** (becomes an entry of the Log sheet in stage 5). | #5, B1 |
+| 2.2 | Nav "Log a workout" → **"Log"**. | B2 |
+| 2.3 | **"Phase"** everywhere: Plan bar ("Phases"), Home row, History filter, settings hints, glossary; "block" out of the UI. | B3 |
+| 2.4 | **Planned-value labels per exercise type** ("12 problems", "RPE 6", "2 × 20 s" for holds) instead of raw value-def names ("cadence", "difficulty/rpe"). | B6 |
+| 2.5 | **Area names**: "Fingers · Arms · Core · Whole body" with the same letters and colours in History, rating, fatigue, Home. | B7 |
+| 2.6 | "not saved yet" removed from Plan rows. | B9 |
+| 2.7 | **Notes fields named** "Name", "Plan", "How it went" in editor, viewer, live session and rating (data rename in stage 7). | B10 |
+| 2.8 | Tests: one verb, **"Record a test"** (Plan, Log, the Log… sheet, aria). | B11 |
+| 2.9 | Rating sheet title "How was it?", button "Save"; RPE 9 label (§2.3); "on the clock" only when a live clock ran. | B12, #10, D4 |
+| 2.10 | **Pain buttons**: neutral idle style for all four; fill + ring only on the chosen one. | #12, G1 |
+| 2.11 | **Year grid**: year badge outside the cells, week numbers on hover/long-press and for the current week, a legend that wraps instead of truncating. | #6, G2 |
+| 2.12 | **Weather/Crags offline**: one line "Weather offline · Retry". | G5 |
+| 2.13 | **Metrics with a source** (Garmin/Health Connect): "from Garmin · last 14 Mar" and "Import" instead of "Log today"; one "Garmin data is 3 days old" alert instead of one per metric. | G6, §3 Garmin stale |
+| 2.14 | **Habits pitch** leaves Home (goes to Get started); the habits card shows only with habits set up. | G7 |
+| 2.15 | **Alerts**: no "Note:" prefix for screen readers; the count covers what is shown; housekeeping moves (§2.9). | G11 |
+| 2.16 | **Findings**: hide moves to a long-press / "…" menu; one icon per row at most. | E1 |
+| 2.17 | **Best sessions** copy: one plain sentence each, no "-0 %". | E2 |
+| 2.18 | **Training Days heatmap** follows the screen's range (own switch removed); legend in load words ("light · moderate · hard · very hard days"). | E3 |
+| 2.19 | **Pain timeline** names wrap to two lines; issue names get a short label field. | E4 |
+| 2.20 | **Session viewer**: the log hint shows once (then a setting-free "?" explains it); one value style (one line, tap to expand); notes clamp to 3 lines with "more". | D1 |
+| 2.21 | **Week note**: read mode (paragraphs, lists) with Edit; Clear moves to the "…" menu; edit in a full-height sheet. | D6 |
+| 2.22 | **Settings root** is a top-level screen (no back arrow from a tab), highlighted in the rail/drawer. | C5 |
+| 2.23 | AI Coach tab labels short enough not to truncate at 360 px. | G4 |
+
+Check: headless at 360/400 px light and dark; a11y snapshot of Alerts and the pain buttons.
+
+### Stage 3 - Plan and navigation · M
+
+| Item | What | Findings |
+|---|---|---|
+| 3.1 | **Segmented Weeks \| Calendar** under Plan's title; "Phases" a labelled button; AI and gear icons stay. | C4 |
+| 3.2 | **One + per screen (D7)**: `fabFor` becomes the only source; Plan's section +, the calendar header + and "Plan a session" on the Log tab go; long-press menu (log · add to plan · record a test · timer); the rail's hamburger goes (drawer only on phones). | C2 |
+| 3.3 | **Goals (D27)**: add/edit on the Phases page; goal bars in Plan on their days; the Goals card leaves Plan; Home row "Next goal · in 12 days". | C6 |
+| 3.4 | **Done on another day (D25)**: Weeks list and calendar show a done session on the day it happened; the planned day shows "moved to Sat" (faint, tap goes to it). Uses `day` once stage 7 lands; until then the completion date. | D7, §3 dates |
+| 3.5 | **Never-done signal (D24)**: `lib/planning/neverDone.ts` (missed ≥ 4 in a row per template/name), a quiet line in Plan with Drop · Move · Make optional; the AI prompt's missed line names the pattern. | §3 never done |
+| 3.6 | **Phase palette (D30)**: palette keys, mapping from the stored class strings on read (written in stage 7); session colour and status colours untouched. | G3, F6 |
+
+Check: headless Plan in both views; a touch script for long-press; the never-done rule unit-tested on fixtures and
+counted on the private backup.
+
+### Stage 4 - Home as a Today hub · M
+
+| Item | What | Findings |
+|---|---|---|
+| 4.1 | **Today card**: today's session (start, length, place, ▶ Start / Log), a readiness line ("Ready 78 · fingers tired · no sleep since 14 Mar"), tap for the breakdown sheet (the old "Why this score"). Rest day: readiness line + "Nothing planned · Log". Decision D6. | #4, C1 |
+| 4.2 | **Check in** strip: open pain issues (one chip each, the four answers in a popover), bodyweight, habits (when set up), day status (stage 8). | C1 |
+| 4.3 | **This week**: day strip, done/planned, minutes, load, ratio (from `weekFacts`). | C1 |
+| 4.4 | **Needs a look**: at most 3 items, only when something does (recovery, pain, trip conflicts, stale data). | C1, G11 |
+| 4.5 | **Summary rows**: Week recap · Phase · Next goal · Progress · Recent activity · Weather & crags - one line each with the key number, tap opens a sheet (the old card content). | #4, C1 |
+| 4.6 | **Home settings** shrink to order + on/off of rows; `homeCollapsed` and the collapse UI go; per-card details that no longer have a place are dropped (migrated in `preferences/migrate.ts`). | C1, H1 |
+| 4.7 | Tour steps, screenshots for the tour, Get started adjusted. | G9 |
+
+Check: headless with the example data and the real backup (both layouts), 360 px, dark; new-user Home.
+
+### Stage 5 - One logging flow and the rating screen · L
+
+| Item | What | Findings |
+|---|---|---|
+| 5.1 | **Log sheet (D9)**: Start live (a planned session or empty) · I just did it (pick the planned session → as planned, or adjust values in the form) · As text (the quick-log language, with its help inline) · Earlier (a day picker in the device's date format, then the same as "I just did it"). Opened by the + and by "Log" in the viewer/Today. | #9, D5 |
+| 5.2 | All four end in the **same rating screen**; the editor's "Complete" and the plan coach's "log sessions you already did" call the same save path (`logSession()` in `sessionActions`). | #9, D5 |
+| 5.3 | **Rating screen (D10, §2.1-2.2)**: training time (with "on the clock" only after a live session), RPE row, four area chip rows unset and required, how it went, pain check (stage 2 buttons), places chips; session name removed; load shown as soon as RPE + time exist, near the top. | #10, D4 |
+| 5.4 | Back-filled sessions store the chosen day (the completion timestamp stays `completedAt` after stage 7). | F2, §3 dates |
+| 5.5 | Legacy `'New Default Workout'` name handling removed. | F11 |
+
+Check: unit tests for the save path (every entry produces the same stored shape); headless run of each entry on the
+example data; the guard (`guardWorkouts`) still refuses un-logging.
+
+### Stage 6 - Live session · M
+
+| Item | What | Findings |
+|---|---|---|
+| 6.1 | **Long changeovers (D26, §2.4)**: a changeover longer than the threshold counts towards the **next** exercise in the time bar, pace, learned durations and the recap (pure, on read). | D2 |
+| 6.2 | **One primary action**: only the running/next item has a filled Start; circuits' ▶ become quiet until they are next. | D2 |
+| 6.3 | **Compact "Next" card**: values in one line, note clamped, "How to" folded. | D2 |
+| 6.4 | Split `ActiveSessionModal.svelte` (1,616 lines) into the run list, the edit list and a sheet host, with no behaviour change (the headless e2e scripts as the guard). | I3 |
+
+Check: `session-rows-e2e.mjs`, `autostart-e2e.mjs`, `breaks-e2e.mjs`; unit tests for 6.1 on recorded timelines.
+
+### Stage 7 - Data 3.41 (one bump for every model change) · L
+
+One migration step `3.40 → 3.41` with a sub-function per concern, each tested on its own and together from the old
+fixtures and the real backup (private test). Sync upgrades older device docs through it (`upgradeDoc`). Every device
+must update before Drive sync resumes - say so in the release note.
+
+| Item | What | Findings |
+|---|---|---|
+| 7.1 | `Workout.name` (from `notes`), `notes` dropped; 60 call sites moved. | F1, B10 |
+| 7.2 | `Workout.day` (YYYY-MM-DD) + `completedAt` (the old `date`); planned day stays `weekId + dayOfWeek`; existing done sessions get the completion day (D12). | F2, D7, §3 dates |
+| 7.3 | `blockId` dropped (phase from the day). | #8, F3 |
+| 7.4 | Test slots: `kind: "test"` + `benchmarkTypeId` instead of `typeId: "test"` + a copied name. | F4 |
+| 7.5 | Exercise **quality + area weights** (D13): categories map to qualities with default weights; Board Session, Spray Wall, Campus, hangs → fingers 3; Free Bouldering reads `boulderKind` (limit → power, fingers 3; volume → capacity; flash/social → technique); `analyticsCategories` become the quality list (ids kept). | #3, A7, F7, §3 free bouldering |
+| 7.6 | **Places** (D15): `id`, `shortName`, `aliases`, gym `gradeScale` (font · V · levels with labels) + `fontMap`; sessions, templates, sends point by id; sends' crag names matched to places by name/alias, unmatched ones become places. | F5, §3 places |
+| 7.7 | **Problems** table (D14): `{ id, placeId | board, name?, grade: {scale, value}, tags[], angles[], attempts: [{ workoutId, day, result, highPoint? }], sentOn? }`. | D3 |
+| 7.8 | **Day status** table (D16); a pain issue marked as an illness converts to sick days over its span (its logs kept in a note); the update asks which, if any. | §3 day status |
+| 7.9 | Test types get `exerciseTypeId` (D28), matched by name where obvious, otherwise left for the user. | E5 |
+| 7.10 | Phase colour → palette key (D30). | F6 |
+| 7.11 | `prescribed.plannedLoad` and empty `notes` no longer stored per slot (computed on read). | F8 |
+| 7.12 | **Garmin archive** moves to its own synced file (D21, §2.11); backups leave it out unless asked. | F10, §3 archive |
+| 7.13 | **Device-local settings** (calendar write, device calendar, Health Connect, Strava, sync choices, tour/pace flags) get a device-settings record in backups, marked device-only on restore. | F9 |
+| 7.14 | AI contract (`changeSet.ts`, `changeSetPrompt.ts`, tests keeping field lists in step): `name`, day status, place ids by short name/alias, qualities, problems in the prompt, brevity guidance (D19). | F1, D19 |
+
+Check: migration tests (counts, references, invariants), sync upgrade tests with a 3.40 doc, the private backup
+through the real startup migration headless, a restore of a 3.40 backup.
+
+### Stage 8 - Features on the new model · L
+
+| Item | What | Findings |
+|---|---|---|
+| 8.1 | **Library**: one screen, filter chips by quality, folders (groups) as sections, area weights editable per exercise; the "Library \| Analytics categories" split goes. | H4, F7 |
+| 8.2 | **Findings and Training Mix** read qualities and area weights ("No finger loading for 18 days" counts boards and limit bouldering); the mix shows qualities. | #3, A7 |
+| 8.3 | **Places UI**: short name, aliases, gym grade scale with its Font map; Crags/Weather use short names. | §3 places, G5 |
+| 8.4 | **Day status UI**: set from the week strip, the calendar and Check in; readiness and the Coach read it; Plan shows the day tinted. | §3 day status |
+| 8.5 | **Tests linked to exercises**: the exercise progress chart marks test results; the Progress row names both. | E5 |
+| 8.6 | **Problem log (D14)**: "+ Boulder" on climbing exercises (and in the rating screen for sessions logged afterwards): grade chip in the place's scale (boards: Font + angle), result, optional tags; open projects of this place/board listed at the top with one-tap progress; a grade pyramid per session and over time (per gym in its scale, combined via the Font map, marked ≈); the Sends chart shows indoor sends beside outdoor ones; the Coach sees projects and recent results. | D3, §5.4 |
+
+Check: unit tests (scale conversion, project state, pyramid), headless logging of a board and a gym problem, the
+private backup (no problems yet - checks the empty states).
+
+### Stage 9 - One Coach · M
+
+| Item | What | Findings |
+|---|---|---|
+| 9.1 | **One Coach surface (D17)**: sparkles on every main screen and on sessions/findings/activities open the same sheet with a context chip ("About: this week / this session / this finding / food / library"); the five tabs become request types inside it; one reply path; one "what the coach changed" list (the existing change log). | C3 |
+| 9.2 | **Copy-paste first**: Copy prompt / Share as file / Paste reply / Open a reply file as the main path; direct AI as a secondary button when configured. | C3, D17 |
+| 9.3 | **Prompt presets (D20)**: Quick / Normal / Deep per request with the size shown; the switches under Advanced. | §3 prompt size |
+| 9.4 | **Share target (D18)**: Android intent filters (`ACTION_SEND` for `application/json` and `text/plain`, `ACTION_VIEW` for `.json`), the page reads the shared text via the deep-link plugin and opens the Coach's review step. | D18 |
+| 9.5 | Brevity guidance in every reply contract (D19); the UI's long-text handling from stage 2 covers the rest. | §2.5 |
+
+Check: prompt tests (field lists, presets' sizes on the example data), headless Coach flows. **9.4 cannot be compiled
+or run in the cloud session** (no Android SDK): it needs a build and a share from the Claude app on the phone.
+
+### Stage 10 - Settings diet · M
+
+| Item | What | Findings |
+|---|---|---|
+| 10.1 | **Taste toggles decided and removed (D1)**: card style (soft, no raised/flat switch - Nathan's choice), week grid, week list on phone (off - his choice), phase strip/tint, pills vs list, category colours, event edges, plan high contrast (the contrast theme stays), chart styles with one clear winner. Each removal migrates the stored preference away. | #11, H2 |
+| 10.2 | **Tunables** leave the normal UI except the handful that change what you see daily (units-like choices, reminders); the rest are in Advanced / the settings file. Training model's two resets become one at the bottom. | #11, H1, H3 |
+| 10.3 | **"You changed"** list at the top of Settings with per-item reset. | #11 |
+| 10.4 | **Settings file (D1, optional)**: Settings → Advanced → "Edit settings file": the non-default values as JSON in a monospace editor, Save validates through `preferences/migrate.ts` and reports unknown/invalid keys; export/import reuse `buildSettingsFile`/`parseSettingsFile`. Skip if it grows past ~2 days. | D1 |
+| 10.5 | Settings search, page reset registry and the "every setting has a page" test updated. | H1 |
+
+Check: preference migration tests (every removed key), headless Settings walk.
+
+### Stage 11 - Wide screens · M
+
+| Item | What | Findings |
+|---|---|---|
+| 11.1 | Home in two columns (Today + Check in left, week + rows right) from ~900 px. | G8 |
+| 11.2 | History master-detail (list + session viewer in a pane). | G8 |
+| 11.3 | Analytics as a card grid. | G8 |
+| 11.4 | Rail without hamburger (3.2), Plan calendar unchanged. | C2 |
+
+Check: headless at 820×1180, 1024×768, 1366×768, 850×390.
+
+### Stage 12 - Docs, policy, release · S (and at the end of each stage)
+
+Release notes per stage (`releaseNotes.ts`), `Changelog:` lines; `public/privacy.html` (problems, day status, share
+target, the Garmin file); README, glossary, tour, `about.html`; the welcome slides and README screenshots regenerated
+(recipe in HANDOVER); `docs/qa-checklist.md` sections per stage; HANDOVER's working agreement updated (taste calls →
+decide, advanced users → settings file); this plan's progress log.
+
+---
+
+## 5. Order and dependencies
+
+```
+0 groundwork ─┬─> 1 numbers ─> 2 words/UI ─> 3 plan/nav ─> 4 Home ─> 5 logging ─> 6 live
+              └───────────────────────────────────────────────> 7 data 3.41 ─> 8 features ─> 9 Coach
+                                                                              10 settings (after 4 and 8)
+                                                                              11 wide (after 4)   12 docs (each stage)
+```
+Stages 1-6 need no data bump and can ship one by one. Stage 7 ships as one release (every device updates before
+sync). 3.4 and 5.4 first write the completion date; stage 7 turns it into `day`.
+
+## 6. Risks
+
+- **Stage 7 is large**: a failed step restores the pre-migration copy (existing mechanism); each sub-step is tested
+  alone, and the private backup test runs the whole chain. Sync refuses to merge with an older device until it
+  updates (existing `SyncVersionError`).
+- **Home hub changes habits**: the old card content stays one tap away in the row sheets.
+- **Removed settings**: stored values are dropped by the preference migration; the settings file keeps the advanced
+  ones reachable.
+- **Android-only parts** (share target, calendar write after the place/id change, notifications) cannot be verified
+  here.
+
+## 7. How each stage is verified
+
+Unit tests first (pure logic in `lib/`), `npm test`, `npm run check`, `npm run build`; the private backup test
+(`realBackup.private.test.ts`, git-ignored) extended per stage; headless scripts in `scripts/headless/` at phone,
+tablet and laptop sizes, light and dark; QA checklist rows for the phone. Nothing is reported as working on a phone
+until Nathan has tried it.
+
+## 8. Not in this plan
+
+Google Calendar API sync (shelved before), Health Connect changes, a token-exchange proxy for Strava, anything about
+signing or `versionCode`.
+
+## 9. Coverage matrix (every finding of the review → item)
+
+| Finding | Item(s) |
+|---|---|
+| #1 three load numbers | 0.3, 1.1, 1.2 |
+| #2 five adherence figures | 0.3, 1.3 |
+| #3 fingers contradiction | 7.5, 8.2 |
+| #4 Home collapsed headers | 4.1-4.6 |
+| #5 "Quick log" twice | 2.1 |
+| #6 week numbering, year bug, grid badge | 1.4, 2.11 |
+| #7 readiness stale inputs, headline | 1.5 |
+| #8 phase from stored blockId | 1.8, 7.3 |
+| #9 seven logging paths | 5.1, 5.2 |
+| #10 five ratings, default 5s, "on the clock" | 2.9, 5.3 |
+| #11 settings sprawl | 10.1-10.5 |
+| #12 pain "Gone" looks selected | 2.10 |
+| §2.1 cards compute their own numbers | 0.3 |
+| §2.2 data-model shortcuts | 7.1-7.11 |
+| §2.3 three taxonomies | 7.5, 8.1 |
+| §2.4 "both behind a setting" | 10.1, D1 |
+| §2.5 AI text length | 2.20, 2.21, 9.5 (D19) |
+| §2.6 formatting | 0.1 |
+| §3 never-done sessions | 3.5 |
+| §3 Free Bouldering catch-all | 7.5, 8.2 |
+| §3 legacy load scale not signalled | 1.9 |
+| §3 settings you changed (defaults reverted, model knob moves readiness) | 10.1, 1.5 |
+| §3 prompt size | 9.3 |
+| §3 places by name | 7.6, 8.3 |
+| §3 no day status | 7.8, 8.4 |
+| §3 back-filled dates | 3.4, 5.4, 7.2 |
+| §3 Garmin archive size | 7.12 |
+| §3 Garmin activities stale | 2.13 |
+| A1 load | 1.1, 1.2 |
+| A2 durations | 0.1, 1.7 |
+| A3 adherence | 1.3 |
+| A4 week labels | 0.1, 1.4 |
+| A5 readiness | 1.5 |
+| A6 wellness ranges | 1.6 |
+| A7 fingers | 7.5, 8.2 |
+| A8 Plan vs History for done sessions | 1.7 |
+| B1 Quick log | 2.1 |
+| B2 "Log a workout" | 2.2 |
+| B3 phase/block | 2.3 |
+| B4 spelling | 0.5 |
+| B5 load unit | 1.1 |
+| B6 planned value labels | 2.4 |
+| B7 area names | 2.5 |
+| B8 "ACWR" | 1.5 |
+| B9 "not saved yet" | 2.6 |
+| B10 notes fields | 2.7, 7.1 |
+| B11 test verbs | 2.8 |
+| B12 rating title/verbs | 2.9 |
+| C1 Home feed | 4.1-4.6 |
+| C2 + entry points, rail hamburger | 3.2, 11.4 |
+| C3 AI entry points | 9.1, 9.2 |
+| C4 Plan top bar | 3.1 |
+| C5 Settings root reads as sub-page | 2.22 |
+| C6 Goals card | 3.3 |
+| C7 Escape leaves the tab | 0.2 |
+| D1 viewer footer, value styles, long notes | 2.20 |
+| D2 live session (Starts, Next card, changeovers) | 6.1-6.3 |
+| D3 board/problem logging | 7.7, 8.6 |
+| D4 rating details | 2.9, 5.3 |
+| D5 three "I did it" models | 5.1, 5.2 |
+| D6 week note | 2.21 |
+| D7 done session in two places | 3.4, 7.2 |
+| E1 findings hide icons | 2.16 |
+| E2 best sessions copy | 2.17 |
+| E3 heatmap range, legend | 2.18 |
+| E4 pain timeline names, illness as a lane | 2.19, 7.8 |
+| E5 tests vs exercises | 7.9, 8.5 |
+| E6 axis dates | 0.1 |
+| F1 notes = name | 7.1 |
+| F2 date semantics | 5.4, 7.2 |
+| F3 blockId | 1.8, 7.3 |
+| F4 test sentinel | 7.4 |
+| F5 places by name | 7.6 |
+| F6 phase colour as class string | 3.6, 7.10 |
+| F7 three taxonomies | 7.5, 8.1 |
+| F8 stored plannedLoad/notes per slot | 7.11 |
+| F9 device-local keys not backed up | 7.13 |
+| F10 Garmin archive synced | 7.12 |
+| F11 legacy names | 5.5 |
+| G1 pain buttons | 2.10 |
+| G2 year grid | 2.11 |
+| G3 colour overload | 3.6 |
+| G4 truncation | 1.4, 2.23 |
+| G5 weather offline | 2.12, 8.3 |
+| G6 metrics card, duplicate alerts | 2.13 |
+| G7 habits pitch | 2.14 |
+| G8 tablet/laptop | 11.1-11.3 |
+| G9 welcome slides | 4.7, 12 |
+| G10 date formats | 0.1 |
+| G11 alerts count / a11y | 2.15 |
+| H1 tunables count, double reset | 10.2, 10.5, 4.6 |
+| H2 taste toggles | 10.1 |
+| H3 tunables move numbers silently | 1.5, 10.2 |
+| H4 library tabs vs analytics categories | 8.1 |
+| I1 dialog layer by class names | 0.2 |
+| I2 hidden registries | 0.4 |
+| I3 god components | 6.4 (and `state.svelte.ts` split along stage 7's store changes) |
+| I4 formatting re-implemented | 0.1 |
+
+## 10. Progress log
+
+- 2027-01-02: review done, survey answered, plan written. Nothing built yet.
