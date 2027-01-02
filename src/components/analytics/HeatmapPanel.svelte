@@ -1,8 +1,8 @@
 <script lang="ts">
   /**
-   * Training calendar: a year of days, shaded by that day's load (quartiles
-   * of the training days shown), ending with the week the Analytics window
-   * ends in. Consistency and rest patterns at a glance; tap a day for its
+   * Training calendar: the days of the screen's range (4 weeks to a year; it has no range switch of its own), shaded
+   * by that day's load against your training days over the past year (quarters: light, moderate, hard, very hard),
+   * ending with the week the Analytics window ends in. Consistency and rest patterns at a glance; tap a day for its
    * sessions.
    */
   import { trainingState } from '../../lib/state.svelte';
@@ -10,17 +10,21 @@
   import { dailyLoadByDay, dayIndexToIso } from '../../lib/analytics/recoverySeries';
   import { toUtcDayIndex } from '../../lib/dateUtils';
   import { isTapPointer } from '../../lib/analytics/chartTips.svelte';
-  import Segmented from '../ui/Segmented.svelte';
+  import type { AnalyticsRange } from '../../lib/analytics/range';
   import ChartEmpty from './ChartEmpty.svelte';
   import { formatDay, formatMonth, utcDayIso } from '../../lib/format';
 
-  let { endDay, today }: { endDay: number; today: number } = $props();
+  let { endDay, today, range }: { endDay: number; today: number; range: AnalyticsRange } = $props();
 
   const lastDay = $derived(Math.min(endDay, today));
   const grid = $derived(heatmap(dailyLoadByDay(trainingState.workoutsForLoad), lastDay));
-  // Half a year by default: a year's 53 columns leave ~5 px cells on a phone, too small to read or tap.
-  let wholeYear = $state(false);
-  const shown = $derived(wholeYear ? grid : grid.slice(-26));
+  // The screen's range decides how many weeks (2.18); the shades always compare with the past year, so a "hard day"
+  // means the same whatever the range.
+  const WEEKS: Record<AnalyticsRange, number> = { '4w': 4, '3m': 13, '6m': 26, '1y': 53 };
+  const shown = $derived(grid.slice(-WEEKS[range]));
+  const RANGE_TEXT: Record<AnalyticsRange, string> = { '4w': '4 weeks', '3m': '3 months', '6m': '6 months', '1y': 'year' };
+  /** What each shade means, in load words: the training days' loads over the past year, in quarters. */
+  const LEVEL_WORD = ['rest', 'light', 'moderate', 'hard', 'very hard'];
   const trainingDays = $derived(shown.flat().filter((d) => d.load > 0 && d.day <= lastDay).length);
 
   // Load is data, so the cells take the load series colour (src/series.css), not the action colour.
@@ -28,7 +32,8 @@
 
   /**
    * A month label over the first column of each month. The first column's
-   * month is only labelled if it has room before the next label.
+   * month is only labelled if it has room before the next label, and a label
+   * that would touch the one before it is left out.
    */
   const monthLabels = $derived.by(() => {
     const labels = shown.map((week, i) => {
@@ -40,7 +45,15 @@
     });
     const next = labels.findIndex((l, i) => i > 0 && l);
     if (next !== -1 && next < 3) labels[0] = '';
-    return labels;
+    // A label needs room: three columns, or eight in a year's narrow columns (every other month).
+    const room = shown.length > 30 ? 8 : 3;
+    let lastKept = -Infinity;
+    return labels.map((l, i) => {
+      if (!l) return '';
+      if (i - lastKept < room) return '';
+      lastKept = i;
+      return l;
+    });
   });
 
   let selected = $state<number | null>(null);
@@ -70,12 +83,6 @@
     e.preventDefault();
     selected = Math.max(firstShown, Math.min(lastDay, (selected ?? lastDay + (step > 0 ? 0 : 0)) + (selected === null ? 0 : step)));
   }
-  /** What the shades stand for: the training days' loads in quarters (see `heatmap`). */
-  const cuts = $derived.by(() => {
-    const top = [0, 0, 0, 0, 0];
-    for (const d of shown.flat()) if (d.day <= lastDay && d.load > top[d.level]) top[d.level] = d.load;
-    return top;
-  });
   const selectedInfo = $derived.by(() => {
     if (selected === null) return null;
     const day = selected;
@@ -93,16 +100,15 @@
   <div class="flex items-start justify-between gap-3">
    <div>
     <h3 class="text-section uppercase text-content-muted">Training Days</h3>
-    <p class="text-caption text-content-subtle mt-0.5">{trainingDays} training day{trainingDays === 1 ? '' : 's'} · last {wholeYear ? 'year' : '6 months'}, whatever range is chosen above</p>
+    <p class="text-caption text-content-subtle mt-0.5">{trainingDays} training day{trainingDays === 1 ? '' : 's'} in the last {RANGE_TEXT[range]}</p>
    </div>
-   <Segmented label="Calendar length" options={[{ value: 'half', label: '6M' }, { value: 'year', label: '1Y' }]} value={wholeYear ? 'year' : 'half'} onChange={(v) => (wholeYear = v === 'year')} />
   </div>
 
   <div class="space-y-1" data-no-swipe>
     <div class="flex gap-[2px]">
       <div class="w-4 shrink-0"></div>
       {#each monthLabels as label, i (i)}
-        <div class="flex-1 min-w-0 relative h-4">
+        <div class="flex-1 min-w-0 max-w-7 relative h-4">
           {#if label}<span class="absolute left-0 text-micro leading-4 text-content-subtle whitespace-nowrap">{label}</span>{/if}
         </div>
       {/each}
@@ -123,7 +129,7 @@
         {#each ['M', '', 'W', '', 'F', '', ''] as d}<span class="flex-1 text-micro leading-none text-content-subtle flex items-center">{d}</span>{/each}
       </div>
       {#each shown as week, wi (wi)}
-        <div class="flex-1 min-w-0 flex flex-col gap-[2px]" aria-hidden="true">
+        <div class="flex-1 min-w-0 max-w-7 flex flex-col gap-[2px]" aria-hidden="true">
           {#each week as cell (cell.day)}
             <div
               data-day={cell.day}
@@ -147,7 +153,7 @@
     </p>
   </div>
   <div class="flex flex-wrap items-center gap-x-2 gap-y-1 text-caption text-content-subtle">
-    <span class="flex items-center gap-1">Less {#each LEVEL_CLASS as cls}<span class="w-3 h-3 rounded-[2px] {cls}"></span>{/each} More</span>
-    {#if trainingDays > 0}<span>Shades are quarters of your training days: lightest up to {Math.round(cuts[1])}, darkest above {Math.round(cuts[3])}</span>{/if}
+    {#each LEVEL_CLASS as cls, i (cls)}<span class="flex items-center gap-1"><span class="w-3 h-3 rounded-[2px] {cls}" aria-hidden="true"></span>{LEVEL_WORD[i]}</span>{/each}
+    <span class="basis-full">Each day's load against your training days over the past year.</span>
   </div>
 </div>

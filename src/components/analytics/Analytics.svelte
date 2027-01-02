@@ -588,7 +588,7 @@
       {/snippet}
 
       {#snippet heatmapSection()}
-      <HeatmapPanel endDay={lastDay} {today} />
+      <HeatmapPanel endDay={lastDay} {today} {range} />
       {/snippet}
 
       {#snippet mixSection()}
