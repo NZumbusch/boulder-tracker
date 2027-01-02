@@ -20,6 +20,17 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    id: "2027-01-02-words",
+    title: "Clearer words, tidier screens",
+    points: [
+      "Plainer names: \"Log…\" on Home, \"Log\" in the menu, \"Record a test\", \"phase\" instead of \"block\", and the four areas are Fingers, Arms, Core and Whole body. Planned values read as words (\"RPE 6\", \"2 × 20 s\").",
+      "The session viewer shows each exercise on one line (tap it for the details) and folds long notes with \"more\". The week note opens to read, with its paragraphs and lists, and edits in the full height.",
+      "Alerts count what they show, and backup or import reminders gather in one Housekeeping row that leads to Settings. The load-spike alert says which week it means.",
+      "Offline weather is one line, metrics from Garmin or Health Connect say so and offer Import, and the habits card stays away until you have habits.",
+      "Analytics: hold a finding to hide it, Best sessions read as one plain sentence, Training days follows the screen's range, and a tapped week shows its dates.",
+    ],
+  },
+  {
     id: "2027-01-02-numbers",
     title: "The same numbers everywhere",
     points: [
