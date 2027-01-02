@@ -138,7 +138,7 @@ export function parseOutdoorAscentCsv(csvText: string): OutdoorAscentImportResul
   if (dateCol === -1 || difficultyCol === -1) {
     skipped.push({
       line: 1,
-      reason: "Missing required 'date' and/or 'difficulty' column in header - not a recognized 8a.nu export",
+      reason: "Missing required 'date' and/or 'difficulty' column in header - not a recognised 8a.nu export",
     });
     return { ascents, skipped };
   }

@@ -515,7 +515,7 @@
         class="w-10 h-10 flex items-center justify-center text-primary hover:text-primary-hover rounded-full hover:bg-surface-elevated/70 transition-colors"
         aria-label="AI Coach"
         data-tour="plan-ai"
-        title="AI Coach: change the plan, analyze, or share context"
+        title="AI Coach: change the plan, analyse, or share context"
       >
         <Icon icon="ic:baseline-auto-awesome" class="text-xl" />
       </button>

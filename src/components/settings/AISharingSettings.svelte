@@ -129,6 +129,6 @@
 
   <div class="flex items-start gap-2 p-3 rounded-control bg-surface-elevated/50">
     <Icon icon="ic:baseline-info" class="text-content-muted text-lg shrink-0 mt-0.5" />
-    <p class="text-caption text-content-muted leading-relaxed">Exercise catalog, training history, phases and test results are always included - these switches only cover the categories above.</p>
+    <p class="text-caption text-content-muted leading-relaxed">Your exercise library, training history, phases and test results are always included - these switches only cover the categories above.</p>
   </div>
 </div>

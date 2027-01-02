@@ -548,7 +548,7 @@
 
     <details class="group border-t border-border/50 pt-4">
       <summary class="flex justify-between items-center cursor-pointer list-none min-h-11 text-label font-bold text-content-subtle hover:text-content outline-none transition-colors">
-        <span>Customize tracked fields</span>
+        <span>Customise tracked fields</span>
         <Icon icon="ic:baseline-keyboard-arrow-down" class="text-lg group-open:rotate-180 transition-transform" />
       </summary>
       <div class="grid grid-cols-2 gap-2 mt-4 animate-in fade-in slide-in-from-top-2 duration-300">

@@ -114,7 +114,7 @@
 
   const MODES: { id: CoachMode; label: string; title: string }[] = [
     { id: 'generate', label: 'Change plan', title: 'Change your plan' },
-    { id: 'analyze', label: 'Analyze', title: 'Analyze past training' },
+    { id: 'analyze', label: 'Analyse', title: 'Analyse past training' },
     { id: 'context', label: 'Context', title: 'Share your context' },
     { id: 'organise', label: 'Organise', title: 'Tidy your data' },
     { id: 'nutrition', label: 'Food', title: 'Food, weight and habits' },
@@ -591,7 +591,7 @@
           </section>
 
           <section class="space-y-2.5">
-            {@render heading(mode === 'generate' ? 'Weeks the AI may change' : 'Weeks to analyze', rangeValid ? `${selectedWeekIds.length} week${selectedWeekIds.length === 1 ? '' : 's'}` : '')}
+            {@render heading(mode === 'generate' ? 'Weeks the AI may change' : 'Weeks to analyse', rangeValid ? `${selectedWeekIds.length} week${selectedWeekIds.length === 1 ? '' : 's'}` : '')}
             <div class="grid grid-cols-[1fr_auto_1fr] narrow:grid-cols-1 items-center gap-2">
               <select value={startWeek} onchange={(e) => setStart(e.currentTarget.value)} aria-label="From" class="field min-w-0">
                 {#each weekOptions as opt}<option value={opt.id}>{opt.label}</option>{/each}
@@ -638,7 +638,7 @@
               <span class="min-w-0 flex-1">
                 <span class="text-label text-content block">Prompt size: {pagesText(tokens)} <span class="text-content-subtle font-normal">({formatTokens(tokens)})</span></span>
                 <span class="text-caption text-content-subtle block">
-                  {mode === 'analyze' ? 'The sessions of the chosen weeks' : `${history.fullWeeks} week${history.fullWeeks === 1 ? '' : 's'} in full${history.summaryWeeks ? `, ${history.summaryWeeks} summarized` : ''}`} · {compact ? 'compact' : 'full'}
+                  {mode === 'analyze' ? 'The sessions of the chosen weeks' : `${history.fullWeeks} week${history.fullWeeks === 1 ? '' : 's'} in full${history.summaryWeeks ? `, ${history.summaryWeeks} summarised` : ''}`} · {compact ? 'compact' : 'full'}
                 </span>
               </span>
               <button
