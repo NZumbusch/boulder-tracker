@@ -10,10 +10,10 @@ const planned = (id: string, weekId: string, notes: string, skipped = false): Wo
 const done = (id: string, weekId: string): Workout => ({ id, status: "completed", date: "2026-10-13T18:30:00.000Z", weekId, notes: "Done", loadFactor: 100, exercises: [] }) as unknown as Workout;
 
 describe("missed sessions in the weekly history", () => {
-  it("names the planned sessions that were left undone, not the ones skipped on purpose", () => {
+  it("names the planned sessions that were left undone, the skipped ones marked (D4)", () => {
     const ws = [done("a", "2026-W41"), planned("b", "2026-W41", "Board session"), planned("c", "2026-W41", "Max hangs", true), planned("d", "2026-W40", "Core")];
     const [w40, w41] = buildWeeklyHistory(ws, [], [], ["2026-W40", "2026-W41"], undefined, { learned: NO_LEARNED, missed: { doneByImport: new Set() } });
-    expect(w41.missed).toEqual(["Board session"]);
+    expect(w41.missed).toEqual(["Board session", "Max hangs (skipped)"]);
     expect(w40).toEqual({ week: "2026-W40", sessions: 0, missed: ["Core"] });
   });
 

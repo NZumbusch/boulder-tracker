@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { ExerciseSlot, TrainingBlock, Workout } from '../types';
 import { toUtcDayIndex } from '../dateUtils';
-import { countOutcomes, doneShare, planShare, sessionFacts, sessionOutcome, shownLoad, weekFacts, type MetricsContext } from './facts';
+import { adherenceOf, countOutcomes, doneShare, planShare, recentAdherence, sessionFacts, sessionOutcome, shownLoad, weekFacts, type MetricsContext } from './facts';
 
 // 2026-W46 runs Mon 9 Nov - Sun 15 Nov.
 const WEEK = '2026-W46';
@@ -145,5 +145,26 @@ describe('% of the plan (D3)', () => {
     expect(planShare([run], ctx({ doneByImport: new Set(['run']) }))).toBe(1);
     expect(planShare([run], ctx())).toBe(0);
     expect(planShare([], ctx())).toBeUndefined();
+  });
+});
+
+describe('adherence (D4)', () => {
+  it('counts skipped as due and not done, upcoming not at all', () => {
+    const a = adherenceOf([done(), w({ exercises: [slot({ skipped: true })] }), w({ dayOfWeek: 'Monday' }), w({ dayOfWeek: 'Sunday' })].map((x) => sessionFacts(x, ctx())));
+    expect(a).toMatchObject({ done: 1, skipped: 1, missed: 1, upcoming: 1, due: 3 });
+    expect(a.share).toBeCloseTo(1 / 3);
+    expect(adherenceOf([]).share).toBeUndefined();
+  });
+
+  it('looks at the last four full weeks before this one, and says which', () => {
+    const byWeek: Record<string, Workout[]> = {
+      '2026-W46': [done({ weekId: '2026-W46' })], // this week: left out
+      '2026-W45': [done({ weekId: '2026-W45' }), w({ weekId: '2026-W45' })],
+      '2026-W42': [w({ weekId: '2026-W42', exercises: [slot({ skipped: true })] })],
+      '2026-W41': [done({ weekId: '2026-W41' })], // five weeks back: left out
+    };
+    const a = recentAdherence((id) => byWeek[id] ?? [], WEEK, ctx());
+    expect(a.weekIds).toEqual(['2026-W42', '2026-W43', '2026-W44', '2026-W45']);
+    expect(a).toMatchObject({ done: 1, missed: 1, skipped: 1, due: 3 });
   });
 });

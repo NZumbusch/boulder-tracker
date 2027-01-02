@@ -5,12 +5,11 @@
  * numbers can be read back for any window.
  *
  * - done: logged (completed), or an imported activity took its place;
- * - skipped: every exercise marked skipped - a decision, so it doesn't count against you
- *   (the same rule as the "% of planned sessions done" finding, `insights.ts`);
+ * - skipped: every exercise marked skipped - shown as skipped, and not done (D4);
  * - missed: still planned and its day is over;
  * - upcoming: still planned, today or later.
  *
- * "% done" is done / (done + missed).
+ * "% done" is done / (done + skipped + missed): the metrics layer's `doneShare`, the same as the finding and Progress.
  */
 import type { DayOfWeek, Workout } from "../types";
 import { sessionDay } from "../planning/calendarEvents";
@@ -37,10 +36,8 @@ export function countOutcomes(workouts: Workout[], ctx: OutcomeContext): Outcome
   return c;
 }
 
-/** done / (done + missed), or undefined when nothing was due. */
-export function doneShare(c: Pick<OutcomeCounts, "done" | "missed">): number | undefined {
-  return c.done + c.missed > 0 ? c.done / (c.done + c.missed) : undefined;
-}
+/** done / (done + skipped + missed), or undefined when nothing was due (the metrics layer's rule, D4). */
+export { doneShare } from "../metrics/facts";
 
 export interface AdherenceRow extends OutcomeCounts {
   key: string;

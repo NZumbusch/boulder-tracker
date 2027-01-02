@@ -18,6 +18,7 @@ import { isSkippedWorkout, workoutDay, isoDayIndex } from "../planning/weekStatu
 import { slotTypeName, slotValues } from "../exerciseSlot";
 import { parseFontGrade } from "./grades";
 import { WEEK_DAYS } from "../constants";
+import { ADHERENCE_WEEKS, recentAdherence } from "../metrics";
 import { hasTargets, isFingerSession, mixGaps, weekProgress } from "./targets";
 import { bestOfSlot } from "./exerciseProgress";
 import { blockReviewLines, blockToReview, buildBlockReview } from "./blockReview";
@@ -348,22 +349,15 @@ function retestInsight(i: InsightInputs): Insight | undefined {
 function adherenceInsights(i: InsightInputs): Insight[] {
   const out: Insight[] = [];
   const thisWeek = getWeekId(i.asOf);
-  let done = 0;
-  let missed = 0;
-  for (let k = 1, w = decrementWeekId(thisWeek); k <= 4; k++, w = decrementWeekId(w)) {
-    for (const s of i.workoutsForWeek(w)) {
-      if (s.status === "completed") done++;
-      else if (!isSkippedWorkout(s)) missed++;
-    }
-  }
-  if (done + missed >= 3) {
-    const share = done / (done + missed);
+  // The one adherence figure (lib/metrics, D4): skipped sessions are due and not done; the Progress card shows the same.
+  const a = recentAdherence(i.workoutsForWeek, thisWeek, { today: dayIndex(i.asOf), doneByImport: i.doneByImport });
+  if (a.due >= 3 && a.share !== undefined) {
     out.push({
       id: "adherence",
       group: "plan",
-      tone: share >= 0.8 ? "good" : share < i.config.adherenceLow ? "caution" : "info",
-      title: `${Math.round(share * 100)}% of planned sessions done, last 4 weeks`,
-      detail: `${done} of ${done + missed} (skipped sessions don't count against you).`,
+      tone: a.share >= 0.8 ? "good" : a.share < i.config.adherenceLow ? "caution" : "info",
+      title: `${Math.round(a.share * 100)}% of planned sessions done, last ${ADHERENCE_WEEKS} weeks`,
+      detail: `${a.done} of ${a.due}${a.skipped > 0 ? ` (${a.skipped} skipped)` : ""}.`,
       link: { kind: "panel", tab: "overview", section: "section-adherence" },
     });
   }

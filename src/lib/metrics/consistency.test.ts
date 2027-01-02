@@ -96,7 +96,7 @@ describe('one week, the same numbers everywhere', () => {
     expect(adherenceCounts(week, ctx)).toEqual(metricsCounts(facts.sessions));
   });
 
-  it.fails('Analytics, Done vs Missed: skipped is in the denominator (1.3, D4)', () => {
+  it('Analytics, Done vs Missed: skipped is in the denominator (1.3, D4)', () => {
     expect(adherenceDoneShare(adherenceCounts(week, ctx))).toBeCloseTo(metricsDoneShare(facts.counts)!);
   });
 

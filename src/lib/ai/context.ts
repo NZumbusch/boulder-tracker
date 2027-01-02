@@ -346,17 +346,18 @@ export function buildRecentWorkouts(
 }
 
 /**
- * The planned sessions of `weekIds` that weren't done and whose day is over (skipped ones left out - see
- * `lib/analytics/adherence`), one short line each, oldest first: "2026-W45 Tue: Board session".
+ * The planned sessions of `weekIds` that weren't done and whose day is over, skipped ones too, marked (D4: skipped is
+ * not done), one short line each, oldest first: "2026-W45 Tue: Board session", "2026-W45 Thu: Hangboard (skipped)".
  */
 export function buildMissedSessions(workouts: Workout[], weekIds: string[], asOf: Date, doneByImport: ReadonlySet<string>): string[] {
   const weeks = new Set(weekIds);
   const today = toUtcDayIndex(localIsoDate(asOf));
   return workouts
-    .filter((w) => w.status === "planned" && weeks.has(w.weekId) && sessionOutcome(w, { today, doneByImport }) === "missed")
-    .map((w) => ({ w, day: sessionDay(w) ?? Infinity }))
+    .map((w) => ({ w, outcome: w.status === "planned" && weeks.has(w.weekId) ? sessionOutcome(w, { today, doneByImport }) : undefined }))
+    .filter((x) => x.outcome === "missed" || x.outcome === "skipped")
+    .map((x) => ({ ...x, day: sessionDay(x.w) ?? Infinity }))
     .sort((a, b) => a.day - b.day || a.w.weekId.localeCompare(b.w.weekId))
-    .map(({ w }) => `${w.weekId}${w.dayOfWeek ? ` ${w.dayOfWeek.slice(0, 3)}` : ""}: ${w.notes?.trim() || "Session"}`);
+    .map(({ w, outcome }) => `${w.weekId}${w.dayOfWeek ? ` ${w.dayOfWeek.slice(0, 3)}` : ""}: ${w.notes?.trim() || "Session"}${outcome === "skipped" ? " (skipped)" : ""}`);
 }
 
 /** Completed workouts whose `weekId` falls in `weekIds` - "Analyze Past"'s own scoped window, full detail (not just names). */

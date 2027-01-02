@@ -20,7 +20,7 @@
  * A week's sessions are `trainingState.getWorkoutsForWeek(weekId)` (Plan B and projected sessions already applied).
  */
 import type { TrainingBlock, Workout } from "../types";
-import { toUtcDayIndex } from "../dateUtils";
+import { decrementWeekId, toUtcDayIndex } from "../dateUtils";
 import { sessionDay } from "../planning/calendarEvents";
 import { isSkippedWorkout } from "../planning/weekStatus";
 import { estimateSessionDuration, sessionDuration, type LearnedDurations } from "../planning/sessionDuration";
@@ -139,6 +139,35 @@ export function countOutcomes(facts: readonly Pick<SessionFacts, "outcome">[]): 
 export function doneShare(c: Pick<OutcomeCounts, "done" | "missed" | "skipped">): number | undefined {
   const due = c.done + c.missed + c.skipped;
   return due > 0 ? c.done / due : undefined;
+}
+
+/** How many weeks "recently" means for adherence: the last four full weeks, the same window everywhere it is shown. */
+export const ADHERENCE_WEEKS = 4;
+
+export interface Adherence extends OutcomeCounts {
+  /** The sessions that were due: done + skipped + missed (D4). */
+  due: number;
+  /** done / due; undefined when nothing was due. */
+  share?: number;
+  /** The full weeks it covers, oldest first (`recentAdherence`); empty for a set of sessions given directly. */
+  weekIds: string[];
+}
+
+/** Adherence over the sessions given (D4: skipped is not done); the caller says which window they are. */
+export function adherenceOf(facts: readonly Pick<SessionFacts, "outcome">[], weekIds: string[] = []): Adherence {
+  const c = countOutcomes(facts);
+  const share = doneShare(c);
+  return { ...c, due: c.done + c.skipped + c.missed, ...(share !== undefined ? { share } : {}), weekIds };
+}
+
+/**
+ * Adherence over the last `weeks` full weeks before `thisWeek` - the one recent figure, shown with its window ("last 4
+ * weeks: 9 of 12"). `workoutsFor` is `trainingState.getWorkoutsForWeek`.
+ */
+export function recentAdherence(workoutsFor: (weekId: string) => readonly Workout[], thisWeek: string, ctx: Pick<MetricsContext, "today" | "doneByImport">, weeks = ADHERENCE_WEEKS): Adherence {
+  const weekIds: string[] = [];
+  for (let k = 0, w = decrementWeekId(thisWeek); k < weeks; k++, w = decrementWeekId(w)) weekIds.unshift(w);
+  return adherenceOf(weekIds.flatMap((id) => workoutsFor(id).map((w) => ({ outcome: sessionOutcome(w, ctx) }))), weekIds);
 }
 
 export interface WeekFacts {

@@ -96,13 +96,14 @@ describe("plan insights", () => {
     expect(buildInsights(inputs(ws, types)).some((i) => i.id.startsWith("stale-"))).toBe(false);
   });
 
-  it("reports four-week adherence, leaving out skipped sessions", () => {
+  it("reports four-week adherence, skipped sessions counted as not done (D4)", () => {
     const prev = (d: number, status: "completed" | "planned", skipped = false) =>
       ({ id: `p${d}${status}`, status, date: status === "completed" ? new Date(2026, 9, d, 12).toISOString() : null, weekId: getWeekId(new Date(2026, 9, d, 12)), loadFactor: 0, exercises: [{ id: "x", typeId: "t", prescribed: {}, ...(skipped ? { skipped: true } : {}) }] }) as unknown as Workout;
     const ws = [prev(1, "completed"), prev(2, "completed"), prev(3, "planned"), prev(4, "planned", true)];
     const a = buildInsights(inputs(ws)).find((i) => i.id === "adherence");
     // Oct 1-4 is the week before this one (W40); 2 done, 1 missed, 1 skipped
-    expect(a?.title).toBe("67% of planned sessions done, last 4 weeks");
+    expect(a?.title).toBe("50% of planned sessions done, last 4 weeks");
+    expect(a?.detail).toBe("2 of 4 (1 skipped).");
   });
 });
 

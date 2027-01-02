@@ -26,11 +26,11 @@ describe("sessionOutcome", () => {
 });
 
 describe("counts", () => {
-  it("add up, and % done leaves skipped and upcoming out", () => {
+  it("add up, and % done counts skipped as not done and leaves upcoming out (D4)", () => {
     const c = countOutcomes([w({ status: "completed", date: "2026-11-10T18:00:00.000Z" }), w({}), w({ dayOfWeek: "Sunday" }), w({ exercises: [{ skipped: true } as never] })], { today: TUE + 2, doneByImport: NONE });
     expect(c).toEqual({ done: 1, skipped: 1, missed: 1, upcoming: 1 });
-    expect(doneShare(c)).toBe(0.5);
-    expect(doneShare({ done: 0, missed: 0 })).toBeUndefined();
+    expect(doneShare(c)).toBeCloseTo(1 / 3);
+    expect(doneShare({ done: 0, missed: 0, skipped: 0 })).toBeUndefined();
   });
 });
 

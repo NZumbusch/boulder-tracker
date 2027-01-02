@@ -5,7 +5,8 @@
   import { getWeekDates, toUtcDayIndex } from '../../../lib/dateUtils';
   import { sessionOutcome } from '../../../lib/analytics/adherence';
   import { WEEK_DAYS } from '../../../lib/constants';
-  import { latestBenchmarks, sendsSummary, consistency } from '../../../lib/analytics/progress';
+  import { latestBenchmarks, sendsSummary, weekStreak } from '../../../lib/analytics/progress';
+  import { ADHERENCE_WEEKS, recentAdherence } from '../../../lib/metrics';
   import { plannedTestsByType, testStatuses } from '../../../lib/benchmarks/testSlot';
   import InfoButton from '../../common/InfoButton.svelte';
   import { pastGoals, daysUntilGoal } from '../../../lib/goals/goals';
@@ -33,7 +34,10 @@
     return formatDay(new Date(start.getTime() + i * 86400000).toISOString().slice(0, 10), { weekday: 'short' });
   }
   const sends = $derived(sendsSummary(trainingState.outdoorAscents, data.asOf));
-  const consistencyStats = $derived(consistency(trainingState.workouts, data.asOf));
+  // The one recent adherence figure (lib/metrics, D4): the last four full weeks, skipped counted as not done - the
+  // same number as the Analytics finding. The streak is a different question, so it sits on its own line.
+  const recent = $derived(recentAdherence((id) => trainingState.getWorkoutsForWeek(id), data.currentWeekId, trainingState.metricsContext));
+  const streak = $derived(weekStreak(trainingState.workouts, data.asOf));
   const lastTrip = $derived.by(() => {
     const trip = pastGoals(trainingState.goals, data.todayIso).find((g) => g.kind === 'trip');
     if (!trip || -daysUntilGoal({ ...trip, date: trip.endDate ?? trip.date }, data.todayIso) > trainingState.tunable('trips.lastTripDays')) return undefined;
@@ -43,16 +47,18 @@
   const showRetest = $derived(trainingState.homeDetails['progress.retest'] && watch.length > 0);
   const nothingPlanned = $derived(watch.some((w) => w.due) && !watch.some((w) => w.scheduled));
   const showSends = $derived(trainingState.homeDetails['progress.sends'] && sends.last);
-  const showConsistency = $derived(trainingState.homeDetails['progress.consistency'] && consistencyStats.due > 0);
+  const showConsistency = $derived(trainingState.homeDetails['progress.consistency'] && (recent.due > 0 || streak > 1));
 </script>
 
 <div class="card space-y-3">
   <SectionHeader label="Progress" subtitle="Consistency, tests and sends" />
   {#if showConsistency}
-    <div class="flex items-baseline justify-between gap-3">
-      <p class="text-body text-content"><span class="text-metric tabular-nums">{consistencyStats.done}</span>{' '}<span class="text-content-subtle">of the last {consistencyStats.due} sessions done</span></p>
-      {#if consistencyStats.weekStreak > 1}
-        <span class="text-label text-success shrink-0">{consistencyStats.weekStreak}-week streak</span>
+    <div class="space-y-0.5">
+      {#if recent.due > 0}
+        <p class="text-body text-content"><span class="text-content-subtle">Last {ADHERENCE_WEEKS} weeks:</span>{' '}<span class="text-metric tabular-nums">{recent.done}</span>{' '}<span class="text-content-subtle">of {recent.due} planned sessions done{recent.skipped > 0 ? ` (${recent.skipped} skipped)` : ''}</span></p>
+      {/if}
+      {#if streak > 1}
+        <p class="text-caption text-content-subtle tabular-nums">{streak} weeks in a row with a session</p>
       {/if}
     </div>
   {/if}

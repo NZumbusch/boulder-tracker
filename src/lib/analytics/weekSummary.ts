@@ -36,11 +36,11 @@ export interface WeeklyHistoryOptions {
   missed?: { doneByImport: ReadonlySet<string> };
 }
 
-/** The names of the planned sessions in `week` that were left undone: planned, not skipped on purpose. */
+/** The names of the planned sessions in `week` that were left undone; skipped ones too, marked (D4: skipped is not done). */
 function missedSessions(workouts: Workout[], week: string, doneByImport: ReadonlySet<string>): string[] {
   return workouts
-    .filter((w) => w.status === "planned" && w.weekId === week && !isSkippedWorkout(w) && !doneByImport.has(w.id))
-    .map((w) => w.notes?.trim() || "Session");
+    .filter((w) => w.status === "planned" && w.weekId === week && !doneByImport.has(w.id))
+    .map((w) => `${w.notes?.trim() || "Session"}${isSkippedWorkout(w) ? " (skipped)" : ""}`);
 }
 
 /**

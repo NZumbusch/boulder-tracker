@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import type { Benchmark, BenchmarkView, OutdoorAscent, ValueDef, Workout } from "../types";
-import { benchmarkChanges, consistency, latestBenchmarks, retestDue, sendsSummary } from "./progress";
+import { benchmarkChanges, latestBenchmarks, retestDue, sendsSummary, weekStreak } from "./progress";
 import { toUtcDayIndex } from "../dateUtils";
 
 const asOf = new Date("2026-09-23T12:00:00Z"); // Wednesday of 2026-W39
@@ -40,29 +40,14 @@ describe("sendsSummary", () => {
   });
 });
 
-describe("consistency", () => {
+describe("weekStreak", () => {
   const w = (weekId: string, dayOfWeek: string, status: "planned" | "completed") =>
     ({ id: weekId + dayOfWeek + status, weekId, dayOfWeek, status, date: status === "completed" ? "2026-09-01" : null, loadFactor: 0, exercises: [] }) as unknown as Workout;
 
-  it("counts due sessions done and ignores what hasn't happened yet", () => {
-    const c = consistency(
-      [
-        w("2026-W38", "Monday", "completed"),
-        w("2026-W38", "Thursday", "planned"), // missed
-        w("2026-W39", "Monday", "completed"),
-        w("2026-W39", "Friday", "planned"), // not due yet
-        w("2026-W40", "Monday", "planned"), // future
-      ],
-      asOf,
-    );
-    expect(c).toMatchObject({ done: 2, due: 3 });
-  });
-
-  it("counts the weekly streak back from this week", () => {
-    const c = consistency([w("2026-W37", "Monday", "completed"), w("2026-W38", "Monday", "completed"), w("2026-W39", "Monday", "completed")], asOf);
-    expect(c.weekStreak).toBe(3);
-    const gap = consistency([w("2026-W36", "Monday", "completed"), w("2026-W38", "Monday", "completed")], asOf);
-    expect(gap.weekStreak).toBe(1);
+  it("counts the weeks in a row with a session, back from this week", () => {
+    expect(weekStreak([w("2026-W37", "Monday", "completed"), w("2026-W38", "Monday", "completed"), w("2026-W39", "Monday", "completed")], asOf)).toBe(3);
+    expect(weekStreak([w("2026-W36", "Monday", "completed"), w("2026-W38", "Monday", "completed")], asOf)).toBe(1);
+    expect(weekStreak([w("2026-W38", "Monday", "planned")], asOf)).toBe(0);
   });
 });
 

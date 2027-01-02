@@ -429,9 +429,10 @@
       planB: planBDays.has(i),
     }));
   });
-  const doneCount = $derived(countedWorkouts.filter((w) => w.status === 'completed').length);
   // The week's numbers from the metrics layer, over the sessions that count (in Plan B mode, as Plan B sees it).
   const listFacts = $derived(trainingState.selectedWeekId ? weekFacts(trainingState.selectedWeekId, countedWorkouts, trainingState.metricsContext) : undefined);
+  // Done as everywhere (lib/metrics): logged, or an imported activity took its place.
+  const doneCount = $derived(listFacts?.counts.done ?? 0);
   const loadTotal = $derived(listFacts && listFacts.load.planned + listFacts.load.done > 0 ? listFacts.load : undefined);
   /** The date of a weekday of the selected week. */
   const dateOfDay = (day: DayOfWeek) => weekDayIsos(trainingState.selectedWeekId!)[WEEK_DAYS.indexOf(day)];

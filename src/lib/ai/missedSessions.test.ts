@@ -8,7 +8,7 @@ const w = (over: Partial<Workout>): Workout =>
 describe("buildMissedSessions", () => {
   const asOf = new Date(2026, 10, 12, 12); // Thursday of 2026-W46
 
-  it("lists planned sessions whose day is over, oldest first, leaving out done, skipped and upcoming ones", () => {
+  it("lists planned sessions whose day is over, oldest first, skipped ones marked, leaving out done and upcoming ones", () => {
     const list = [
       w({ notes: "Hangboard", dayOfWeek: "Wednesday" }),
       w({ notes: "Board", dayOfWeek: "Monday" }),
@@ -17,6 +17,6 @@ describe("buildMissedSessions", () => {
       w({ notes: "Skipped", exercises: [{ skipped: true } as never] }),
       w({ notes: "Other week", weekId: "2026-W40" }),
     ];
-    expect(buildMissedSessions(list, ["2026-W46"], asOf, new Set())).toEqual(["2026-W46 Mon: Board", "2026-W46 Wed: Hangboard"]);
+    expect(buildMissedSessions(list, ["2026-W46"], asOf, new Set())).toEqual(["2026-W46 Mon: Board", "2026-W46 Tue: Skipped (skipped)", "2026-W46 Wed: Hangboard"]);
   });
 });

@@ -4,7 +4,6 @@ import { buildSeries, defaultMetric, isImprovement, metricPoints, primaryText, t
 import { formatFieldValue, primaryField } from "../benchmarks/model";
 import { decrementWeekId, getWeekId, toUtcDayIndex } from "../dateUtils";
 import { parseFontGrade } from "./grades";
-import { isoDayIndex, workoutDay } from "../planning/weekStatus";
 
 export interface BenchmarkProgress {
   /** The series (a test done one way) - unique per row. */
@@ -111,45 +110,20 @@ export function sendsSummary(ascents: OutdoorAscent[], asOf: Date): SendsSummary
   return { last: sorted[0], hardest, countThisSeason: season.length };
 }
 
-export interface Consistency {
-  /** Of the last `window` sessions that were due, how many were done. */
-  done: number;
-  due: number;
-  /** Consecutive weeks, up to this one (or last, if this week has nothing logged yet), with at least one logged session. */
-  weekStreak: number;
-}
-
-/** How many past sessions the consistency figure looks back over. */
-export const CONSISTENCY_WINDOW = 14;
-
 /**
- * Consistency from the stored workouts. A session is "due" once its day has
- * passed (or it's been logged); logged ones count as done, whether or not
- * they were planned. Skipped sessions count as due and not done - skipping
- * is honest, but it's still a session that didn't happen.
+ * Weeks in a row, up to this one (or last, if this week has nothing logged yet), with at least one logged session -
+ * "weeks in a row with a session". How many planned sessions were done is `recentAdherence` (lib/metrics).
  */
-export function consistency(workouts: Workout[], asOf: Date): Consistency {
+export function weekStreak(workouts: readonly Workout[], asOf: Date): number {
   const currentWeekId = getWeekId(asOf);
-  const todayIndex = (asOf.getUTCDay() + 6) % 7;
-  const due = workouts.filter((w) => {
-    if (w.status === "completed") return true;
-    if (w.weekId < currentWeekId) return true;
-    if (w.weekId > currentWeekId) return false;
-    const day = workoutDay(w);
-    return day !== undefined && isoDayIndex(day) < todayIndex;
-  });
-  const order = (w: Workout) => `${w.weekId}-${workoutDay(w) ? isoDayIndex(workoutDay(w)!) : 9}`;
-  const recent = due.sort((a, b) => order(b).localeCompare(order(a))).slice(0, CONSISTENCY_WINDOW);
-
   const weeksWithSessions = new Set(workouts.filter((w) => w.status === "completed").map((w) => w.weekId));
   let week = weeksWithSessions.has(currentWeekId) ? currentWeekId : decrementWeekId(currentWeekId);
-  let weekStreak = 0;
+  let streak = 0;
   while (weeksWithSessions.has(week)) {
-    weekStreak++;
+    streak++;
     week = decrementWeekId(week);
   }
-
-  return { done: recent.filter((w) => w.status === "completed").length, due: recent.length, weekStreak };
+  return streak;
 }
 
 export interface BenchmarkChangeSeries {

@@ -54,7 +54,7 @@
   <div class="min-w-0">
     <h3 class="text-section uppercase text-content-muted">Done vs Missed</h3>
     <p class="text-caption text-content-subtle mt-0.5">
-      {#if anyDue}<span class="text-content tabular-nums">{pct(share)}</span> of planned sessions done · {totals.done} done, {totals.missed} missed, {totals.skipped} skipped{:else}Planned sessions: done, skipped or missed{/if}
+      {#if anyDue}<span class="text-content tabular-nums">{pct(share)}</span> of planned sessions done in this window · {totals.done} done, {totals.missed} missed, {totals.skipped} skipped{:else}Planned sessions: done, skipped or missed{/if}
     </p>
   </div>
 
@@ -175,7 +175,7 @@
         {/if}
       </div>
     </div>
-    <p class="text-caption text-content-subtle">Skipped sessions (every exercise marked skipped) don't count against you. Sessions still ahead are left out.</p>
+    <p class="text-caption text-content-subtle">Skipped sessions (every exercise marked skipped) are shown apart, and count as not done. Sessions still ahead are left out.</p>
   {/if}
 
   <ChartTable
