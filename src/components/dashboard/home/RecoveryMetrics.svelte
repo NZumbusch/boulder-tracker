@@ -1,5 +1,5 @@
 <script lang="ts">
-  /** Daily metrics quick-entry (well-known ids only): today's value, a 7-day sparkline, HRV vs baseline and the bodyweight trend. */
+  /** Sleep, HRV and resting heart rate, as a section of the readiness sheet: today's value to type or import, a 7-day sparkline and how it compares. Bodyweight is in Home's Check in. */
   import { trainingState } from '../../../lib/state.svelte';
   import type { HomeData } from './homeData.svelte';
   import type { DailyMetricEntry } from '../../../lib/types';
@@ -14,7 +14,7 @@
   import { tick } from 'svelte';
   import Icon from '@iconify/svelte';
 
-  let { data }: { data: HomeData } = $props();
+  let { data, onLeave }: { data: HomeData; /** Called before this opens another screen, so the sheet it sits in closes. */ onLeave?: () => void } = $props();
 
   const hrvBaseline = $derived(data.hrvBaseline);
   const todaysMetric = (metricId: string) => data.todaysMetric(metricId);
@@ -47,7 +47,6 @@
     { id: 'steps', label: 'Steps', unit: '' },
   ];
   const watchLine = $derived.by(() => {
-    if (!trainingState.homeDetails['metrics.watch']) return null;
     const all = loggedMetrics(trainingState.dailyMetrics);
     const parts: string[] = [];
     let latestDate = '';
@@ -63,7 +62,10 @@
   /** The import that brings a metric: Health Connect runs where it is on, otherwise its page (a Garmin export is a file to pick). */
   function runImport(source: MetricSource) {
     if (source === 'health-connect' && healthConnect.supported && healthConnect.enabled) void healthConnect.importNow();
-    else trainingState.uiStore.openSettingsPage(source === 'garmin' ? 'activityImport' : 'healthConnect');
+    else {
+      onLeave?.();
+      trainingState.uiStore.openSettingsPage(source === 'garmin' ? 'activityImport' : 'healthConnect');
+    }
   }
   let editingMetricId = $state<string | null>(null);
   let draftValue = $state('');
@@ -127,8 +129,8 @@
   }
 </script>
 
-<div class="card space-y-1" bind:this={cardEl}>
-  <SectionHeader label="Metrics" subtitle="Log how you slept and recovered" />
+<section class="space-y-1" bind:this={cardEl}>
+  <SectionHeader label="Sleep and recovery" />
   <div class="divide-y divide-border">
   {#each QUICK_METRICS as def}
     {@const entry = todaysMetric(def.id)}
@@ -160,7 +162,7 @@
         {/if}
         {#if !entry && from && editingMetricId !== def.id}
           <p class="text-caption text-content-subtle tabular-nums">from {SOURCE_NAME[from.source]} · last {formatDay(from.last, { weekday: 'short' })}</p>
-        {:else if def.id === 'hrv' && hrvDelta !== undefined && hrvBaseline !== undefined && trainingState.homeDetails['metrics.hrvBaseline']}
+        {:else if def.id === 'hrv' && hrvDelta !== undefined && hrvBaseline !== undefined}
           <p class="text-caption tabular-nums {hrvDelta < -trainingState.readinessConfig.hrvDip ? 'text-status-caution' : 'text-content-subtle'}">
             {hrvDelta >= 0 ? '+' : '−'}{Math.abs(Math.round(hrvDelta * 100))}% vs your 14-day average ({Math.round(hrvBaseline)})
           </p>
@@ -182,7 +184,7 @@
           </p>
         {/if}
       </div>
-      {#if spark.length > 1 && trainingState.homeDetails['metrics.sparklines']}
+      {#if spark.length > 1}
         {@const path = sparkPath(spark.map((v) => v.value))}
         {@const color = METRIC_COLOR[def.id] ?? 'var(--color-content-muted)'}
         <svg class="w-20 h-8 shrink-0 overflow-visible" viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label={sparkSummary(def.name, spark.map((v) => v.value))}>
@@ -198,4 +200,4 @@
       From your watch{watchLine.date === data.todayIso ? '' : `, ${watchLine.date}`}: {watchLine.text}
     </p>
   {/if}
-</div>
+</section>

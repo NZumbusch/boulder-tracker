@@ -3,7 +3,10 @@
   import { formatClockText } from '../../../lib/timeFormat';
   import PainHeadsUp from '../../health/PainHeadsUp.svelte';
   import { openSessionActions } from '../../../lib/sessionActions.svelte';
-  /** Today's planned sessions (tap to open, Start to go live), and this week's missed ones. */
+  /**
+   * Today: the planned sessions (tap to open, Start to go live) and, as the card's last line, how ready you are - one
+   * line (lib/home/readinessLine) that opens the whole breakdown.
+   */
   import { trainingState } from '../../../lib/state.svelte';
   import type { HomeData } from './homeData.svelte';
   import type { Workout } from '../../../lib/types';
@@ -18,8 +21,23 @@
   import ListRow from '../../common/ListRow.svelte';
   import Icon from '@iconify/svelte';
   import { formatDay, formatMinutes } from '../../../lib/format';
+  import { readinessLine } from '../../../lib/home/readinessLine';
+  import type { ReadinessStatus } from '../../../lib/analytics/readiness';
 
-  let { data }: { data: HomeData } = $props();
+  let { data, showReadiness, onReadiness }: {
+    data: HomeData;
+    /** Off while nothing is logged at all: a line that only says "no data" helps nobody new. */
+    showReadiness: boolean;
+    onReadiness: () => void;
+  } = $props();
+
+  const ready = $derived(readinessLine(data.readiness, data.todayIso));
+  const TONE: Record<ReadinessStatus, { text: string; dot: string }> = {
+    good: { text: 'text-status-good', dot: 'bg-status-good' },
+    caution: { text: 'text-status-caution', dot: 'bg-status-caution' },
+    risk: { text: 'text-status-risk', dot: 'bg-status-risk' },
+    neutral: { text: 'text-content-muted', dot: 'bg-status-neutral' },
+  };
 
   // An undecided Plan B offers both plans today - whichever is started or
   // log decides it. A decided one shows only the chosen plan.
@@ -52,26 +70,21 @@
 <div class="card space-y-1">
   <SectionHeader
     label="Today"
-    info="load"
-    subtitle={undecidedToday ? 'Plan A or Plan B - start either one' : todaysWorkouts.length > 0 ? `${todaysWorkouts.length} session${todaysWorkouts.length === 1 ? '' : 's'} planned` : undefined}
+    subtitle={undecidedToday ? 'Plan A or Plan B - start either one' : todaysWorkouts.length > 1 ? `${todaysWorkouts.length} sessions planned` : undefined}
   />
   <div class="divide-y divide-border">
   {#each todaysWorkouts as workout}
     {@const isThisRunning = trainingState.sessionStore.isRunning(workout.id)}
     {@const summary = summarizeSession(workout, trainingState.exerciseTypes, trainingState.learnedDurations)}
-    {@const showTime = trainingState.homeDetails['today.time']}
-    {@const showLoad = trainingState.homeDetails['today.load'] && summary.plannedLoad > 0}
     <ListRow
       title={workout.notes || 'Session'}
       meta={joinParts(
         workout.planB && `Plan ${workout.planB.side}`,
-        showTime && summary.startTime && formatClockText(summary.startTime, trainingState.clock12),
-        showTime && `${summary.estimated ? '~' : ''}${formatMinutes(summary.minutes)}`,
+        summary.startTime && formatClockText(summary.startTime, trainingState.clock12),
+        `${summary.estimated ? '~' : ''}${formatMinutes(summary.minutes)}`,
         workout.location,
-        `${workout.exercises.length} exercise${workout.exercises.length === 1 ? '' : 's'}`,
-        showLoad && `load ${summary.plannedLoad}`,
       )}
-      detail={trainingState.homeDetails['today.exercises'] && summary.exerciseNames.length > 0
+      detail={summary.exerciseNames.length > 0
         ? `${summary.exerciseNames.join(' · ')}${summary.moreExercises > 0 ? ` +${summary.moreExercises} more` : ''}`
         : undefined}
       muted={!!workout.planB && !workout.planB.active}
@@ -103,7 +116,7 @@
           <p class="text-caption text-content-subtle truncate">Next: {nextWhen} · {next.workout.notes || 'Session'}</p>
         {/if}
       </div>
-      <button onclick={() => trainingState.navigate('add')} class="btn btn-secondary shrink-0">Start a session</button>
+      <button onclick={() => trainingState.navigate('add')} class="btn btn-secondary shrink-0">Log</button>
     </div>
   {/each}
   </div>
@@ -128,5 +141,12 @@
         </div>
       {/if}
     </div>
+  {/if}
+  {#if showReadiness}
+    <button onclick={onReadiness} class="tap w-full min-h-11 flex items-start gap-2 pt-2.5 pb-1 text-left border-t border-border/60" aria-label="Readiness: {ready.lead}{ready.rest ? `, ${ready.rest}` : ''}. Why this score" data-tour="home-readiness">
+      <span class="text-body h-[1lh] shrink-0 flex items-center" aria-hidden="true"><span class="w-2 h-2 rounded-full {TONE[data.readiness.status].dot}"></span></span>
+      <span class="min-w-0 flex-1 text-body text-content-muted"><span class="font-semibold tabular-nums {TONE[data.readiness.status].text}">{ready.lead}</span>{ready.rest ? ` · ${ready.rest}` : ''}</span>
+      <span class="text-body h-[1lh] shrink-0 flex items-center"><Icon icon="ic:baseline-chevron-right" class="text-content-subtle text-lg" /></span>
+    </button>
   {/if}
 </div>

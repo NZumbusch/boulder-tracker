@@ -231,6 +231,13 @@ export interface ReadinessResult {
   /** 0-100, or `undefined` when literally no input was usable (a brand-new install with nothing logged). */
   score: number | undefined;
   status: ReadinessStatus;
+  /**
+   * What cost the most points, in two or three words ("fingers tired", "short sleep"), for the one-line form on Home
+   * (`lib/home/readinessLine`). The same clause that leads `advice`. Absent when nothing stands out.
+   */
+  cause?: string;
+  /** Readings that exist but have none today, by the day of the last one ("sleep or HRV", "2026-12-28"). Never-logged ones are only in `confidence`. */
+  stale?: { names: string; day: string }[];
   /** Describes state and its implication; deliberately never issues a training instruction - the athlete has context the app doesn't. */
   advice: string;
   inputsUsed: { fatigue: boolean; acwr: boolean; sleep: boolean; hrv: boolean; pain: boolean };
@@ -348,6 +355,11 @@ function orList(names: string[]): string {
   return names.length <= 1 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} or ${names.at(-1)}`;
 }
 
+/** "fingers", "fingers and arms", "fingers, arms and core". */
+function andList(names: string[]): string {
+  return names.length <= 1 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+}
+
 function capitalize(s: string): string {
   return s.length > 0 ? s.charAt(0).toUpperCase() + s.slice(1) : s;
 }
@@ -370,52 +382,52 @@ function buildAdvice(config: ReadinessConfig, args: {
   pain?: { level: number; label: string };
   tired?: TiredArea[];
   penalties: ReadinessResult["penalties"];
-}): string {
+}): { advice: string; cause?: string } {
   const p = args.penalties;
   // Each clause with the points it stands for; the sort is stable, so equal ones keep this order.
-  const weighted: { text: string; cost: number }[] = [];
-  const clauses = { push: (text: string, cost = 0) => weighted.push({ text, cost }) };
+  const weighted: { text: string; short: string; cost: number }[] = [];
+  const clauses = { push: (text: string, short: string, cost = 0) => weighted.push({ text, short, cost }) };
 
   // One area still tired is worth saying even when the whole reads fine: "arms are still tired (7.1): go easy on pulling".
   if (args.tired && args.tired.length > 0) {
     const names = args.tired.map((t) => `${t.label} (${t.value.toFixed(1)})`);
     const list = names.length === 1 ? names[0] : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
-    clauses.push(`${list} ${args.tired.length === 1 && (args.tired[0].axis === "core" || args.tired[0].axis === "systemic") ? "is" : "are"} still tired: ${args.tired.map((t) => AREA_HINT[t.axis]).join(", ")}`, Math.max(p.area, p.fatigue));
+    clauses.push(`${list} ${args.tired.length === 1 && (args.tired[0].axis === "core" || args.tired[0].axis === "systemic") ? "is" : "are"} still tired: ${args.tired.map((t) => AREA_HINT[t.axis]).join(", ")}`, `${andList(args.tired.map((t) => t.label))} tired`, Math.max(p.area, p.fatigue));
   }
 
   if (args.fatigueUsed && args.fatigueComposite! >= 7) {
-    clauses.push(args.fatigueFingers === false ? "whole-body fatigue is elevated" : "finger and whole-body fatigue are elevated", p.fatigue);
+    clauses.push(args.fatigueFingers === false ? "whole-body fatigue is elevated" : "finger and whole-body fatigue are elevated", "fatigue high", p.fatigue);
   } else if (args.fatigueUsed && p.fatigue >= MODERATE_FATIGUE_COST && !(args.tired && args.tired.length > 0)) {
     // Not "elevated", but it is what the score lost most to: say so rather than lead with something that cost nothing.
-    clauses.push(`fatigue from recent sessions is moderate (${args.fatigueComposite!.toFixed(1)}/10)`, p.fatigue);
+    clauses.push(`fatigue from recent sessions is moderate (${args.fatigueComposite!.toFixed(1)}/10)`, "some fatigue left", p.fatigue);
   } else if (args.fatigueUsed && args.fatigueComposite! <= 3) {
-    clauses.push(args.fatigueFingers === false ? "fatigue is low - you feel fresh" : "fatigue is low - fingers and whole body feel fresh");
+    clauses.push(args.fatigueFingers === false ? "fatigue is low - you feel fresh" : "fatigue is low - fingers and whole body feel fresh", "fresh");
   }
 
   if (args.acwrUsed && args.acwr.ratio! > config.acwrHighRisk) {
-    clauses.push("the last week was well above your usual load", p.acwr);
+    clauses.push("the last week was well above your usual load", "load well above usual", p.acwr);
   } else if (args.acwrUsed && args.acwr.ratio! < 0.8) {
-    clauses.push("the last week was well below your usual load");
+    clauses.push("the last week was well below your usual load", "load well below usual");
   }
 
   if (args.sleepUsed && args.sleep !== undefined && args.sleep < config.sleepLow) {
-    clauses.push("sleep score is below usual", p.sleep);
+    clauses.push("sleep score is below usual", "poor sleep", p.sleep);
   } else if (args.sleepUsed && args.sleep === undefined && args.sleepHours! < config.sleepShortHours) {
-    clauses.push(`sleep was short (${args.sleepHours!.toFixed(1)} h${args.napHours > 0 ? " with naps" : ""})`, p.sleep);
+    clauses.push(`sleep was short (${args.sleepHours!.toFixed(1)} h${args.napHours > 0 ? " with naps" : ""})`, "short sleep", p.sleep);
   }
 
   if (args.hrvUsed && args.hrvDipPct > config.hrvDip) {
-    clauses.push("HRV is down from your 14-day baseline", p.hrv);
+    clauses.push("HRV is down from your 14-day baseline", "HRV down", p.hrv);
   }
 
   if (args.painUsed && args.pain && args.pain.level >= 3) {
-    clauses.push(`your ${inSentence(args.pain.label)} is still at ${Math.round(args.pain.level)}/10`, p.pain);
+    clauses.push(`your ${inSentence(args.pain.label)} is still at ${Math.round(args.pain.level)}/10`, `${inSentence(args.pain.label)} ${Math.round(args.pain.level)}/10`, p.pain);
   }
 
-  if (weighted.length === 0) return "Fatigue and load look manageable.";
+  if (weighted.length === 0) return { advice: "Fatigue and load look manageable." };
 
-  const [first, ...rest] = [...weighted].sort((a, b) => b.cost - a.cost).map((c) => c.text);
-  return rest.length > 0 ? `${capitalize(first)}; ${rest.join("; ")}.` : `${capitalize(first)}.`;
+  const sorted = [...weighted].sort((a, b) => b.cost - a.cost);
+  return { advice: `${capitalize(sorted.map((c) => c.text).join("; "))}.`, cause: sorted[0].short };
 }
 
 function buildConfidence(
@@ -424,7 +436,7 @@ function buildConfidence(
   use: ReadinessConfig["use"],
   lastSeen: ReadinessInputs["lastSeen"] = {},
   hrvToday = false,
-): string {
+): Pick<ReadinessResult, "confidence" | "stale"> {
   const present: string[] = [];
   const missing: string[] = [];
   /** Inputs that had readings, just none today: by the day of the last one. */
@@ -456,14 +468,16 @@ function buildConfidence(
   if (inputsUsed.pain) present.push("open pain");
 
   const allOn = use.fatigue && use.acwr && use.sleep && use.hrv;
-  if (missing.length === 0 && stale.size === 0 && allOn) return "Full picture - fatigue, load ratio, sleep and HRV all available.";
-  if (missing.length === 0 && stale.size === 0 && present.length > 0) return `${capitalize(present.join(", "))} - everything you've switched on.`;
-  if (present.length === 0 && stale.size === 0) return "No inputs available yet.";
-  const gaps = [
-    ...[...stale].sort(([a], [b]) => a.localeCompare(b)).map(([day, names]) => `no ${orList(names)} since ${formatDay(day, { weekday: "short" })}`),
-    ...(missing.length ? [`no ${missing.join(", ")} yet`] : []),
-  ];
-  return present.length === 0 ? `${capitalize(gaps.join("; "))}.` : `${capitalize(present.join(", "))} only - ${gaps.join("; ")}.`;
+  const none = missing.length === 0 && stale.size === 0;
+  if (none && allOn) return { confidence: "Full picture - fatigue, load ratio, sleep and HRV all available." };
+  if (none && present.length > 0) return { confidence: `${capitalize(present.join(", "))} - everything you've switched on.` };
+  if (present.length === 0 && stale.size === 0) return { confidence: "No inputs available yet." };
+  const since = [...stale].sort(([a], [b]) => a.localeCompare(b)).map(([day, names]) => ({ names: orList(names), day }));
+  const gaps = [...since.map((g) => `no ${g.names} since ${formatDay(g.day, { weekday: "short" })}`), ...(missing.length ? [`no ${missing.join(", ")} yet`] : [])];
+  return {
+    confidence: present.length === 0 ? `${capitalize(gaps.join("; "))}.` : `${capitalize(present.join(", "))} only - ${gaps.join("; ")}.`,
+    ...(since.length ? { stale: since } : {}),
+  };
 }
 
 function readinessStatus(score: number): ReadinessStatus {
@@ -541,9 +555,9 @@ export function computeReadiness(inputs: ReadinessInputs, config: ReadinessConfi
   return {
     score,
     status: readinessStatus(score),
-    advice: buildAdvice({ ...config, sleepShortHours }, { penalties, tired, fatigueUsed, fatigueComposite, fatigueFingers: fatigue.fingers !== undefined, acwrUsed, acwr, sleepUsed, sleep, sleepHours, napHours, hrvUsed, hrvDipPct, painUsed, pain: inputs.pain }),
+    ...buildAdvice({ ...config, sleepShortHours }, { penalties, tired, fatigueUsed, fatigueComposite, fatigueFingers: fatigue.fingers !== undefined, acwrUsed, acwr, sleepUsed, sleep, sleepHours, napHours, hrvUsed, hrvDipPct, painUsed, pain: inputs.pain }),
     inputsUsed,
-    confidence: buildConfidence(inputsUsed, acwr, use, inputs.lastSeen, hrv !== undefined),
+    ...buildConfidence(inputsUsed, acwr, use, inputs.lastSeen, hrv !== undefined),
     penalties,
   };
 }

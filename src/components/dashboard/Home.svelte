@@ -16,16 +16,14 @@
   import { HomeData } from './home/homeData.svelte';
   import QuickLogSheet from './QuickLogSheet.svelte';
   import ChecklistCard from './home/ChecklistCard.svelte';
-  import ReadinessCard from './home/ReadinessCard.svelte';
+  import ReadinessSheet from './home/ReadinessSheet.svelte';
   import { hasAnyData, isHiddenWhileNew } from '../../lib/home/newUser';
   import AlertsCard from './home/AlertsCard.svelte';
   import ProgressCard from './home/ProgressCard.svelte';
   import CragsCard from './home/CragsCard.svelte';
   import TodayCard from './home/TodayCard.svelte';
-  import MetricsCard from './home/MetricsCard.svelte';
   import HabitsCard from '../habits/HabitsCard.svelte';
   import TimerCard from './home/TimerCard.svelte';
-  import FatigueCard from './home/FatigueCard.svelte';
   import ThisWeekCard from './home/ThisWeekCard.svelte';
   import TrainingBlockCard from './home/TrainingBlockCard.svelte';
   import WeekRecapCard from './home/WeekRecapCard.svelte';
@@ -94,11 +92,12 @@
     }
   }
 
+  let readinessOpen = $state(false);
   let showQuickLog = $state(false);
   let quickLogStart = $state<'pain' | 'bodyweight' | 'send' | 'benchmark' | null>(null);
 
   // A launcher shortcut / the widget asked for the quick log (see lib/navigation/deepLink).
-  // "metrics" is MetricsCard's to handle - unless that card is hidden, then there's nothing to open.
+  // "metrics" opens the readiness sheet; its metrics section takes the request from there (and clears it).
   $effect(() => {
     const request = trainingState.uiStore.homeRequest;
     if (request === 'quickLog') {
@@ -106,8 +105,8 @@
       trainingState.uiStore.quickLogAction = null;
       showQuickLog = true;
       trainingState.uiStore.homeRequest = null;
-    } else if (request === 'metrics' && !trainingState.homeSections.some((s) => s.id === 'metrics' && s.visible)) {
-      trainingState.uiStore.homeRequest = null;
+    } else if (request === 'metrics') {
+      readinessOpen = true;
     }
   });
 </script>
@@ -145,15 +144,12 @@
     {#if section.visible && !isHiddenWhileNew(section.id, trainingState.simpleHome, hasData)}
       <CollapsibleCard id={section.id}>
       {#if section.id === 'checklist'}<ChecklistCard onBodyweight={() => { quickLogStart = 'bodyweight'; showQuickLog = true; }} />
-      {:else if section.id === 'readiness'}<ReadinessCard {data} />
       {:else if section.id === 'alerts'}<AlertsCard {data} />
       {:else if section.id === 'progress'}<ProgressCard {data} />
       {:else if section.id === 'crags'}<CragsCard {data} />
-      {:else if section.id === 'today'}<TodayCard {data} />
+      {:else if section.id === 'today'}<TodayCard {data} showReadiness={hasData} onReadiness={() => (readinessOpen = true)} />
       {:else if section.id === 'timer'}<TimerCard />
-      {:else if section.id === 'metrics'}<MetricsCard {data} />
       {:else if section.id === 'habits'}<HabitsCard />
-      {:else if section.id === 'fatigue'}<FatigueCard {data} />
       {:else if section.id === 'thisWeek'}<ThisWeekCard {data} />
       {:else if section.id === 'weekRecap'}<WeekRecapCard {data} />
       {:else if section.id === 'trainingBlock'}<TrainingBlockCard {data} />
@@ -166,6 +162,7 @@
   {/each}
 </div>
 
+{#if readinessOpen}<ReadinessSheet {data} onClose={() => (readinessOpen = false)} />{/if}
 {#if showQuickLog}
   <QuickLogSheet initialKind={quickLogStart} onClose={() => { showQuickLog = false; quickLogStart = null; }} />
 {/if}
