@@ -6,6 +6,7 @@
    * where the misses fall: by weekday and by session. The counting rules are in `lib/analytics/adherence.ts`.
    */
   import type { ChartData } from './chartTypes';
+  import { columnName } from '../../lib/analytics/range';
   import type { AdherenceRow, OutcomeCounts } from '../../lib/analytics/adherence';
   import { doneShare } from '../../lib/analytics/adherence';
   import { ColumnPicker } from '../../lib/analytics/columnPicker.svelte';
@@ -66,7 +67,7 @@
 
   <div class="text-caption tabular-nums min-h-[1.25rem] text-content-muted" aria-live="polite">
     {#if selected && selected.c}
-      <span>{selected.week.label}</span>
+      <span>{columnName(selected.week.id)}</span>
       {#if due(selected.c) === 0}
         <span class="text-content-subtle"> · nothing planned that was due</span>
       {:else}
@@ -181,6 +182,6 @@
   <ChartTable
     caption="Planned sessions done, skipped and missed per column"
     columns={['Column', 'Done', 'Skipped', 'Missed', '% done', '% of the plan']}
-    rows={counts.map((c, i) => [chartData.weeks[i]?.label ?? '', c.done, c.skipped, c.missed, pct(doneShare(c)), pct(chartData.weeks[i]?.planProgress)])}
+    rows={counts.map((c, i) => [chartData.weeks[i] ? columnName(chartData.weeks[i].id) : '', c.done, c.skipped, c.missed, pct(doneShare(c)), pct(chartData.weeks[i]?.planProgress)])}
   />
 </div>

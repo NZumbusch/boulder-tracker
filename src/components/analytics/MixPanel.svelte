@@ -1,5 +1,6 @@
 <script lang="ts">
   import InfoButton from '../common/InfoButton.svelte';
+  import { columnName } from '../../lib/analytics/range';
   /**
    * Training Mix: minutes per analytics category - the whole window as one
    * share bar on top (where the time actually went), then each column
@@ -111,7 +112,7 @@
 
   <div class="text-caption tabular-nums min-h-[1.25rem] text-content-muted" aria-live="polite">
     {#if selected}
-      <span>{selected.week.label}</span>
+      <span>{columnName(selected.week.id)}</span>
       {#if selected.total === 0}
         <span class="text-content-subtle"> · nothing logged</span>
       {:else}
@@ -187,6 +188,6 @@
   <ChartTable
     caption="Training mix, minutes per category"
     columns={['Column', ...visibleCategories.map((c) => c.name)]}
-    rows={columns.map((col) => [col.week.label, ...visibleCategories.map((c) => formatMinutes(minutesOf(col.week, c.name)))])}
+    rows={columns.map((col) => [columnName(col.week.id), ...visibleCategories.map((c) => formatMinutes(minutesOf(col.week, c.name)))])}
   />
 </div>

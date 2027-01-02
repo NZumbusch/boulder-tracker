@@ -1,5 +1,6 @@
 <script lang="ts">
   import InfoButton from '../common/InfoButton.svelte';
+  import { columnName } from '../../lib/analytics/range';
   /**
    * Monotony & strain (Foster): strain as bars, monotony as a line with
    * Foster's warning level. High load is fine; high load with no easy days
@@ -73,7 +74,7 @@
 
   <div class="text-caption tabular-nums min-h-[1.25rem] text-content-muted" aria-live="polite">
     {#if selected}
-      {selected.label}
+      {columnName(selected.id)}
       <span class="text-content-subtle"> · strain</span> <span class="text-content">{Math.round(selected.strain ?? 0)}</span>
       <span class="text-content-subtle"> · monotony</span> <span class="text-content">{selected.monotony?.toFixed(2) ?? '–'}</span>
       <span class="text-content-subtle"> · load</span> <span class="text-content">{Math.round(selected.load)}</span>
@@ -149,6 +150,6 @@
   <ChartTable
     caption="Strain and monotony by column"
     columns={['Column', 'Strain', 'Monotony', 'Load']}
-    rows={columns.map((c) => [c.label, Math.round(c.strain ?? 0), c.monotony?.toFixed(2) ?? '–', Math.round(c.load)])}
+    rows={columns.map((c) => [columnName(c.id), Math.round(c.strain ?? 0), c.monotony?.toFixed(2) ?? '–', Math.round(c.load)])}
   />
 </div>

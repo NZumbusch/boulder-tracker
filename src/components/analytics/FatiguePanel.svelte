@@ -1,5 +1,6 @@
 <script lang="ts">
   import InfoButton from '../common/InfoButton.svelte';
+  import { columnName } from '../../lib/analytics/range';
   import { RATING_AXES, FATIGUE_AXIS_COLORS } from '../../lib/constants';
   /**
    * Analytics' Fatigue panel. Home already shows fatigue "as of now" -
@@ -121,7 +122,7 @@
 
     <div class="flex flex-wrap items-baseline gap-x-3 gap-y-0.5 text-caption tabular-nums min-h-[1.25rem]" aria-live="polite">
       {#if picker.selected !== null && readoutIndex !== null}
-        <span class="text-content-muted">{weekLabels[samples[readoutIndex].weekId] ?? ''}</span>
+        <span class="text-content-muted">{columnName(samples[readoutIndex].weekId)}</span>
         {#each series as s (s.key)}
           {#if !hidden.has(s.key)}
             <span class="inline-flex items-center gap-1"><svg width="12" height="6" aria-hidden="true"><line x1="0" y1="3" x2="12" y2="3" stroke={s.color} stroke-width="2.5" stroke-dasharray={s.dash} /></svg><span class="text-content-subtle">{s.label}</span> <span class="text-content">{s.values[readoutIndex]?.toFixed(1) ?? '–'}</span></span>
@@ -183,7 +184,7 @@
     <ChartTable
       caption="Fatigue by column, 0 to 10"
       columns={['Column', ...series.map((s) => s.label)]}
-      rows={samples.map((smp, i) => [weekLabels[smp.weekId] ?? '', ...series.map((s) => s.values[i]?.toFixed(1) ?? '–')])}
+      rows={samples.map((smp, i) => [columnName(smp.weekId), ...series.map((s) => s.values[i]?.toFixed(1) ?? '–')])}
     />
 
     {#if coverage.total > 0 && coverage.arms < coverage.total}

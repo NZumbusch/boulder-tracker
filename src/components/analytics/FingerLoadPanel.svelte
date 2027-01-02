@@ -1,5 +1,6 @@
 <script lang="ts">
   import InfoButton from '../common/InfoButton.svelte';
+  import { columnName } from '../../lib/analytics/range';
   /**
    * Finger load: completed load from finger-intensive categories per
    * column, with its share of total load and a flag on sharp increases -
@@ -91,7 +92,7 @@
 
     <div class="text-caption tabular-nums min-h-[1.25rem] text-content-muted" aria-live="polite">
       {#if selected}
-        {selected.label}
+        {columnName(selected.id)}
         <span class="text-content-subtle"> · </span><span class="text-content">{Math.round(selected.finger)}</span> filtered load
         {#if selected.share !== undefined}<span class="text-content-subtle"> · {Math.round(selected.share * 100)}% of total</span>{/if}
         {#if selected.ramp}<span class="{selected.spike ? 'text-status-caution' : 'text-content-subtle'}"> · {selected.ramp > 0 ? '+' : ''}{Math.round(selected.ramp * 100)}% vs the column before</span>{/if}
@@ -146,6 +147,6 @@
     <ChartTable
       caption="Finger load by column"
       columns={['Column', 'Finger load', 'Share of total', 'Change on the column before']}
-      rows={withRamp.map((c) => [c.label, Math.round(c.finger), c.share !== undefined ? `${Math.round(c.share * 100)}%` : '–', c.ramp ? `${c.ramp > 0 ? '+' : ''}${Math.round(c.ramp * 100)}%` : '–'])}
+      rows={withRamp.map((c) => [columnName(c.id), Math.round(c.finger), c.share !== undefined ? `${Math.round(c.share * 100)}%` : '–', c.ramp ? `${c.ramp > 0 ? '+' : ''}${Math.round(c.ramp * 100)}%` : '–'])}
     />
 </div>

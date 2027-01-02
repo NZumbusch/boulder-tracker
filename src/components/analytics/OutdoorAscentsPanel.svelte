@@ -8,6 +8,7 @@
    * directly rather than collapsed into a single per-week number.
    */
   import { trainingState } from '../../lib/state.svelte';
+  import { columnName } from '../../lib/analytics/range';
   import { displayGrade } from '../../lib/sends/gradeScale';
   import { showsLabel, pickAxisTicks, labelStep as labelStepFor } from '../../lib/analytics/chartWindow';
   import { ColumnPicker } from '../../lib/analytics/columnPicker.svelte';
@@ -134,7 +135,7 @@
 
     <div class="text-caption min-h-[1.25rem] text-content-muted" aria-live="polite">
       {#if selected && hasAscents}
-        <span>{weekLabels[selected.weekId] ?? ''}</span>
+        <span>{columnName(selected.weekId)}</span>
         {#if selected.ascents.length === 0}
           <span class="text-content-subtle"> · no sends</span>
         {:else}
@@ -212,7 +213,7 @@
   <ChartTable
     caption="Outdoor sends by week"
     columns={['Week', 'Sends', 'Hardest']}
-    rows={weeks.map((w) => [weekLabels[w.weekId] ?? w.weekId, w.ascents.length, w.ascents.length ? G([...w.ascents].sort((a, b) => b.rank - a.rank)[0].grade) : '–'])}
+    rows={weeks.map((w) => [columnName(w.weekId), w.ascents.length, w.ascents.length ? G([...w.ascents].sort((a, b) => b.rank - a.rank)[0].grade) : '–'])}
   />
 
   {#if unparsedCount > 0}

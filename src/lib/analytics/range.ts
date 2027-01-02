@@ -14,7 +14,7 @@
  */
 import { getWeekId, getWeekDates } from "../dateUtils";
 import { weekWindowOffsets } from "./chartWindow";
-import { formatMonth, utcDayIso } from "../format";
+import { formatMonth, formatWeekRange, utcDayIso } from "../format";
 
 export type AnalyticsRange = "4w" | "3m" | "6m" | "1y";
 export const ANALYTICS_RANGES: readonly AnalyticsRange[] = ["4w", "3m", "6m", "1y"];
@@ -63,6 +63,17 @@ function monthKeyOfDay(day: number): string {
 /** Just the month - the header already spells out the window's years, and "Jan ’26" wraps on a phone axis. */
 function monthLabel(year: number, month: number): string {
   return formatMonth(utcDayIso(new Date(Date.UTC(year, month, 15))), { month: "short", year: false });
+}
+
+/**
+ * A column's name where there is room for it - the tapped readout and the table of numbers: a week's dates
+ * ("28 Dec – 3 Jan") or the month with its year. The axis keeps the short `label` ("W49", "Dec").
+ */
+export function columnName(id: string): string {
+  if (/^\d{4}-W\d{2}$/.test(id)) return formatWeekRange(id) || id;
+  const m = /^(\d{4})-(\d{2})$/.exec(id);
+  if (m) return formatMonth(utcDayIso(new Date(Date.UTC(Number(m[1]), Number(m[2]) - 1, 15))), { year: true });
+  return id;
 }
 
 function weekBucket(weekId: string, today: number): Bucket {

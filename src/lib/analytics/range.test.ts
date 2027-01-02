@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { buildBuckets, dayToX, bucketOfDay, weekStartDay } from "./range";
+import { buildBuckets, columnName, dayToX, bucketOfDay, weekStartDay } from "./range";
 import { toUtcDayIndex } from "../dateUtils";
 
 const NOW = new Date(2026, 8, 25, 10); // Fri 25 Sep 2026, local
@@ -75,5 +75,16 @@ describe("dayToX / bucketOfDay", () => {
   });
   it("reads week starts as Mondays", () => {
     expect(weekStartDay("2026-W39")).toBe(toUtcDayIndex("2026-09-21"));
+  });
+});
+
+describe("columnName", () => {
+  it("names a week by its dates and a month with its year; the axis label stays short", () => {
+    const week = columnName("2026-W49");
+    expect(week).toMatch(/30/); // Monday 30 Nov 2026
+    expect(week).toMatch(/6/); // to Sunday 6 Dec
+    expect(week).not.toMatch(/W49/);
+    expect(columnName("2026-12")).toMatch(/December.*2026|2026.*December/);
+    expect(columnName("odd")).toBe("odd");
   });
 });

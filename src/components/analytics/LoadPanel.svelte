@@ -1,5 +1,6 @@
 <script lang="ts">
   import InfoButton from '../common/InfoButton.svelte';
+  import { columnName } from '../../lib/analytics/range';
   /**
    * Rolling Load: weekly rated load as bars (with a flag on weeks that jumped on the one before) and, in a pane of
    * its own under them on the same x-axis, the acute:chronic ratio with its zone bands - never two scales on one plot -
@@ -190,7 +191,7 @@
   <div class="relative z-10 min-h-[2.5rem] flex items-start justify-between gap-2" aria-live="polite">
     {#if readout}
       <p class="text-caption tabular-nums text-content-muted leading-snug">
-        <span class="text-content font-semibold">{readout.week.label}</span>
+        <span class="text-content font-semibold">{columnName(readout.week.id)}</span>
         <span class="text-content-subtle">&nbsp;·&nbsp;</span><span class="text-content">{Math.round(readout.week.totalLoad)}</span> load
         {#if readout.plan !== undefined}<span class="text-content-subtle"> · {Math.round(readout.plan * 100)}% of the plan</span>{/if}
         <br />
@@ -358,7 +359,7 @@
     rows={chartData.weeks.map((w, i) => {
       const p = acwrOverlayPoints[i];
       return [
-        w.label,
+        columnName(w.id),
         Math.round(w.totalLoad),
         ...(showPlanned ? [w.plannedLoad ? Math.round(w.plannedLoad) : '–'] : []),
         planDone[w.id] !== undefined ? `${Math.round(planDone[w.id] * 100)}%` : '–',
