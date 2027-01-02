@@ -8,7 +8,7 @@ import type {
   ExerciseSlot,
   GoalEvent,
   OutdoorAscent,
-  PainLog, PainIssue,
+  PainLog, PainIssue, HabitDef, HabitEntry,
   TrainingBlock,
   TrainingData,
   Workout,
@@ -266,10 +266,26 @@ export function buildDemoData(today: Date = new Date()): TrainingData & { export
   const painLogs: PainLog[] = [
     { id: "demo-pain-1", date: iso(painDate), weekId: getWeekId(painDate), bodyPart: "Left finger - ring A2", severity: 3, notes: "Slight tweak on a crimp", issueId: "demo-issue-1", kinds: ["sharp"], timing: ["during"] },
     { id: "demo-pain-2", date: iso(addDays(painDate, 2)), weekId: getWeekId(addDays(painDate, 2)), bodyPart: "Left finger - ring A2", severity: 0, trend: "gone", issueId: "demo-issue-1" },
+    // Still open, last asked about yesterday: what Home's Check in is for.
+    { id: "demo-pain-3", date: iso(addDays(today, -5)), weekId: getWeekId(addDays(today, -5)), bodyPart: "Right elbow", severity: 3, issueId: "demo-issue-2", kinds: ["ache"], timing: ["after"] },
+    { id: "demo-pain-4", date: iso(addDays(today, -1)), weekId: getWeekId(addDays(today, -1)), bodyPart: "Right elbow", severity: 2, trend: "better", issueId: "demo-issue-2" },
   ];
   const painIssues: PainIssue[] = [
     { id: "demo-issue-1", bodyPart: "Left finger - ring A2", region: "finger", side: "left", detail: "ring A2", startDate: iso(painDate), endDate: iso(addDays(painDate, 2)), watchCategories: ["Fingers"] },
+    { id: "demo-issue-2", bodyPart: "Right elbow", region: "elbow", side: "right", startDate: iso(addDays(today, -5)) },
   ];
+
+  const habitDefs: HabitDef[] = [
+    { id: "demo-creatine", name: "Creatine", kind: "check", group: "Supplements", order: 0 },
+    { id: "demo-water", name: "Water", kind: "count", unit: "glasses", target: 8, group: "Food", order: 1 },
+  ];
+  const habitEntries: HabitEntry[] = [];
+  const logHabit = (habitId: string, daysAgo: number, value: number) => {
+    const date = iso(addDays(today, -daysAgo));
+    habitEntries.push({ id: `${habitId}:${date}`, habitId, date, value });
+  };
+  for (let d = 0; d < 14; d++) if (d !== 5) logHabit("demo-creatine", d, 1);
+  [3, 8, 7, 8, 6, 8, 8].forEach((glasses, d) => logHabit("demo-water", d, glasses));
 
   return {
     workouts,
@@ -300,8 +316,8 @@ export function buildDemoData(today: Date = new Date()): TrainingData & { export
     outdoorAscents,
     externalActivities: [],
     garminArchive: [],
-    habitDefs: [],
-    habitEntries: [],
+    habitDefs,
+    habitEntries,
     goalSets: [],
     foodNotes: [],
     mealPlans: [],

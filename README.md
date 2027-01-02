@@ -71,7 +71,7 @@ Found a bug, or want something? Open an [issue](https://github.com/NZumbusch/bou
 
 - **Plan**: phases with a typical week each, and per-week edits on top. Two views of the same plan, switched at the top and each opening on the day you were on: **Weeks** (the year as tiles coloured by phase, the selected week's sessions below) and a **Calendar** (day, week, month, year, with trips and competitions, your phone's events beside the sessions, drag to reschedule, and a *Focus on sessions* mode that greys the phone's events). The **Phases** page is a timeline of every phase: drag its ends, split, move, repeat a cycle such as three weeks plus a deload, and see days that have no phase. Goals (competitions and outdoor trips, with projects) live on the Phases page and show as gold bars in both views.
 - **Train**: a live session with a timer, interval and set runs, logging each exercise against its target. Any session opens in one full-screen view: start it, edit it in place, or log it as planned.
-- **Home**: readiness (fatigue, load ratio, sleep, HRV), today's sessions, the week so far, the current block, the next goal, weather and rock conditions at home and your crags, alerts, and progress. Every card can be reordered or hidden.
+- **Home**: today's sessions with readiness in a line (fatigue, load ratio, sleep, HRV), a check-in for pain, bodyweight and habits, the week so far, and what needs a look. Last week, the phase, the next goal, progress, recent sessions and the weather at home and your crags are a line each that opens in a sheet; those can be reordered or switched off.
 - **History and sends**: completed sessions and outdoor sends (8a.nu CSV import) with shared filters, and a grade chart.
 - **Analytics**: rolling load with the acute:chronic ratio, training mix, fatigue, adherence, recovery warnings, outdoor grades, bodyweight and benchmarks.
 - **AI coach**: builds a prompt with your plan and history to paste into any AI chat (ChatGPT, Claude, Gemini…), then imports its reply as a reviewable list of changes. The same flow fills or logs a single session.
@@ -181,7 +181,7 @@ It must stay the same key: Android only installs an update signed like the insta
 src/
   App.svelte              screen switch, bottom nav, app-wide modals
   components/
-    dashboard/            Home, one component per card in home/
+    dashboard/            Home: a component per card in home/, a sheet per row in home/details/
     plan/                 planner, blocks, goals, AI Coach
     workout/              the workout modal (view / edit), live session, timer, start screen
     history/, sends/      History tab: sessions and outdoor sends
@@ -197,7 +197,7 @@ src/
     planning/             week projection, schedule, durations, block outlook
     ai/                   prompts, reply validation, change planning
     session/              live-session logic
-    preferences/          device settings, tunables, Home card options
+    preferences/          device settings, tunables
     weather/, sends/, goals/, alerts/, notifications/, timer/, share/, …
 ```
 

@@ -65,6 +65,15 @@ describe("tour demo data", () => {
     expect(data.coachNotes.length).toBeGreaterThan(0);
   });
 
+  it("has something for each of Home's Check in chips: an open pain issue, a weight, habits", () => {
+    expect(data.painIssues.filter((i) => !i.endDate)).toHaveLength(1);
+    expect(data.dailyMetrics.some((m) => m.metricId === "bodyweight")).toBe(true);
+    const ids = new Set(data.habitDefs.map((h) => h.id));
+    expect(ids.size).toBeGreaterThan(1);
+    expect(data.habitEntries.length).toBeGreaterThan(0);
+    for (const e of data.habitEntries) expect(ids.has(e.habitId)).toBe(true);
+  });
+
   it("passes the same invariants real data must", () => {
     expect(() => assertMigrationInvariants(structuredClone(data), structuredClone(data))).not.toThrow();
   });

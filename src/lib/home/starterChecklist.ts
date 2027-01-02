@@ -46,10 +46,10 @@ export function buildChecklist(input: ChecklistInput): Checklist {
   const items: ChecklistItem[] = [
     { id: "plan", label: "Plan your first weeks", hint: "Pick a phase for the coming weeks", done: input.trainingBlocks.length > 0 || input.workouts.length > 0 },
     { id: "session", label: "Do your first session", hint: "Start one live, or log it afterwards", done: completed > 0 },
-    { id: "metric", label: "Log your bodyweight", hint: "One number starts the trend charts", done: input.dailyMetrics.length > 0 },
+    { id: "metric", label: "Log your bodyweight", hint: "One number starts the trend; after that it's a chip on Home", done: input.dailyMetrics.length > 0 },
     { id: "tour", label: "Take the tour", hint: "Every screen, on example data", done: input.tourSeen },
     { id: "goal", label: "Add a trip or competition", hint: "So your plan can build towards it", done: input.goals.length > 0, optional: true },
-    { id: "habits", label: "Track daily habits", hint: "Tick off creatine, count water, note your protein", done: input.habitCount > 0, optional: true },
+    { id: "habits", label: "Track daily habits", hint: "Creatine, water, protein: ticked off from a chip on Home", done: input.habitCount > 0, optional: true },
   ];
   if (input.syncAvailable) items.push({ id: "sync", label: "Turn on Google Drive sync", hint: "Keeps your phones and tablets in step", done: input.syncConnected, optional: true });
   const required = items.filter((i) => !i.optional);
