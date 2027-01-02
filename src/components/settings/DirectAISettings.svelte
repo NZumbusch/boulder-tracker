@@ -77,14 +77,14 @@
   <div class="space-y-2">
     <h2 class="text-section uppercase text-content-muted px-1">Direct AI connection</h2>
     <p class="text-caption text-content-subtle px-1 leading-relaxed">
-      Optional. Copying the prompt into a chat you already have stays the default, and costs nothing extra on a chat plan. With a key, "Change plan" also offers <em>Ask directly</em>, which sends the prompt from this app and brings the reply straight into the review.
+      Optional. Copying the prompt into a chat you already have stays the default, and costs nothing extra on a chat plan. With a key, the AI Coach's Plan tab (Change your plan) also offers <em>Ask directly</em>, which sends the prompt from this app and brings the reply straight into the review.
     </p>
   </div>
 
   <div class="p-3.5 rounded-card bg-surface-elevated/50 flex items-start gap-2.5">
     <Icon icon="ic:baseline-attach-money" class="text-xl text-status-caution shrink-0 mt-0.5" />
     <p class="text-caption text-content leading-relaxed">
-      <strong>This can cost money.</strong> API usage is billed to your account by the provider, separately from any chat plan. A full Change plan request is a long prompt (tens of thousands of tokens). Nothing is sent without you confirming its estimated cost each time.
+      <strong>This can cost money.</strong> API usage is billed to your account by the provider, separately from any chat plan. A full "Change your plan" request is a long prompt (tens of thousands of tokens). Nothing is sent without you confirming its estimated cost each time.
     </p>
   </div>
 

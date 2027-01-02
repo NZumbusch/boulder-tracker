@@ -113,10 +113,11 @@
   let sentAs = $state<'copy' | 'share'>('copy');
 
   const MODES: { id: CoachMode; label: string; title: string }[] = [
-    { id: 'generate', label: 'Change plan', title: 'Change your plan' },
+    // Tab labels stay one short word: five share a 360 px row without truncating (the title says the rest).
+    { id: 'generate', label: 'Plan', title: 'Change your plan' },
     { id: 'analyze', label: 'Analyse', title: 'Analyse past training' },
     { id: 'context', label: 'Context', title: 'Share your context' },
-    { id: 'organise', label: 'Organise', title: 'Tidy your data' },
+    { id: 'organise', label: 'Tidy', title: 'Tidy your data' },
     { id: 'nutrition', label: 'Food', title: 'Food, weight and habits' },
   ];
   const STEPS = [
@@ -498,7 +499,9 @@
           {#each MODES as m}
             <button
               onclick={() => setMode(m.id)}
-              class="flex-1 min-w-0 min-h-10 px-1 text-label truncate rounded-control transition-all {mode === m.id ? 'bg-primary text-white shadow-md' : 'text-content-muted hover:text-content'}"
+              aria-pressed={mode === m.id}
+              title={m.title}
+              class="flex-auto min-h-10 px-1.5 text-label whitespace-nowrap rounded-control transition-all {mode === m.id ? 'bg-primary text-white shadow-md' : 'text-content-muted hover:text-content'}"
             >{m.label}</button>
           {/each}
         </div>
