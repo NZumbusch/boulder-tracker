@@ -18,6 +18,7 @@
   import Icon from '@iconify/svelte';
   import Segmented from '../ui/Segmented.svelte';
   import { showUndo } from '../../lib/toast.svelte';
+  import { formatMonth } from '../../lib/format';
 
   let {
     exerciseTypes = $bindable(),
@@ -63,7 +64,7 @@
     if (!u) return 'not used yet';
     if (!u.lastUsed) return `${u.count}× planned`;
     const days = Math.round((Date.parse(today) - Date.parse(u.lastUsed)) / 86_400_000);
-    const when = days === 0 ? 'today' : days === 1 ? 'yesterday' : days < 60 ? `${days} d ago` : new Date(u.lastUsed).toLocaleDateString(undefined, { month: 'short', year: 'numeric' });
+    const when = days === 0 ? 'today' : days === 1 ? 'yesterday' : days < 60 ? `${days} d ago` : formatMonth(u.lastUsed, { month: 'short' });
     return `${u.count}× · last ${when}`;
   }
 

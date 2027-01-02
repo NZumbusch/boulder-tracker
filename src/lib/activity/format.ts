@@ -1,11 +1,11 @@
 import type { ExternalActivity } from "../types";
+import { formatMinutes } from "../format";
 
-/** "1 h 05 min" / "42 min" / "0:45" for under a minute. */
+/** "1h 5m" / "42m" (`formatMinutes`), "0:45" for under a minute. */
 export function formatDuration(sec: number): string {
   if (!sec || sec < 1) return "–";
   if (sec < 60) return `0:${String(Math.round(sec)).padStart(2, "0")}`;
-  const min = Math.round(sec / 60);
-  return min >= 60 ? `${Math.floor(min / 60)} h ${String(min % 60).padStart(2, "0")} min` : `${min} min`;
+  return formatMinutes(sec / 60);
 }
 
 const MI = 1609.344;

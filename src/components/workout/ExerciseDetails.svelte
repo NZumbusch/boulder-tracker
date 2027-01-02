@@ -6,6 +6,7 @@
   import type { LastTime } from '../../lib/exercise/lastTime';
   import { trainingState } from '../../lib/state.svelte';
   import Icon from '@iconify/svelte';
+  import { formatDay } from '../../lib/format';
 
   let { slot, values, inGroup = false, showHowTo = false, lastTime = null, showLog = false, hidePairs = false }: {
     slot: ExerciseSlot;
@@ -42,7 +43,7 @@
 {#if lastTime && lastLine}
   <p class="px-1 text-caption text-content-subtle flex items-center gap-1.5 min-w-0">
     <Icon icon="ic:baseline-history" class="text-sm shrink-0" />
-    <span class="truncate">Last time <span class="tabular-nums">{new Date(lastTime.date).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</span>: <span class="text-content-muted font-bold">{lastLine}</span></span>
+    <span class="truncate">Last time <span class="tabular-nums">{formatDay(lastTime.date)}</span>: <span class="text-content-muted font-bold">{lastLine}</span></span>
   </p>
 {/if}
 {#if notes}

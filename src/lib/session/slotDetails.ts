@@ -9,6 +9,7 @@ import { paramsWithValues } from '../exercise/valueParams';
 import { restSeconds } from '../exercise/rest';
 import { formatPerSet, hasPerSet } from '../exercise/setRows';
 import { plannedConditionsText, resultForSlot, resultText } from '../benchmarks/testSlot';
+import { formatMinutes } from '../format';
 
 /** A weight (or a weight per set: "60 / 70 / 80 kg") for display, in the chosen unit. */
 function weightText(v: ExerciseValues): string | undefined {
@@ -79,7 +80,7 @@ export function detailPairs(
       value: `${Array.isArray(value) ? value.join(', ') : value}${suffix}`,
     });
   };
-  push('duration', v.duration, ' min');
+  if (params.includes('duration') && typeof v.duration === 'number' && v.duration > 0) pairs.push({ label: paramLabel('duration', trainingState.valueDefs), value: formatMinutes(v.duration) });
   push('sets', v.sets);
   push('reps', v.reps);
   { const w = weightText(v); if (params.includes('weight') && w) pairs.push({ label: paramLabel('weight', trainingState.valueDefs), value: w }); }
@@ -135,7 +136,7 @@ export function valuesLine(v: ExerciseValues): string {
   if (v.timeOn) parts.push(`${v.timeOn} s`);
   if (v.minGrade) parts.push(v.maxGrade && v.maxGrade !== v.minGrade ? `${v.minGrade}–${v.maxGrade}` : v.minGrade);
   if (v.distance) parts.push(`${v.distance} km`);
-  if (v.duration && parts.length === 0) parts.push(`${v.duration} min`);
+  if (v.duration && parts.length === 0) parts.push(formatMinutes(v.duration));
   if (typeof v.difficulty === 'number') parts.push(`felt ${v.difficulty}/10`);
   return parts.join(' · ');
 }

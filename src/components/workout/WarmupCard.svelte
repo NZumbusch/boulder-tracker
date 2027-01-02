@@ -5,8 +5,9 @@
    * Nothing planned and not over yet: no row - the header says "Warm-up", and starting the first exercise ends it.
    */
   import { trainingState } from '../../lib/state.svelte';
-  import { formatClock, formatMinutes } from '../../lib/session/formatSession';
+  import { formatClock } from '../../lib/session/formatSession';
   import LiveRowCard from './live/LiveRowCard.svelte';
+  import { formatMinutes } from '../../lib/format';
 
   let { breakNow = false }: { breakNow?: boolean } = $props();
   const store = trainingState.sessionStore;

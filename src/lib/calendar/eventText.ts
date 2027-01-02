@@ -1,5 +1,6 @@
 import type { DeviceEvent } from "./deviceEvents";
 import { formatClockDate } from "../timeFormat";
+import { formatDay, utcDayIso } from "../format";
 
 /**
  * When an event happens, in words: "Wed, Oct 14 · 18:30 – 19:30", "Wed, Oct 14 · all day",
@@ -8,7 +9,7 @@ import { formatClockDate } from "../timeFormat";
  */
 export function formatEventWhen(e: Pick<DeviceEvent, "begin" | "end" | "allDay">, locale?: string, clock12 = false): string {
   const hhmm = (d: Date) => formatClockDate(d, clock12);
-  const day = (d: Date, utc: boolean) => d.toLocaleDateString(locale, { weekday: "short", month: "short", day: "numeric", ...(utc ? { timeZone: "UTC" } : {}) });
+  const day = (d: Date, utc: boolean) => formatDay(utc ? utcDayIso(d) : d, { weekday: "short", year: false, locale });
   if (e.allDay) {
     const first = new Date(e.begin);
     const last = new Date(Math.max(e.begin, e.end - 1));

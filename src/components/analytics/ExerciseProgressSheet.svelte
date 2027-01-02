@@ -11,6 +11,7 @@
   import { exerciseProgressState } from '../../lib/analytics/exerciseProgress.svelte';
   import { exerciseHistory, metricsOf, recordsOf, valueOf, type ExerciseSession, type ProgressMetric } from '../../lib/analytics/exerciseProgress';
   import { displayWeight } from '../../lib/units';
+  import { formatDay } from '../../lib/format';
 
   const close = () => (exerciseProgressState.typeId = null);
   backWhile(() => exerciseProgressState.typeId !== null, close);
@@ -30,7 +31,7 @@
   function fmt(v: number): string {
     return metric === 'weight' ? w(v) : metric === 'timeOn' ? `${v} s` : metric === 'reps' ? `${v} reps` : `${Math.round(v).toLocaleString()}`;
   }
-  const date = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: '2-digit' });
+  const date = (iso: string) => formatDay(iso);
 
   const points = $derived(history.map((s) => ({ s, v: valueOf(s, metric) })).filter((p): p is { s: ExerciseSession; v: number } => p.v !== undefined && p.v > 0));
   const lo = $derived(Math.min(...points.map((p) => p.v)));

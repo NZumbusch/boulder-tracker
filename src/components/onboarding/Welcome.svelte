@@ -33,6 +33,7 @@
   import { driveSync } from '../../lib/sync/driveSync.svelte';
   import { defaultPlanChoice, focusToProfile, type Discipline, type StartGoal } from '../../lib/onboarding/focus';
   import type { WeatherLocation } from '../../lib/preferences/migrate';
+  import { formatDay } from '../../lib/format';
 
   type Step = 'intro' | 'returning' | 'platforms' | 'focus' | 'plan' | 'units' | 'location' | 'install' | 'done';
   const native = Capacitor.isNativePlatform();
@@ -60,8 +61,7 @@
   let planChoice = $state<string>(planOptions[0].id);
   /** The blocks saved from an earlier pick of this step (going back and choosing again replaces them). */
   let planBlockIds = $state<string[]>([]);
-  const planStart = new Date(`${planOptions[0].blocks[0].startDate}T00:00:00Z`);
-  const planStartLabel = planStart?.toLocaleDateString(undefined, { weekday: 'long', day: 'numeric', month: 'long', timeZone: 'UTC' });
+  const planStartLabel = formatDay(planOptions[0].blocks[0].startDate, { weekday: 'long', month: 'long' });
 
   async function choosePlan() {
     applying = true;

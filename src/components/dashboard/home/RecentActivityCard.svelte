@@ -2,13 +2,13 @@
   import { fabActions } from '../../../lib/navigation/fabActions.svelte';
   /** The latest completed sessions (and, optionally, outdoor sends). */
   import { trainingState } from '../../../lib/state.svelte';
-  import { formatDay } from '../../../lib/dateUtils';
   import { sessionDuration } from '../../../lib/planning/sessionDuration';
   import { recentActivity as buildRecentActivity } from '../../../lib/activity/recentActivity';
   import { joinParts, G } from './format';
   import { RATING_AXES } from '../../../lib/constants';
   import SectionHeader from './SectionHeader.svelte';
   import ListRow from '../../common/ListRow.svelte';
+  import { formatDay, formatMinutes } from '../../../lib/format';
 
   const recentActivity = $derived(
     buildRecentActivity(trainingState.completedWorkouts, trainingState.outdoorAscents, trainingState.tunable('home.recentActivityCount'), trainingState.homeDetails['recentActivity.ascents']),
@@ -26,7 +26,7 @@
           title={workout.notes || 'Session'}
           meta={joinParts(
             workout.date ? formatDay(workout.date, { weekday: 'short' }) : undefined,
-            trainingState.homeDetails['recentActivity.details'] && `${Math.round(sessionDuration(workout))} min`,
+            trainingState.homeDetails['recentActivity.details'] && formatMinutes(sessionDuration(workout)),
           )}
           detail={trainingState.homeDetails['recentActivity.fatigue'] && fatigue.length > 0 ? `Felt in: ${fatigue.join(' · ')} (of 10)` : undefined}
           value={trainingState.homeDetails['recentActivity.details'] ? Math.round(workout.loadFactor || 0) : undefined}

@@ -27,12 +27,13 @@
   import {
     blockLength, canSplitAt, openGaps, overlaps, repeatCycle, repeatEnd, setBlockDays, shiftBlock, splitBlock, daysBetween, cycleBlocks, placeCycle,
   } from '../../lib/planning/phaseTimeline';
-  import { addDaysIso, formatDay } from '../../lib/dateUtils';
+  import { addDaysIso } from '../../lib/dateUtils';
   import { openBlockReview } from '../../lib/analytics/blockReview.svelte';
   import { askAboutBlock } from '../../lib/ai/askAbout.svelte';
   import { buildBlockReview } from '../../lib/analytics/blockReview';
   import { blockInputsFrom } from '../../lib/analytics/insights';
   import { layout } from '../../lib/navigation/layoutMode.svelte';
+  import { formatDay, formatDayRange } from '../../lib/format';
 
   let { onClose, focusDate }: { onClose: () => void; focusDate?: string } = $props();
   backWhile(() => true, () => onClose());
@@ -51,7 +52,7 @@
   const phaseDefs = $derived([...trainingState.phaseDefs].filter((p) => !p.archived));
   const phaseName = (id: string) => trainingState.phaseDefs.find((p) => p.id === id)?.name ?? 'Unknown phase';
   const colorOf = (b: TrainingBlock) => b.color || trainingState.phaseDefs.find((p) => p.id === b.phaseId)?.color || 'bg-status-neutral';
-  const range = (b: { startDate: string; endDate: string }) => `${shortDate(b.startDate)} – ${shortDate(b.endDate)}`;
+  const range = (b: { startDate: string; endDate: string }) => formatDayRange(b.startDate, b.endDate);
   const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
   const weeksText = (days: number) => (days % 7 === 0 ? plural(days / 7, 'week') : plural(days, 'day'));
   const snapshot = () => $state.snapshot(trainingState.trainingBlocks) as TrainingBlock[];

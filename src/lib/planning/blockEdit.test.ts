@@ -1,4 +1,5 @@
 import { describe, it, expect } from "vitest";
+import { formatDay, formatDayRange } from "../format";
 import { carveBlocks, placeBlock, startPhaseOn, describeBlockChanges, daysWithoutPhase } from "./blockEdit";
 import type { TrainingBlock } from "../types";
 
@@ -74,12 +75,12 @@ describe("describeBlockChanges", () => {
   it("says what happened to the other blocks, in words", () => {
     const before = [b("cap", "2026-10-05", "2026-10-25", { name: "Capacity" }), b("del", "2026-10-26", "2026-11-01", { name: "Deload" })];
     const after = placeBlock(before, b("pow", "2026-10-14", "2026-11-01", { name: "Power" }), newId);
-    expect(describeBlockChanges(before, after, "pow")).toEqual(["Capacity now ends 13 Oct", "Deload is replaced"]);
+    expect(describeBlockChanges(before, after, "pow")).toEqual([`Capacity now ends ${formatDay("2026-10-13")}`, "Deload is replaced"]);
   });
   it("mentions a split", () => {
     const before = [b("cap", "2026-10-05", "2026-10-25", { name: "Capacity" })];
     const after = placeBlock(before, b("peak", "2026-10-12", "2026-10-14", { name: "Peak" }), newId);
-    expect(describeBlockChanges(before, after, "peak")).toEqual(["Capacity is split: 5 Oct – 11 Oct and 15 Oct – 25 Oct"]);
+    expect(describeBlockChanges(before, after, "peak")).toEqual([`Capacity is split: ${formatDayRange("2026-10-05", "2026-10-11")} and ${formatDayRange("2026-10-15", "2026-10-25")}`]);
   });
   it("is empty when nothing else changed", () => {
     const before = [b("cap", "2026-10-05", "2026-10-25")];

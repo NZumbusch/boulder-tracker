@@ -12,6 +12,7 @@
   import { openPainIssue } from '../../lib/pain/painUi.svelte';
   // Hover is mouse-only (see HeatmapPanel for why).
   import { isTapPointer, isKeyboardActivation } from '../../lib/analytics/chartTips.svelte';
+  import { formatDay } from '../../lib/format';
 
   let { firstDay, lastDay, rows, spikeIds, loadByDay }: {
     firstDay: number;
@@ -42,14 +43,14 @@
     const point = row?.points.find((p) => p.id === selected!.id);
     if (!row || !point) return null;
     return {
-      date: new Date(`${dayIndexToIso(point.day)}T12:00:00`).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' }),
+      date: formatDay(dayIndexToIso(point.day), { weekday: 'short' }),
       bodyPart: row.bodyPart,
       severity: point.severity,
       notes: point.notes,
       spike: spikeIds.has(point.id),
     };
   });
-  const fmtDay = (day: number) => new Date(`${dayIndexToIso(day)}T12:00:00`).toLocaleDateString(undefined, { month: 'short', day: 'numeric' });
+  const fmtDay = (day: number) => formatDay(dayIndexToIso(day));
 </script>
 
 <div id="section-pain" class="scroll-mt-4 card space-y-3">

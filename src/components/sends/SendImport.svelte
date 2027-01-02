@@ -9,11 +9,11 @@
   import { trainingState } from '../../lib/state.svelte';
   import { parseOutdoorAscentCsv } from '../../lib/importers/outdoorAscentCsvImport';
   import { classifyImport, type ImportRow } from '../../lib/sends/matching';
-  import { formatDate } from '../../lib/dateUtils';
   import { showAlert } from '../../lib/utils';
   import { toast } from '../../lib/toast.svelte';
   import type { OutdoorAscent } from '../../lib/types';
   import Icon from '@iconify/svelte';
+  import { formatDay } from '../../lib/format';
 
   let { onDone }: { onDone: () => void } = $props();
 
@@ -123,7 +123,7 @@
             </label>
             <div class="min-w-0 flex-1">
               <p class="text-label text-content truncate">{a.name || 'Unnamed'} <span class="text-primary tabular-nums">{G(a.grade)}</span>{a.style ? ` · ${a.style}` : ''}</p>
-              <p class="text-caption text-content-subtle truncate">{formatDate(a.date)}{a.crag ? ` · ${a.crag}` : ''}</p>
+              <p class="text-caption text-content-subtle truncate">{formatDay(a.date)}{a.crag ? ` · ${a.crag}` : ''}</p>
             </div>
             <button onclick={() => editingId = editingId === a.id ? null : a.id} class="tap p-1.5 text-content-subtle hover:text-content" aria-label="Edit before importing">
               <Icon icon="ic:baseline-edit" class="text-sm" />
@@ -132,7 +132,7 @@
           {#if row.status === 'maybe' && row.match}
             <p class="text-caption text-warning mt-1.5 pl-6 flex items-start gap-1">
               <Icon icon="ic:baseline-warning-amber" class="text-sm shrink-0 mt-px" />
-              <span>Looks like "{row.match.name || 'Unnamed'} {G(row.match.grade)}" ({formatDate(row.match.date)}) - tick it only if it's a different send.</span>
+              <span>Looks like "{row.match.name || 'Unnamed'} {G(row.match.grade)}" ({formatDay(row.match.date)}) - tick it only if it's a different send.</span>
             </p>
           {/if}
           {#if editingId === a.id}
@@ -158,7 +158,7 @@
         </button>
         {#if showDiscarded}
           <ul class="mt-1.5 space-y-0.5 pl-5 text-caption text-content-subtle">
-            {#each discarded as row}<li class="line-through">{row.ascent.name || 'Unnamed'} {G(row.ascent.grade)} · {formatDate(row.ascent.date)}</li>{/each}
+            {#each discarded as row}<li class="line-through">{row.ascent.name || 'Unnamed'} {G(row.ascent.grade)} · {formatDay(row.ascent.date)}</li>{/each}
           </ul>
         {/if}
       </div>

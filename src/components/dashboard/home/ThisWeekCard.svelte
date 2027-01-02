@@ -10,9 +10,8 @@
   import { WEEK_DAYS } from '../../../lib/constants';
   import NoteSheet from '../../common/NoteSheet.svelte';
   import { buildWeekRecap, planProgress } from '../../../lib/planning/weekRecap';
-  import { decrementWeekId, formatWeek } from '../../../lib/dateUtils';
+  import { decrementWeekId } from '../../../lib/dateUtils';
   import InfoButton from '../../common/InfoButton.svelte';
-  import { formatMinutes } from '../../../lib/session/formatSession';
   import { joinParts } from './format';
   import SectionHeader from './SectionHeader.svelte';
   import { hasTargets, isFingerSession, weekProgress, weekProgressText } from '../../../lib/analytics/targets';
@@ -20,6 +19,7 @@
   import Icon from '@iconify/svelte';
   import { showAcwr } from '../../../lib/help/acwrSheet.svelte';
   import { acwrZone, ACWR_PILL } from '../../../lib/home/acwrZone';
+  import { formatMinutes, formatWeek } from '../../../lib/format';
 
   let { data }: { data: HomeData } = $props();
 

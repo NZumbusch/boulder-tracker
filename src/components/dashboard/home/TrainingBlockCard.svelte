@@ -6,8 +6,8 @@
   import { nextBlock, daysUntilDate, blockLoadTrend } from '../../../lib/planning/blockOutlook';
   import NoteSheet from '../../common/NoteSheet.svelte';
   import SectionHeader from './SectionHeader.svelte';
-  import { formatDay, formatWeek } from '../../../lib/dateUtils';
   import Icon from '@iconify/svelte';
+  import { formatDay, formatWeek } from '../../../lib/format';
 
   let { data }: { data: HomeData } = $props();
 

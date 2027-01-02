@@ -24,8 +24,7 @@
   import type { Workout, DayOfWeek } from '../../lib/types';
   import Icon from '@iconify/svelte';
   import InfoButton from '../common/InfoButton.svelte';
-  import { formatMinutes } from '../../lib/session/formatSession';
-  import { formatDay } from '../../lib/dateUtils';
+  import { formatDay, formatDayRange, formatMinutes, formatMonth } from '../../lib/format';
 
   let { bucket, acwr, onClose }: {
     bucket: Bucket;
@@ -47,15 +46,13 @@
     const d = toUtcDayIndex(iso);
     return d >= bucket.startDay && d <= bucket.endDay;
   };
-  const fmtDay = (day: number, opts: Intl.DateTimeFormatOptions) =>
-    new Date(`${dayIndexToIso(day)}T12:00:00`).toLocaleDateString(undefined, opts);
 
   const title = $derived(
     bucket.kind === 'week'
       ? `Week ${bucket.label.slice(1)}`
-      : fmtDay(bucket.startDay + 10, { month: 'long', year: 'numeric' }),
+      : formatMonth(dayIndexToIso(bucket.startDay + 10)),
   );
-  const dateRange = $derived(`${fmtDay(bucket.startDay, { day: 'numeric', month: 'short' })} – ${fmtDay(bucket.endDay, { day: 'numeric', month: 'short' })}`);
+  const dateRange = $derived(formatDayRange(dayIndexToIso(bucket.startDay), dayIndexToIso(bucket.endDay)));
   const blocks = $derived([...new Set(blockSegments(trainingState.trainingBlocks, trainingState.phaseDefs, bucket.weekIds).map((s) => s.name))]);
 
   /** Sort key: a completed session by its date, a planned one by its week and weekday. */
@@ -89,8 +86,7 @@
 
   function sessionDay(w: Workout): string {
     if (w.date) {
-      const d = new Date(w.date);
-      return `${d.toLocaleDateString(undefined, { weekday: 'short' })} ${d.getDate()}`;
+      return formatDay(w.date, { weekday: 'short' });
     }
     return w.dayOfWeek ? w.dayOfWeek.slice(0, 3) : '–';
   }

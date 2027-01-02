@@ -11,7 +11,7 @@
   import { askAboutInsights } from '../../../lib/ai/askAbout.svelte';
   import { calculateAcwrBreakdown } from '../../../lib/analytics/loadAnalytics';
   import { acwrZone, ACWR_PILL } from '../../../lib/home/acwrZone';
-  import { formatDay } from '../../../lib/dateUtils';
+  import { formatDay } from '../../../lib/format';
 
   const close = () => (acwrSheet.open = false);
 

@@ -68,6 +68,7 @@
   import { bucketStrain, fingerCategoryIds, fingerLoad } from '../../lib/analytics/proMetrics';
   import { dailyLoadByDay } from '../../lib/analytics/recoverySeries';
   import Icon from "@iconify/svelte";
+  import { formatDayRange } from '../../lib/format';
 
   // Analytics: a header (range preset, window paging, CSV export, the
   // window's dates) and four tabs by the question each answers: Overview
@@ -119,17 +120,7 @@
    * of them (or isn't this year), so the common case stays short.
    */
   const windowDateRange = $derived.by(() => {
-    const start = new Date(`${dayIndexToIso(firstDay)}T12:00:00`);
-    const end = new Date(`${dayIndexToIso(lastDay)}T12:00:00`);
-    const thisYear = new Date().getFullYear();
-    const showYear = start.getFullYear() !== end.getFullYear() || end.getFullYear() !== thisYear;
-    const startOpts: Intl.DateTimeFormatOptions = start.getFullYear() === end.getFullYear()
-      ? { day: 'numeric', month: 'short' }
-      : { day: 'numeric', month: 'short', year: 'numeric' };
-    const endOpts: Intl.DateTimeFormatOptions = showYear
-      ? { day: 'numeric', month: 'short', year: 'numeric' }
-      : { day: 'numeric', month: 'short' };
-    return `${start.toLocaleDateString(undefined, startOpts)} – ${end.toLocaleDateString(undefined, endOpts)}`;
+    return formatDayRange(dayIndexToIso(firstDay), dayIndexToIso(lastDay));
   });
 
   // --- Tabs. Each card belongs to one; within a tab, cards keep the order

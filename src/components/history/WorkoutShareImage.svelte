@@ -26,14 +26,13 @@
   import { formatWeight } from '../../lib/units';
   import { formatPerSet } from '../../lib/exercise/setRows';
   import type { ExerciseSlot, Workout } from '../../lib/types';
-  import { formatDate } from '../../lib/dateUtils';
   import { trainingState } from '../../lib/state.svelte';
   import { slotValues, slotTypeName } from '../../lib/exerciseSlot';
   import { sessionDuration } from '../../lib/planning/sessionDuration';
-  import { formatMinutes } from '../../lib/session/formatSession';
   import { canCopyImages, shareImageFileName } from '../../lib/share/imageShare';
   import { copyCard, shareCard } from '../../lib/share/cardShare';
   import Icon from '@iconify/svelte';
+  import { formatDay, formatMinutes } from '../../lib/format';
 
   let { workout, onClose } = $props<{ workout: Workout, onClose: () => void }>();
 
@@ -145,7 +144,7 @@
       <div class="relative z-10 shrink-0">
         <div class="flex items-center gap-2 mb-1.5">
           <div class="w-2 h-2 bg-[#2563eb] rounded-full"></div>
-          <span class="text-[11px] font-black text-[#3b82f6] uppercase tracking-[0.2em]">{formatDate(workout.date)}</span>
+          <span class="text-[11px] font-black text-[#3b82f6] uppercase tracking-[0.2em]">{formatDay(workout.date)}</span>
         </div>
         <h2 class="{titleClass} font-black text-white tracking-tighter leading-tight break-words">{title}</h2>
       </div>

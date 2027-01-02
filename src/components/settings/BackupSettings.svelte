@@ -11,6 +11,7 @@
   import { Filesystem, Directory } from '@capacitor/filesystem';
   import { onMount } from 'svelte';
   import { cancelAllReminders } from '../../lib/notifications/shared';
+  import { formatDay } from '../../lib/format';
 
   let {
     onExport,
@@ -59,7 +60,7 @@
     try {
       const data = JSON.parse(await file.text());
       if (Array.isArray(data.workouts)) {
-        const saved = new Date(file.lastModified).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+        const saved = formatDay(file.lastModified, { year: true });
         incoming = `a backup with ${data.workouts.length} session${data.workouts.length === 1 ? '' : 's'}, file dated ${saved}`;
       }
     } catch { /* the import itself reports an unreadable file */ }
@@ -110,7 +111,7 @@
         <ActionRow
           icon="ic:baseline-restore"
           title="Restore previous"
-          hint={`Undo the last restore: back to the ${previous.workouts} session${previous.workouts === 1 ? '' : 's'} this device had on ${new Date(previous.at).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' })}.`}
+          hint={`Undo the last restore: back to the ${previous.workouts} session${previous.workouts === 1 ? '' : 's'} this device had on ${formatDay(previous.at, { year: true })}.`}
           onclick={restorePrevious}
         />
       {/if}
@@ -121,7 +122,7 @@
           checked={trainingState.autoBackup}
           onChange={(v) => trainingState.setAutoBackup(v)}
           label="Automatic weekly backup"
-          hint={`Once a week, to Documents/${AUTO_BACKUP_FOLDER}, keeping the last ${AUTO_BACKUP_KEEP}.${trainingState.lastAutoBackup ? ` Last: ${new Date(trainingState.lastAutoBackup.at).toLocaleDateString(undefined, { weekday: 'short', day: 'numeric', month: 'short' })}${trainingState.lastAutoBackup.where !== `Documents/${AUTO_BACKUP_FOLDER}` && !trainingState.lastAutoBackup.where.startsWith('Documents/') ? ` (in ${trainingState.lastAutoBackup.where})` : ''}.` : ''}${legacyFolder ? ` Older backups, from before the app was renamed, are in Documents/${legacyFolder}. You can delete that folder once there are backups in the new one.` : ''}`}
+          hint={`Once a week, to Documents/${AUTO_BACKUP_FOLDER}, keeping the last ${AUTO_BACKUP_KEEP}.${trainingState.lastAutoBackup ? ` Last: ${formatDay(trainingState.lastAutoBackup.at, { weekday: 'short' })}${trainingState.lastAutoBackup.where !== `Documents/${AUTO_BACKUP_FOLDER}` && !trainingState.lastAutoBackup.where.startsWith('Documents/') ? ` (in ${trainingState.lastAutoBackup.where})` : ''}.` : ''}${legacyFolder ? ` Older backups, from before the app was renamed, are in Documents/${legacyFolder}. You can delete that folder once there are backups in the new one.` : ''}`}
         />
       </div>
     {/if}

@@ -1,5 +1,6 @@
 import type { GoalEvent } from "../types";
 import { toUtcDayIndex } from "../dateUtils";
+import { formatDayRange } from "../format";
 
 /** A goal's last day - its `endDate`, or its only day. */
 export function goalEnd(goal: GoalEvent): string {
@@ -43,15 +44,9 @@ export function daysUntilGoal(goal: GoalEvent, todayIso: string): number {
   return toUtcDayIndex(goal.date) - toUtcDayIndex(todayIso);
 }
 
-/** "Oct 5", or "Oct 5 – 12" / "Dec 27 – Jan 3" for a multi-day goal. */
+/** "Oct 5", or "Oct 5 – Oct 12" / "Dec 27, 2026 – Jan 3, 2027" for a multi-day goal (`formatDayRange`). */
 export function formatGoalDates(goal: GoalEvent): string {
-  const opts: Intl.DateTimeFormatOptions = { month: "short", day: "numeric", timeZone: "UTC" };
-  const start = new Date(`${goal.date}T00:00:00Z`);
-  const end = goalEnd(goal);
-  if (end === goal.date) return start.toLocaleDateString(undefined, opts);
-  const endDate = new Date(`${end}T00:00:00Z`);
-  const sameMonth = start.getUTCMonth() === endDate.getUTCMonth() && start.getUTCFullYear() === endDate.getUTCFullYear();
-  return `${start.toLocaleDateString(undefined, opts)} – ${sameMonth ? endDate.getUTCDate() : endDate.toLocaleDateString(undefined, opts)}`;
+  return formatDayRange(goal.date, goalEnd(goal));
 }
 
 /** Days of daily forecast the weather API returns (today included). */

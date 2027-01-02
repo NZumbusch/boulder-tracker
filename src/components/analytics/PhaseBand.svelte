@@ -32,7 +32,7 @@
   import Icon from '@iconify/svelte';
   import { isTapPointer, isKeyboardActivation } from '../../lib/analytics/chartTips.svelte';
   import { dayIndexToIso } from '../../lib/analytics/recoverySeries';
-  import { formatDay } from '../../lib/dateUtils';
+  import { formatDay } from '../../lib/format';
 
   let { segments, goals, xOf }: {
     segments: PhaseSegment[];

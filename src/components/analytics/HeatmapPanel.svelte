@@ -10,9 +10,9 @@
   import { dailyLoadByDay, dayIndexToIso } from '../../lib/analytics/recoverySeries';
   import { toUtcDayIndex } from '../../lib/dateUtils';
   import { isTapPointer } from '../../lib/analytics/chartTips.svelte';
-  import { formatDay } from '../../lib/dateUtils';
   import Segmented from '../ui/Segmented.svelte';
   import ChartEmpty from './ChartEmpty.svelte';
+  import { formatDay, formatMonth, utcDayIso } from '../../lib/format';
 
   let { endDay, today }: { endDay: number; today: number } = $props();
 
@@ -35,7 +35,7 @@
       const d = new Date(week[0].day * 86400000);
       const prev = i > 0 ? new Date(shown[i - 1][0].day * 86400000) : null;
       return !prev || prev.getUTCMonth() !== d.getUTCMonth()
-        ? d.toLocaleDateString(undefined, { month: 'short', timeZone: 'UTC' }).slice(0, 3)
+        ? formatMonth(utcDayIso(d), { month: 'short', year: false }).slice(0, 3)
         : '';
     });
     const next = labels.findIndex((l, i) => i > 0 && l);

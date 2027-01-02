@@ -1,5 +1,6 @@
 import { describeDiff, diffTable, guardWorkouts, isEmptyDiff, snapshotTable, type TableSnapshot } from "./dataDiff";
 import { log, unlogAllowed } from "../log";
+import { formatDay } from "../format";
 
 /**
  * Runs on every save, just before the data goes to disk (`flushDB`):
@@ -56,7 +57,7 @@ function rememberLogged(workouts: unknown) {
 
 export function sessionLabel(w: SessionRow | undefined): string {
   if (!w) return "a session";
-  const day = w.date ? new Date(w.date).toLocaleDateString(undefined, { weekday: "short", day: "numeric", month: "short" }) : [w.weekId, w.dayOfWeek?.slice(0, 3)].filter(Boolean).join(" ");
+  const day = w.date ? formatDay(w.date, { weekday: "short" }) : [w.weekId, w.dayOfWeek?.slice(0, 3)].filter(Boolean).join(" ");
   return [day, w.notes].filter(Boolean).join(" · ") || w.id;
 }
 

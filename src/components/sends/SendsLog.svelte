@@ -9,7 +9,6 @@
   import { trainingState } from '../../lib/state.svelte';
   import { groupSends } from '../../lib/sends/grouping';
   import { tripSummary } from '../../lib/goals/projects';
-  import { formatDate } from '../../lib/dateUtils';
   import { formatGoalDates } from '../../lib/goals/goals';
   import type { OutdoorAscent } from '../../lib/types';
   import SendForm from './SendForm.svelte';
@@ -18,6 +17,7 @@
   import { sendStats } from '../../lib/sends/stats';
   import { filterSends, type SendPeriod } from '../../lib/sends/filter';
   import Icon from '@iconify/svelte';
+  import { formatDay, formatMonth } from '../../lib/format';
 
   /** The sends to show - History's filters already applied. `filtered` says whether any filter is on. */
   let { ascents, filtered = false }: { ascents: OutdoorAscent[]; filtered?: boolean } = $props();
@@ -38,8 +38,7 @@
   const groups = $derived(groupSends(shown, trainingState.goals));
 
   function monthLabel(month: string): string {
-    const d = new Date(`${month}-01T00:00:00Z`);
-    return Number.isNaN(d.getTime()) ? 'Undated' : d.toLocaleDateString(undefined, { month: 'long', year: 'numeric', timeZone: 'UTC' });
+    return /^\d{4}-\d{2}$/.test(month) ? formatMonth(`${month}-01`) : 'Undated';
   }
 
   /** A stored (Font) grade in the chosen display scale. */
@@ -54,7 +53,7 @@
   {:else}
     <ListRow
       title={send.name || 'Unnamed'}
-      meta={[formatDate(send.date), send.style, send.crag].filter(Boolean).join(' · ')}
+      meta={[formatDay(send.date), send.style, send.crag].filter(Boolean).join(' · ')}
       value={G(send.grade)}
       onclick={() => editingId = send.id}
     >

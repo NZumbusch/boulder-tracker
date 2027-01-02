@@ -9,8 +9,8 @@
   import type { ExerciseGroup } from '../../lib/types';
   import type { RestComparison } from '../../lib/exercise/groups';
   import { formatSeconds } from '../../lib/exercise/groups';
-  import { formatMinutes } from '../../lib/session/formatSession';
   import Icon from '@iconify/svelte';
+  import { formatMinutes } from '../../lib/format';
 
   let {
     group,

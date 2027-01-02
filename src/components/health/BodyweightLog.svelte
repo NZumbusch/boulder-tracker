@@ -6,7 +6,6 @@
   import { trainingState } from '../../lib/state.svelte';
   import { BODYWEIGHT_METRIC_ID } from '../../lib/constants';
   import { generateId } from '../../lib/utils';
-  import { formatDate } from '../../lib/dateUtils';
   import { loggedMetrics } from '../../lib/analytics/metricValues';
   import { weightTrend, weightRate, pointsInWindow, MIN_RATE_POINTS } from '../../lib/analytics/weightTrend';
   import { toUtcDayIndex } from '../../lib/dateUtils';
@@ -15,6 +14,7 @@
   import type { DailyMetricEntry } from '../../lib/types';
   import Icon from '@iconify/svelte';
   import { toast } from '../../lib/toast.svelte';
+  import { formatDay } from '../../lib/format';
 
   function todayIso(): string {
     return trainingState.todayIso;
@@ -151,7 +151,7 @@
     await trainingState.saveDailyMetric(entry, { id: BODYWEIGHT_METRIC_ID, name: 'Bodyweight', unit: 'kg' });
     weight = undefined;
     picked = null;
-    toast.show(`Bodyweight saved for ${formatDate(date)}`);
+    toast.show(`Bodyweight saved for ${formatDay(date)}`);
   }
 
   async function handleDelete(id: string) {
@@ -164,7 +164,7 @@
   <div class="px-1">
     <h3 class="text-section uppercase text-content-muted">Bodyweight</h3>
     <p class="text-caption text-content-subtle mt-0.5">
-      {#if latest}Latest: {formatWeight(latest.value, trainingState.units.weight)} ({formatDate(latest.date)}){:else}No entries yet. Log your first weight below.{/if}
+      {#if latest}Latest: {formatWeight(latest.value, trainingState.units.weight)} ({formatDay(latest.date)}){:else}No entries yet. Log your first weight below.{/if}
     </p>
   </div>
 
@@ -216,7 +216,7 @@
             aria-valuemin={0}
             aria-valuemax={shown.length - 1}
             aria-valuenow={picked ?? shown.length - 1}
-            aria-valuetext={picked !== null && shown[picked] ? `${formatDate(shown[picked].date)}: ${formatWeight(shown[picked].raw, unit)}` : 'none picked'}
+            aria-valuetext={picked !== null && shown[picked] ? `${formatDay(shown[picked].date)}: ${formatWeight(shown[picked].raw, unit)}` : 'none picked'}
             onclick={pickAt}
             onkeydown={pickKeys}
           >
@@ -238,7 +238,7 @@
 
       <p class="text-caption tabular-nums min-h-4 px-1 {picked !== null ? 'text-content' : 'text-content-muted'}" aria-live="polite">
         {#if picked !== null && shown[picked]}
-          {formatDate(shown[picked].date)} · {formatWeight(shown[picked].raw, unit)} · trend {formatWeight(shown[picked].trend, unit)}
+          {formatDay(shown[picked].date)} · {formatWeight(shown[picked].raw, unit)} · trend {formatWeight(shown[picked].trend, unit)}
         {:else if rate.ok}
           <span class="text-content font-medium">{signedDelta(rate.kgPerWeek)}/week</span> over {range.words}{latestTrend ? ` · trend ${formatWeight(latestTrend.trend, unit)}` : ''}
         {:else if rate.reason === 'points'}
@@ -250,7 +250,7 @@
       {#if weightGoal && goalReading}
         <p class="text-caption text-content-muted px-1 flex items-center gap-1.5">
           <span class="inline-block w-4 border-t-2 border-dashed border-tertiary" aria-hidden="true"></span>
-          Goal {weightGoalText(weightGoal, (kg) => formatWeight(kg, unit), (kg) => signedDelta(kg), (d) => formatDate(d))}: {WEIGHT_STATUS_WORDS[goalReading.status]}{rate4w.ok && goalReading.status !== 'reached' ? ` (last 4 weeks ${signedDelta(rate4w.kgPerWeek)}/week)` : ''}{goalReading.wantedKgPerWeek !== undefined && weightGoal.kind === 'target' ? ` (needs ${signedDelta(goalReading.wantedKgPerWeek)}/week)` : ''}{goalReading.weeksToGo ? `, ~${goalReading.weeksToGo} weeks to go` : ''}
+          Goal {weightGoalText(weightGoal, (kg) => formatWeight(kg, unit), (kg) => signedDelta(kg), (d) => formatDay(d))}: {WEIGHT_STATUS_WORDS[goalReading.status]}{rate4w.ok && goalReading.status !== 'reached' ? ` (last 4 weeks ${signedDelta(rate4w.kgPerWeek)}/week)` : ''}{goalReading.wantedKgPerWeek !== undefined && weightGoal.kind === 'target' ? ` (needs ${signedDelta(goalReading.wantedKgPerWeek)}/week)` : ''}{goalReading.weeksToGo ? `, ~${goalReading.weeksToGo} weeks to go` : ''}
         </p>
       {/if}
     </div>
@@ -260,10 +260,10 @@
     <ul class="max-h-56 overflow-y-auto custom-scrollbar divide-y divide-border">
       {#each entries as e (e.id)}
         <li class="flex items-center justify-between gap-2 pl-1">
-          <span class="text-label text-content">{formatDate(e.date)}</span>
+          <span class="text-label text-content">{formatDay(e.date)}</span>
           <div class="flex items-center gap-1">
             <span class="text-label text-content-muted tabular-nums">{formatWeight(e.value, trainingState.units.weight)}</span>
-            <button onclick={() => handleDelete(e.id)} class="btn-icon hover:text-danger" aria-label="Delete the entry for {formatDate(e.date)}">
+            <button onclick={() => handleDelete(e.id)} class="btn-icon hover:text-danger" aria-label="Delete the entry for {formatDay(e.date)}">
               <Icon icon="ic:baseline-close" class="text-lg" />
             </button>
           </div>

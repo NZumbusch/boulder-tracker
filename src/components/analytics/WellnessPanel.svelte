@@ -10,9 +10,9 @@
   import { dayIndexToIso, type RecoveryDay } from '../../lib/analytics/recoverySeries';
   import { measuresWithData, summariseSeries, type WellnessMeasure } from '../../lib/analytics/wellnessSeries';
   import Segmented from '../ui/Segmented.svelte';
-  import { formatDay } from '../../lib/dateUtils';
   import { isTapPointer } from '../../lib/analytics/chartTips.svelte';
   import { TapTracker } from '../../lib/analytics/columnPicker.svelte';
+  import { formatDay } from '../../lib/format';
 
   let { firstDay, lastDay, today }: { firstDay: number; lastDay: number; today: number } = $props();
 

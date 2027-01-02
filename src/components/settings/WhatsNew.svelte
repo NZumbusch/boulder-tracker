@@ -6,12 +6,13 @@
    */
   import Icon from '@iconify/svelte';
   import { CHANGELOG } from '../../lib/appInfo';
+  import { formatDay } from '../../lib/format';
 
   const SHOWN = 6;
   let all = $state(false);
   let open = $state<string | null>(null);
   const entries = $derived(all ? CHANGELOG : CHANGELOG.slice(0, SHOWN));
-  const date = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+  const date = (iso: string) => formatDay(iso);
 </script>
 
 {#if CHANGELOG.length > 0}

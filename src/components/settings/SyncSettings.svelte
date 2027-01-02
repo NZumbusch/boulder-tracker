@@ -11,6 +11,7 @@
   import { showConfirm } from '../../lib/utils';
   import Icon from '@iconify/svelte';
   import ActionRow from './ActionRow.svelte';
+  import { formatAgo, formatDateTime } from '../../lib/format';
 
   // Re-render "2 min ago" every half minute.
   let now = $state(Date.now());
@@ -20,16 +21,9 @@
   });
 
   function ago(t: number | null): string {
-    if (!t) return 'never';
-    const s = Math.max(0, Math.round((now - t) / 1000));
-    if (s < 45) return 'just now';
-    const m = Math.round(s / 60);
-    if (m < 60) return `${m} min ago`;
-    const h = Math.round(m / 60);
-    if (h < 24) return `${h} h ago`;
-    return new Date(t).toLocaleDateString(undefined, { day: 'numeric', month: 'short' });
+    return t ? formatAgo(t, now) : 'never';
   }
-  const when = (t: number) => new Date(t).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const when = (t: number) => formatDateTime(t);
 
   /** A conflict side's device by name; anything not among the other devices is this one. */
   function side(conflict: SyncConflict, which: 'kept' | 'lost'): string {

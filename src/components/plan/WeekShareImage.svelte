@@ -11,11 +11,9 @@
    */
   import type { Workout } from '../../lib/types';
   import { trainingState } from '../../lib/state.svelte';
-  import { getWeekDateRange } from '../../lib/dateUtils';
   import { WEEK_DAYS } from '../../lib/constants';
   import { sortWorkoutsBySchedule } from '../../lib/planning/sortWorkouts';
   import { sessionDuration } from '../../lib/planning/sessionDuration';
-  import { formatMinutes } from '../../lib/session/formatSession';
   import { slotTypeName } from '../../lib/exerciseSlot';
   import { canCopyImages } from '../../lib/share/imageShare';
   import { describeResult } from '../../lib/benchmarks/model';
@@ -25,6 +23,7 @@
   import { fingerCategoryIds } from '../../lib/analytics/proMetrics';
   import { copyCard, shareCard } from '../../lib/share/cardShare';
   import Icon from '@iconify/svelte';
+  import { formatMinutes, formatWeekRange } from '../../lib/format';
 
   let { weekId, onClose }: { weekId: string; onClose: () => void } = $props();
 
@@ -119,7 +118,7 @@
       <div class="relative z-10 shrink-0">
         <div class="flex items-center gap-2 mb-1.5">
           <div class="w-2 h-2 bg-[#2563eb] rounded-full"></div>
-          <span class="text-[10px] font-black text-[#3b82f6] uppercase tracking-[0.2em]">{getWeekDateRange(weekId)}</span>
+          <span class="text-[10px] font-black text-[#3b82f6] uppercase tracking-[0.2em]">{formatWeekRange(weekId)}</span>
         </div>
         <h2 class="text-3xl font-black text-white tracking-tighter leading-tight">Week {weekNumber}</h2>
         {#if phaseName || block}

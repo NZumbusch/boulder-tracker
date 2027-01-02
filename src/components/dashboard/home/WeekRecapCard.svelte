@@ -6,14 +6,14 @@
    */
   import { trainingState } from '../../../lib/state.svelte';
   import type { HomeData } from './homeData.svelte';
-  import { decrementWeekId, formatWeek } from '../../../lib/dateUtils';
+  import { decrementWeekId } from '../../../lib/dateUtils';
   import InfoButton from '../../common/InfoButton.svelte';
   import { recapWeekId, buildWeekRecap } from '../../../lib/planning/weekRecap';
-  import { formatMinutes } from '../../../lib/session/formatSession';
   import { joinParts, G } from './format';
   import SectionHeader from './SectionHeader.svelte';
   import Icon from '@iconify/svelte';
   import { weeklyReview } from '../../../lib/analytics/weeklyReview';
+  import { formatMinutes, formatWeek } from '../../../lib/format';
 
   let { data }: { data: HomeData } = $props();
 

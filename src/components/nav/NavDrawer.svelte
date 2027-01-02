@@ -13,6 +13,7 @@
   import { drawerRows, type DrawerRow } from '../../lib/navigation/navItems';
   import { accentClasses } from '../../lib/navigation/accent';
   import { driveSync } from '../../lib/sync/driveSync.svelte';
+  import { formatMinutes } from '../../lib/format';
 
   backWhile(() => drawer.open, () => drawer.close());
 
@@ -69,7 +70,7 @@
             >
               <Icon icon={row.icon} class="text-[22px] shrink-0 {row.kind === 'view' && row.id === 'add' ? 'text-content-muted' : ''}" />
               <span class="truncate">{row.label}</span>
-              {#if row.kind === 'action' && row.id === 'resume'}<span class="ml-auto text-caption tabular-nums opacity-80">{Math.floor(trainingState.sessionStore.elapsedMinutes)} min</span>{/if}
+              {#if row.kind === 'action' && row.id === 'resume'}<span class="ml-auto text-caption tabular-nums opacity-80">{formatMinutes(Math.floor(trainingState.sessionStore.elapsedMinutes))}</span>{/if}
             </button>
           </li>
         {/each}

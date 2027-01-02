@@ -9,7 +9,6 @@
   import { untrack } from 'svelte';
   import Icon from '@iconify/svelte';
   import Sheet from '../ui/Sheet.svelte';
-  import { formatDay } from '../../lib/dateUtils';
   import { trainingState } from '../../lib/state.svelte';
   import { dayIndexToIso } from '../../lib/analytics/recoverySeries';
   import type { CalendarSession } from '../../lib/planning/calendarEvents';
@@ -17,9 +16,9 @@
   import { slotTypeName } from '../../lib/exerciseSlot';
   import { hasCoordinates, placeByName, placeLine } from '../../lib/places/places';
   import { mapsUrl } from '../../lib/calendar/eventText';
-  import { formatMinutes } from '../../lib/session/formatSession';
   import { describeWeatherCode } from '../../lib/weather/codes';
   import { displayTemp, temperatureUnit } from '../../lib/units';
+  import { formatDay, formatMinutes } from '../../lib/format';
 
   let { session, onOpen, onClose }: { session: CalendarSession; onOpen: () => void; onClose: () => void } = $props();
 
@@ -57,7 +56,7 @@
   /** The exercises by name; a circuit as one line with its members. */
   const overview = $derived([
     // The warm-up first, when the session plans one.
-    ...(w.warmup && (w.warmup.minutes || w.warmup.notes?.trim()) ? [{ text: `Warm-up${w.warmup.minutes ? ` · ${w.warmup.minutes} min` : ''}${w.warmup.notes?.trim() ? `: ${w.warmup.notes.trim().split('\n')[0]}` : ''}`, circuit: false }] : []),
+    ...(w.warmup && (w.warmup.minutes || w.warmup.notes?.trim()) ? [{ text: `Warm-up${w.warmup.minutes ? ` · ${formatMinutes(w.warmup.minutes)}` : ''}${w.warmup.notes?.trim() ? `: ${w.warmup.notes.trim().split('\n')[0]}` : ''}`, circuit: false }] : []),
     ...workoutItems({ exercises: w.exercises, groups: w.groups }).map((item) =>
       item.kind === 'slot'
         ? { text: slotTypeName(item.slot, trainingState.exerciseTypes), circuit: false }

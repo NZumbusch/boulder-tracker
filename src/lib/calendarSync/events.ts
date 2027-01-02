@@ -20,6 +20,7 @@ import { DAY_MS, sessionDay, toCalendarSession } from "../planning/calendarEvent
 import { summarizeSession } from "../planning/sessionSummary";
 import { phaseOnDay } from "../planning/trainingBlocks";
 import { hashOf } from "../sync/merge";
+import { formatMinutes } from "../format";
 
 /** "All": the whole plan ahead, or everything back to the first session. */
 export const ALL_WEEKS = -1;
@@ -210,7 +211,7 @@ export function desiredEvents({ workouts, blocks, exerciseTypes, options, fromDa
     const phase = phaseOnDay(blocks, isoOfDay(s.day));
     if (phase) lines.push(`Phase: ${phase.name}`);
     lines.push(`Status: ${s.done ? "done" : "planned"}`);
-    lines.push(`Duration: ${s.minutes} min${s.plannedMinutes ? ` (${s.plannedMinutes} planned)` : ""}`);
+    lines.push(`Duration: ${formatMinutes(s.minutes)}${s.plannedMinutes ? ` (${formatMinutes(s.plannedMinutes)} planned)` : ""}`);
     if (options.exercises) {
       const names = summarizeSession(w, exerciseTypes, 50).exerciseNames;
       if (names.length) lines.push(`Exercises: ${names.join(", ")}`);

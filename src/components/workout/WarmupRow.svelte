@@ -8,6 +8,7 @@
   import { trainingState } from '../../lib/state.svelte';
   import Sheet from '../ui/Sheet.svelte';
   import Icon from '@iconify/svelte';
+  import { formatMinutes } from '../../lib/format';
 
   let { warmup, changeover, onChange }: {
     warmup?: SessionWarmup;
@@ -19,7 +20,7 @@
   // A changeover set for this session shows too: nothing is set without being visible.
   const has = $derived(hasWarmup || typeof changeover === 'number');
   const firstLine = $derived(warmup?.notes?.trim().split('\n')[0] ?? '');
-  const caption = $derived([firstLine, typeof changeover === 'number' ? `${changeover} min changeovers` : ''].filter(Boolean).join(' · '));
+  const caption = $derived([firstLine, typeof changeover === 'number' ? `${formatMinutes(changeover)} changeovers` : ''].filter(Boolean).join(' · '));
   const defaultChangeover = $derived(trainingState.tunable('session.changeoverMin'));
 
   let open = $state(false);
@@ -46,7 +47,7 @@
   <button type="button" onclick={edit} class="w-full flex items-center gap-3 px-3 py-2.5 min-h-12 rounded-card bg-surface-elevated/40 hover:bg-surface-elevated/70 text-left transition-colors" aria-label="Warm-up: change it">
     <Icon icon="ic:baseline-whatshot" class="text-lg text-tertiary shrink-0" />
     <span class="min-w-0 flex-1">
-      <span class="block text-label {hasWarmup ? 'text-content' : 'text-content-subtle'}">{hasWarmup ? 'Warm-up' : 'No warm-up'}{warmup?.minutes ? ` · ${warmup.minutes} min` : ''}</span>
+      <span class="block text-label {hasWarmup ? 'text-content' : 'text-content-subtle'}">{hasWarmup ? 'Warm-up' : 'No warm-up'}{warmup?.minutes ? ` · ${formatMinutes(warmup.minutes)}` : ''}</span>
       {#if caption}<span class="block text-caption text-content-subtle truncate">{caption}</span>{/if}
     </span>
     <Icon icon="ic:baseline-chevron-right" class="text-lg text-content-subtle shrink-0" />
@@ -75,7 +76,7 @@
           <input type="text" inputmode="numeric" bind:value={gap} placeholder={String(defaultChangeover)} class="field" />
         </label>
       </div>
-      <p class="text-caption text-content-subtle px-1">In the session the warm-up is timed on its own before the first exercise. Changeover is the time between two exercises - setting up, chalking; empty uses your default ({defaultChangeover} min).</p>
+      <p class="text-caption text-content-subtle px-1">In the session the warm-up is timed on its own before the first exercise. Changeover is the time between two exercises - setting up, chalking; empty uses your default ({formatMinutes(defaultChangeover)}).</p>
     </form>
     {#snippet footer()}
       {#if hasWarmup}<button type="button" class="btn btn-ghost text-danger" onclick={() => { notes = ''; minutes = ''; save(); }}>Remove warm-up</button>{/if}

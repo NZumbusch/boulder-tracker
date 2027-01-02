@@ -13,13 +13,13 @@
   import { backWhile } from '../../lib/navigation/backStack.svelte';
   import { circuitAsWorkout } from '../../lib/exercise/circuits';
   import { groupMinutes } from '../../lib/exercise/groups';
-  import { formatMinutes } from '../../lib/session/formatSession';
   import { amountOf, blankCircuit, circuitLine, draftFromSaved, slotForType, slotWithAmount, tracksWeight, weightOf, withWeight } from '../../lib/exercise/circuitDraft';
   import { displayWeight, formatWeight, toKg } from '../../lib/units';
   import type { Circuit, ExerciseSlot, ExerciseTypeDef, ExerciseValues, ParameterBlock } from '../../lib/types';
   import Toggle from '../ui/Toggle.svelte';
   import ExercisePicker from './ExercisePicker.svelte';
   import ExerciseForm from './ExerciseForm.svelte';
+  import { formatMinutes } from '../../lib/format';
 
   let { initial, startName = '', confirmLabel = 'Add to session', onAdd, onClose }: {
     /** A saved circuit to adjust, or null for a new one. */

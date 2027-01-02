@@ -171,7 +171,7 @@ describe("the background alert for a planned break", () => {
   const w = () => workout({ notes: "Long evening", plannedBreaks: [{ id: "din", at: 0, minutes: 30, kind: "food", note: "Dinner" }] });
   it("is due when the planned break ends, and says what is next", () => {
     const s = startBreak(startSession(w(), T0), T0 + MIN, "din");
-    expect(breakEndAlert(s, T0 + 5 * MIN)).toEqual({ atMs: T0 + 31 * MIN, title: "30 min break is over", body: "Time to go on with Long evening - Dinner" });
+    expect(breakEndAlert(s, T0 + 5 * MIN)).toEqual({ atMs: T0 + 31 * MIN, title: "30m break is over", body: "Time to go on with Long evening - Dinner" });
   });
   it("none for an unplanned break, a running session, or a break already over", () => {
     expect(breakEndAlert(startBreak(startSession(w(), T0), T0), T0)).toBeNull();
@@ -210,12 +210,12 @@ describe("breaksAtPosition", () => {
 
 describe("breakInWords", () => {
   const planned = { id: "p", at: 1, minutes: 30, kind: "food" as const, note: "lunch" };
-  it("says a planned break with its note", () => expect(breakInWords({ planned }, false)).toEqual({ title: "Food break · 30 min", detail: "lunch" }));
+  it("says a planned break with its note", () => expect(breakInWords({ planned }, false)).toEqual({ title: "Food break · 30m", detail: "lunch" }));
   it("marks a skipped planned break once the session is done", () => expect(breakInWords({ planned }, true).detail).toBe("Not taken · lunch"));
   it("gives the time taken and the plan when they differ", () =>
-    expect(breakInWords({ planned, taken: { id: "t", startedAt: "2026-12-18T10:00:00Z", minutes: 34.6, at: 1, plannedId: "p" } }, true).detail).toBe("35 min (planned 30)"));
+    expect(breakInWords({ planned, taken: { id: "t", startedAt: "2026-12-18T10:00:00Z", minutes: 34.6, at: 1, plannedId: "p" } }, true).detail).toBe("35m (planned 30m)"));
   it("names an unplanned break by its reason", () =>
-    expect(breakInWords({ taken: { id: "t", startedAt: "2026-12-18T10:00:00Z", minutes: 5, at: 2, reason: "rest", note: "phone" } }, true)).toEqual({ title: "Break · Rest", detail: "5 min · phone" }));
+    expect(breakInWords({ taken: { id: "t", startedAt: "2026-12-18T10:00:00Z", minutes: 5, at: 2, reason: "rest", note: "phone" } }, true)).toEqual({ title: "Break · Rest", detail: "5m · phone" }));
 });
 
 describe("openBreakOver", () => {

@@ -1,6 +1,6 @@
 import { painLevelOn } from '../../../lib/pain/issues';
 import { trainingState } from '../../../lib/state.svelte';
-import { formatDay, getWeekIdRange, getWeekId, getWeekDates, localIsoDate } from '../../../lib/dateUtils';
+import { getWeekIdRange, getWeekId, getWeekDates, localIsoDate } from '../../../lib/dateUtils';
 import { computeFatigueDecay, computeHrvBaseline, computeReadiness } from '../../../lib/analytics/readiness';
 import { calculateRollingAcwr } from '../../../lib/analytics/loadAnalytics';
 import { daySignals, usualPlannedLoad } from '../../../lib/analytics/daySignals';
@@ -10,6 +10,7 @@ import { sessionsDuringTrip } from '../../../lib/goals/tripConflicts';
 import { WEEK_DAYS } from '../../../lib/constants';
 import type { DailyMetricEntry, DayOfWeek } from '../../../lib/types';
 import { blockWeekIds } from '../../../lib/planning/trainingBlocks';
+import { formatDay } from '../../../lib/format';
 
 const DAY_NAMES: DayOfWeek[] = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
 

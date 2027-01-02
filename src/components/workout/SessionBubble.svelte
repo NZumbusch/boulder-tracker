@@ -18,6 +18,7 @@
   import { circuitHud } from '../../lib/session/circuitHud.svelte';
   import { accentClasses } from '../../lib/navigation/accent';
   import { nowLine } from '../../lib/session/phases';
+  import { formatMinutes } from '../../lib/format';
 
   let { variant }: { variant: 'button' | 'strip' } = $props();
 
@@ -41,7 +42,7 @@
   const summary = $derived(
     circuitHud.active
       ? `${circuitHud.phase} ${circuitHud.time}`
-      : `${elapsed}${planned ? `/${expected}` : ''} min${progress.total > 0 ? ` · ${progress.settled}/${progress.total} done` : ''}${store.isPaused ? ' · Paused' : ''}`,
+      : `${formatMinutes(elapsed)}${planned ? `/${formatMinutes(expected)}` : ''}${progress.total > 0 ? ` · ${progress.settled}/${progress.total} done` : ''}${store.isPaused ? ' · Paused' : ''}`,
   );
 
   // With its unit, so a just-started session reads as time ("0m"), not a count; past an hour "1h05".

@@ -16,7 +16,7 @@ import { TEST_VIEWS_ADOPTED_KEY } from './releaseNotes';
 import { bodyweightFromBenchmark, withoutWeighInSlotsInAlternatives, withoutWeighInSlotsInTemplates } from './benchmarks/bodyweight';
 import type { Workout, Benchmark, ExerciseTypeDef, ViewType, TrainingBlock, GoalEvent, PainLog, PainIssue, PainTrend, DailyMetricEntry, MetricDef, OutdoorAscent, ExternalActivity, PlanAlternative, PlanSide, DayOfWeek, GarminRecord, AthleteProfile, CoachNote, Circuit, ValueDef, WorkoutTemplate, BenchmarkView, HabitDef, GoalSet, MealPlan } from './types';
 import { MAX_COACH_NOTES, MAX_COACH_NOTE_LENGTH, newCoachNoteId } from './ai/coachNotes';
-import { getWeekId, localIsoDate, trainingDayDate, formatWeekWithDates, weekIdOfIso, toUtcDayIndex } from './dateUtils';
+import { getWeekId, localIsoDate, trainingDayDate, weekIdOfIso, toUtcDayIndex } from './dateUtils';
 import { sessionIsoDay } from './activity/overlap';
 import { EFFORT_KINDS, externalAsWorkouts, type ExternalLoadConfig } from './activity/externalLoad';
 import { ReadingsModel } from './analytics/daily/readingsModel';
@@ -97,6 +97,7 @@ import { syncPlanBReminders, type PlanBReminderInput } from './notifications/pla
 import { outdoorDayHints, hintText } from './weather/planBHint';
 import { coverCandidates, markCovered } from './planning/coveredSessions';
 import { importedOnCalendar } from './planning/calendarActivities';
+import { formatDay, formatWeekWithDates } from './format';
 
 /**
  * Global reactive state for the application, composed from the domain
@@ -1363,7 +1364,7 @@ class TrainingState {
   async restorePrevious(): Promise<boolean> {
     const snap = await storage.getRestoreSnapshot();
     if (!snap) return false;
-    const when = new Date(snap.at).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
+    const when = formatDay(snap.at, { year: true });
     const ok = await showConfirm(
       'Go back to the data from before the restore?',
       `This puts back the ${snap.workouts} session${snap.workouts === 1 ? '' : 's'} (and everything else) that this device had on ${when}. What is here now is kept, so you can switch back.`,

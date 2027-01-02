@@ -16,7 +16,6 @@
   import { toUtcDayIndex, weekIdOfIso } from '../../lib/dateUtils';
   import { trainingState } from '../../lib/state.svelte';
   import { swipePaging, type SwipeDirection } from '../../lib/analytics/swipe';
-  import { formatDay, formatWeek } from '../../lib/dateUtils';
   import { weekStartDay } from '../../lib/analytics/range';
   import { localDayIndex, dayIndexToIso } from '../../lib/analytics/recoverySeries';
   import { openWorkout } from '../../lib/workoutModal.svelte';
@@ -39,6 +38,7 @@
   import CalendarOptions from './CalendarOptions.svelte';
   import { NEUTRAL_HEX } from '../../lib/calendar/eventColor';
   import type { DayOfWeek, ExternalActivity, Workout } from '../../lib/types';
+  import { formatDay, formatDayRange, formatMonth, formatWeek, utcDayIso } from '../../lib/format';
 
   type Mode = 'day' | 'week' | 'month' | 'year';
   const MODES: { id: Mode; label: string }[] = [
@@ -177,10 +177,9 @@
   const eventDays = $derived(eventsByDay(deviceCalendar.events.filter((e) => e.day >= range[0] && e.day <= range[1])));
 
   const label = $derived.by(() => {
-    const fmt = (d: Date, o: Intl.DateTimeFormatOptions) => d.toLocaleDateString(undefined, { ...o, timeZone: 'UTC' });
     if (mode === 'day') return formatDay(dayIndexToIso(focus), { weekday: 'short' });
-    if (mode === 'week') return `${formatDay(dayIndexToIso(weekStart))} – ${formatDay(dayIndexToIso(weekStart + 6))}`;
-    if (mode === 'month') return fmt(focusDate, { month: 'long', year: 'numeric' });
+    if (mode === 'week') return formatDayRange(dayIndexToIso(weekStart), dayIndexToIso(weekStart + 6));
+    if (mode === 'month') return formatMonth(utcDayIso(focusDate));
     return String(year);
   });
   /** Always something under the title, so the header keeps its height from view to view: the week (Day, Week) or the totals (Month, Year). */

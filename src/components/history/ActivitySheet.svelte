@@ -6,7 +6,6 @@
   import Segmented from '../ui/Segmented.svelte';
   import { lastMapStyle, MAP_PROVIDERS, providerOf, rememberMapStyle, type MapStyle } from '../../lib/activity/mapTiles';
   import { trainingState } from '../../lib/state.svelte';
-  import { formatDay } from '../../lib/dateUtils';
   import { formatDistance, formatDuration, formatPaceOrSpeed, SOURCE_LABELS, startClock } from '../../lib/activity/format';
   import { overlapsFor, overlapSentence } from '../../lib/activity/overlapView';
   import { showConfirm } from '../../lib/utils';
@@ -14,6 +13,7 @@
   import { askAboutActivity } from '../../lib/ai/askAbout.svelte';
   import Icon from '@iconify/svelte';
   import type { ExternalActivity } from '../../lib/types';
+  import { formatDay } from '../../lib/format';
 
   let { activity, onClose }: { activity: ExternalActivity; onClose: () => void } = $props();
 

@@ -9,10 +9,10 @@
   import { groupSummary, groupMinutes } from '../../lib/exercise/groups';
   import { circuitAsWorkout } from '../../lib/exercise/circuits';
   import { slotTypeName } from '../../lib/exerciseSlot';
-  import { formatMinutes } from '../../lib/session/formatSession';
   import ListRow from '../common/ListRow.svelte';
   import CircuitEditor from './CircuitEditor.svelte';
   import Icon from '@iconify/svelte';
+  import { formatMinutes } from '../../lib/format';
 
   /** The circuit open in the editor; `null` for a new one, `undefined` when closed. */
   let editing = $state<Circuit | null | undefined>(undefined);

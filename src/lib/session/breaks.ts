@@ -1,6 +1,7 @@
 import type { BreakReason, PlannedBreak, SessionBreak, Workout } from "../types";
 import { workoutItems } from "../exercise/groups";
 import { pause, resume, slotStatus, type ActiveSession, type OpenBreak } from "./activeSession";
+import { formatMinutes } from "../format";
 export { relocateBreak, keepBreaksInPlace } from "./breakPlace";
 
 /**
@@ -323,7 +324,7 @@ export function withTakenBreak(
 
 /** "Food · 30 min", "Rest · 10 min · after Board". */
 export function plannedBreakLabel(b: Pick<PlannedBreak, "kind" | "minutes">): string {
-  return `${plannedBreakName(b.kind)} · ${b.minutes} min`;
+  return `${plannedBreakName(b.kind)} · ${formatMinutes(b.minutes)}`;
 }
 
 /** A planned break's name by its kind: "Food break", "Rest", "Moving spots", "Other". */
@@ -338,7 +339,7 @@ export function breakInWords(e: { planned?: PlannedBreak; taken?: SessionBreak }
   const t = e.taken;
   const mins = t ? Math.max(1, Math.round(t.minutes)) : 0;
   const detail = t
-    ? `${mins} min${e.planned && mins !== e.planned.minutes ? ` (planned ${e.planned.minutes})` : ""}${t.note ? ` · ${t.note}` : ""}`
+    ? `${formatMinutes(mins)}${e.planned && mins !== e.planned.minutes ? ` (planned ${formatMinutes(e.planned.minutes)})` : ""}${t.note ? ` · ${t.note}` : ""}`
     : done && e.planned
       ? `Not taken${e.planned.note ? ` · ${e.planned.note}` : ""}`
       : e.planned?.note;
@@ -356,5 +357,5 @@ export function breakEndAlert(session: ActiveSession, now: number): { atMs: numb
   if (!planned) return null;
   const atMs = open.startedAt + planned.minutes * 60_000;
   if (atMs <= now) return null;
-  return { atMs, title: `${planned.minutes} min break is over`, body: `Time to go on with ${session.workout.notes || "the session"}${planned.note ? ` - ${planned.note}` : ""}` };
+  return { atMs, title: `${formatMinutes(planned.minutes)} break is over`, body: `Time to go on with ${session.workout.notes || "the session"}${planned.note ? ` - ${planned.note}` : ""}` };
 }

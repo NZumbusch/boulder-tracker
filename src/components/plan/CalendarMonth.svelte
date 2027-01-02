@@ -10,8 +10,8 @@
   import type { AnalyticsCategory, ExerciseTypeDef, GoalEvent } from '../../lib/types';
   import { calendarSessionColor, sessionStatus } from '../../lib/planning/sessionColors';
   import { paleEvent } from '../../lib/calendar/eventColor';
-  import { formatDay } from '../../lib/dateUtils';
   import { dayIndexToIso } from '../../lib/analytics/recoverySeries';
+  import { formatDay, formatMonth, utcDayIso } from '../../lib/format';
 
   let {
     year,
@@ -75,7 +75,7 @@
   const colorOf = (s: CalendarSession) => calendarSessionColor(s.workout, exerciseTypes, categories, byCategory, sessionStatus(s, today));
   /** The full date for a screen reader: weekday, day, month and year. */
   const dayLabel = (day: number) => formatDay(dayIndexToIso(day), { weekday: 'long', year: true });
-  const monthName = $derived(new Date(Date.UTC(year, month, 1)).toLocaleDateString(undefined, { month: 'long', timeZone: 'UTC' }));
+  const monthName = $derived(formatMonth(utcDayIso(new Date(Date.UTC(year, month, 1))), { year: false }));
 </script>
 
 <div>

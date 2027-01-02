@@ -1,6 +1,7 @@
 import type { TrainingBlock } from "../types";
 import { addDaysIso, weekIdOfIso, weekSundayIso } from "../dateUtils";
 import { phaseOnDay } from "./trainingBlocks";
+import { formatDay, formatDayRange } from "../format";
 
 /*
  * Editing phases as ranges of days. A block placed over days another block
@@ -53,9 +54,8 @@ export function startPhaseOn(blocks: TrainingBlock[], isoDate: string, phase: { 
   return placeBlock(blocks, block, newId);
 }
 
-const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
-/** "7 Oct". */
-export const shortDate = (iso: string) => `${Number(iso.slice(8, 10))} ${MONTHS[Number(iso.slice(5, 7)) - 1]}`;
+/** "Oct 7" (`formatDay`, in the device's order). */
+export const shortDate = (iso: string) => formatDay(iso);
 
 /** What placing a block did to the others, in words for the Block manager ("Capacity now ends 13 Oct"). */
 export function describeBlockChanges(before: TrainingBlock[], after: TrainingBlock[], placedId: string): string[] {
@@ -65,9 +65,9 @@ export function describeBlockChanges(before: TrainingBlock[], after: TrainingBlo
     const now = after.find((b) => b.id === old.id);
     const pieces = after.filter((b) => b.id !== old.id && b.id !== placedId && !before.some((x) => x.id === b.id) && b.phaseId === old.phaseId && b.name === old.name);
     if (!now && pieces.length === 0) lines.push(`${old.name} is replaced`);
-    else if (now && pieces.length > 0) lines.push(`${old.name} is split: ${shortDate(now.startDate)} – ${shortDate(now.endDate)} and ${pieces.map((p) => `${shortDate(p.startDate)} – ${shortDate(p.endDate)}`).join(", ")}`);
-    else if (!now) lines.push(`${old.name} now runs ${pieces.map((p) => `${shortDate(p.startDate)} – ${shortDate(p.endDate)}`).join(", ")}`);
-    else if (now.startDate !== old.startDate && now.endDate !== old.endDate) lines.push(`${old.name} now runs ${shortDate(now.startDate)} – ${shortDate(now.endDate)}`);
+    else if (now && pieces.length > 0) lines.push(`${old.name} is split: ${formatDayRange(now.startDate, now.endDate)} and ${pieces.map((p) => formatDayRange(p.startDate, p.endDate)).join(", ")}`);
+    else if (!now) lines.push(`${old.name} now runs ${pieces.map((p) => formatDayRange(p.startDate, p.endDate)).join(", ")}`);
+    else if (now.startDate !== old.startDate && now.endDate !== old.endDate) lines.push(`${old.name} now runs ${formatDayRange(now.startDate, now.endDate)}`);
     else if (now.endDate !== old.endDate) lines.push(`${old.name} now ends ${shortDate(now.endDate)}`);
     else if (now.startDate !== old.startDate) lines.push(`${old.name} now starts ${shortDate(now.startDate)}`);
   }

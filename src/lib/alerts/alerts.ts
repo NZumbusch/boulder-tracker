@@ -3,6 +3,7 @@ import { groupLogsIntoIssues, issueState, checkInsFor, STATUS_LABELS } from "../
 import { decrementWeekId, getWeekId, toUtcDayIndex } from "../dateUtils";
 import { calculateAcwrForWeeks, correlatePainWithLoadSpikes, findRecoveryWarnings } from "../analytics/loadAnalytics";
 import { loggedMetrics } from "../analytics/metricValues";
+import { formatDay } from "../format";
 
 export type AlertSeverity = "risk" | "caution" | "info";
 
@@ -158,7 +159,7 @@ export function buildAlerts(input: AlertInputs): HomeAlert[] {
   if (enabled.wearableImport && input.wearableDataEndsOn && input.wearableActivitiesEndOn) {
     const gap = toUtcDayIndex(input.wearableDataEndsOn) - toUtcDayIndex(input.wearableActivitiesEndOn);
     if (gap > WEARABLE_ACTIVITY_GAP_DAYS) {
-      const day = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+      const day = (iso: string) => formatDay(iso.slice(0, 10));
       alerts.push({ id: "wearable-activities", severity: "info", text: `Garmin activities stop on ${day(input.wearableActivitiesEndOn)}, your other Garmin data runs to ${day(input.wearableDataEndsOn)}: the export may have left out newer activities, so their load is missing. Import the activities again`, openImport: true });
     }
   }

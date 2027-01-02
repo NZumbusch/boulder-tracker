@@ -1,5 +1,6 @@
 <script lang="ts" module>
   import type { BreakReason } from '../../lib/types';
+  import { formatMinutes } from '../../lib/format';
   export interface TakenBreakDraft { id?: string; at: number; minutes?: number; reason?: BreakReason; note?: string; plannedId?: string }
 </script>
 
@@ -70,7 +71,7 @@
     </div>
     <div class="flex flex-wrap gap-1.5">
       {#each QUICK as q}
-        <button type="button" class="chip min-h-9 tabular-nums {Number(minutes) === q ? 'ring-2 ring-primary/50' : ''}" onclick={() => (minutes = String(q))}>{q} min</button>
+        <button type="button" class="chip min-h-9 tabular-nums {Number(minutes) === q ? 'ring-2 ring-primary/50' : ''}" onclick={() => (minutes = String(q))}>{formatMinutes(q)}</button>
       {/each}
     </div>
     <label class="block space-y-1">

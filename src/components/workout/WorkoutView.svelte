@@ -11,10 +11,8 @@
    */
   import type { Workout } from '../../lib/types';
   import { trainingState } from '../../lib/state.svelte';
-  import { formatMinutes } from '../../lib/session/formatSession';
   import { estimateSessionDuration, sessionDuration } from '../../lib/planning/sessionDuration';
   import { loggedDateFor } from '../../lib/planning/scheduledDate';
-  import { formatDay } from '../../lib/dateUtils';
   import ExerciseCard from './ExerciseCard.svelte';
   import SessionTimeline from './SessionTimeline.svelte';
   import WarmupNote from './WarmupNote.svelte';
@@ -26,6 +24,7 @@
   import WorkoutShareImage from '../history/WorkoutShareImage.svelte';
   import PainHeadsUp from '../health/PainHeadsUp.svelte';
   import Icon from '@iconify/svelte';
+  import { formatDay, formatMinutes } from '../../lib/format';
 
   let { workout, onEdit, onClose, position = null, onStep }: {
     workout: Workout;

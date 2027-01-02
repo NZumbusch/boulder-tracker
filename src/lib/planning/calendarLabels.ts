@@ -1,4 +1,4 @@
-import { formatWeek } from "../dateUtils";
+import { formatWeek } from "../format";
 
 /**
  * The line under the calendar's title. Every view says the same two things in the same order - where it is (the week,

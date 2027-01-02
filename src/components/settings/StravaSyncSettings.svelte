@@ -7,6 +7,7 @@
   import { stravaSync, FIRST_SYNC_DAYS } from '../../lib/strava/stravaSync.svelte';
   import { STRAVA_CALLBACK_DOMAIN } from '../../lib/strava/stravaApi';
   import { showConfirm } from '../../lib/utils';
+  import { formatDateTime } from '../../lib/format';
 
   let clientId = $state(stravaSync.credentials?.clientId ?? '');
   let clientSecret = $state(stravaSync.credentials?.clientSecret ?? '');
@@ -14,7 +15,7 @@
   let copied = $state(false);
   const ready = $derived(clientId.trim() !== '' && clientSecret.trim() !== '');
 
-  const when = (t: number) => new Date(t).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const when = (t: number) => formatDateTime(t);
 
   async function connect() {
     stravaSync.saveCredentials({ clientId, clientSecret });

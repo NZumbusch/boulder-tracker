@@ -10,11 +10,11 @@
   import ActivityRoute from './ActivityRoute.svelte';
   import ActivitySheet from './ActivitySheet.svelte';
   import { trainingState } from '../../lib/state.svelte';
-  import { formatDay } from '../../lib/dateUtils';
   import { startClock, summaryLine } from '../../lib/activity/format';
   import { overlapsFor, overlapTag } from '../../lib/activity/overlapView';
   import type { ExternalActivity } from '../../lib/types';
   import Icon from '@iconify/svelte';
+  import { formatDay, formatMonth } from '../../lib/format';
 
   /** The activities to show - History's search and date filters already applied. */
   let { activities, filtered = false }: { activities: ExternalActivity[]; filtered?: boolean } = $props();
@@ -41,7 +41,7 @@
     return out;
   });
 
-  const monthLabel = (month: string) => new Date(`${month}-01T12:00:00`).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+  const monthLabel = (month: string) => formatMonth(`${month}-01`);
 </script>
 
 {#if trainingState.externalActivities.length === 0}

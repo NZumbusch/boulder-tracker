@@ -37,7 +37,7 @@
   import { toast } from '../../lib/toast.svelte';
   import { emptySessionWarning } from '../../lib/session/emptySession';
   import { buildPastSession, pastSessionProblem } from '../../lib/session/pastSession';
-  import { formatDay, localIsoDate } from '../../lib/dateUtils';
+  import { localIsoDate } from '../../lib/dateUtils';
   import type { ExerciseGroup, Circuit, PlannedBreak, SessionBreak } from '../../lib/types';
   import ExerciseForm from './ExerciseForm.svelte';
   import TestSheet from './TestSheet.svelte';
@@ -52,8 +52,8 @@
   import { withTakenBreak, keepBreaksInPlace, plannedBreakName, BREAK_REASONS } from '../../lib/session/breaks';
   import WarmupRow from './WarmupRow.svelte';
   import { sessionDuration } from '../../lib/planning/sessionDuration';
-  import { formatMinutes } from '../../lib/session/formatSession';
   import { retimedLoad } from '../../lib/analytics/load';
+  import { formatDay, formatMinutes } from '../../lib/format';
   /** Same cap as the rating sheet: a longer "session" is a typo. */
   const MAX_SESSION_MINUTES = 12 * 60;
 
@@ -376,7 +376,7 @@
           <!-- A finished session's chip is the time it took (its load follows); the plan's length stays as planned. -->
           {@render chip('duration', 'ic:baseline-timer', formatMinutes(sessionDuration(workout)), true)}
         {:else}
-          {@render chip('duration', 'ic:baseline-timer', workout.plannedDuration ? `${workout.plannedDuration} min` : 'Duration', !!workout.plannedDuration)}
+          {@render chip('duration', 'ic:baseline-timer', workout.plannedDuration ? formatMinutes(workout.plannedDuration) : 'Duration', !!workout.plannedDuration)}
         {/if}
         {@render chip('place', 'ic:baseline-place', workout.location || 'Where', !!workout.location)}
       </div>
@@ -521,7 +521,7 @@
             <div class="px-3 py-2.5 bg-surface/30 border border-dashed border-border-strong rounded-card flex items-center gap-2.5" aria-label="{p ? plannedBreakName(p.kind) : 'Break'}: drag to move it">
               <Icon icon="ic:baseline-drag-indicator" class="text-xl text-content-subtle shrink-0 cursor-grab active:cursor-grabbing" />
               <Icon icon={BREAK_REASONS.find((r) => r.id === (t?.reason ?? p?.kind))?.icon ?? 'ic:baseline-pause'} class="text-base text-content-subtle shrink-0" />
-              <p class="min-w-0 flex-1 text-label font-bold text-content-muted truncate">{p ? plannedBreakName(p.kind) : 'Break'} · {p ? `${p.minutes} min` : `${Math.max(1, Math.round(t?.minutes ?? 0))} min`}</p>
+              <p class="min-w-0 flex-1 text-label font-bold text-content-muted truncate">{p ? plannedBreakName(p.kind) : 'Break'} · {p ? formatMinutes(p.minutes) : formatMinutes(Math.max(1, Math.round(t?.minutes ?? 0)))}</p>
             </div>
           {:else}
           {@const slot = entry.slot}

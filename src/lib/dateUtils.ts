@@ -81,18 +81,6 @@ export function getWeekIdRange(startWeekId: string, endWeekId: string): string[]
 }
 
 /**
- * Formats an ISO date string into a user-friendly display date.
- */
-export function formatDate(dateStr: string | null): string {
-  if (!dateStr) return 'No Date';
-  return parseDay(dateStr).toLocaleDateString(undefined, {
-    month: 'short',
-    day: 'numeric',
-    year: 'numeric'
-  });
-}
-
-/**
  * A stored day as a `Date` that formats to the right day in the user's own
  * time zone. A bare "YYYY-MM-DD" is read as local noon: `new Date('2026-10-15')`
  * is UTC midnight, which `toLocaleDateString` shows as the 14th anywhere west
@@ -105,48 +93,9 @@ export function parseDay(value: string | Date): Date {
 }
 
 /**
- * The one way to write a week number: "W42" short (a chip, a calendar corner)
- * or "Week 42" long (a heading). Never the raw id ("2026-W42"). Anything that
- * is not a week id comes back unchanged.
- */
-export function formatWeek(weekId: string, style: 'short' | 'long' = 'long'): string {
-  const m = /^\d{4}-W(\d{2})$/.exec(weekId);
-  if (!m) return weekId;
-  const n = Number(m[1]);
-  return style === 'short' ? `W${n}` : `Week ${n}`;
-}
-
-/** "Week 42 (Oct 12 - Oct 18)": a week for a sentence, with the dates that place it. */
-export function formatWeekWithDates(weekId: string): string {
-  const range = getWeekDateRange(weekId);
-  return range ? `${formatWeek(weekId)} (${range})` : formatWeek(weekId);
-}
-
-/**
- * The one way to write a day: "Oct 15", "Thu, Oct 15", with the year only when
- * it is not this year (or always, with `year: true`). `value` is a bare
- * "YYYY-MM-DD", a timestamp or a Date.
- */
-export function formatDay(
-  value: string | Date,
-  opts: { weekday?: 'short' | 'long'; year?: 'auto' | boolean; now?: Date } = {},
-): string {
-  const d = parseDay(value);
-  if (Number.isNaN(d.getTime())) return typeof value === 'string' ? value : '';
-  const now = opts.now ?? new Date();
-  const showYear = opts.year === true || ((opts.year ?? 'auto') === 'auto' && d.getFullYear() !== now.getFullYear());
-  return d.toLocaleDateString(undefined, {
-    ...(opts.weekday ? { weekday: opts.weekday } : {}),
-    month: 'short',
-    day: 'numeric',
-    ...(showYear ? { year: 'numeric' } : {}),
-  });
-}
-
-/**
  * Returns the UTC start (Monday) and end (Sunday) `Date`s of a given ISO
  * week ID, or `null` if `weekId` isn't in `YYYY-Www` shape. Extracted out of
- * `getWeekDateRange` (below) so callers that need an actual sample `Date` -
+ * the week formatting (`lib/format`) so callers that need an actual sample `Date` -
  * e.g. the rolling-ACWR window arithmetic in `loadAnalytics.ts`, which
  * samples the ratio "as of" a week's end date - don't have to re-parse a
  * formatted display string back into one.
@@ -166,19 +115,6 @@ export function getWeekDates(weekId: string): { start: Date; end: Date } | null 
   const start = new Date(firstMonday.getTime() + (week - 1) * 7 * 24 * 60 * 60 * 1000);
   const end = new Date(start.getTime() + 6 * 24 * 60 * 60 * 1000);
   return { start, end };
-}
-
-/**
- * Returns the start and end dates (as a formatted string) for a given ISO week ID.
- */
-export function getWeekDateRange(weekId: string): string {
-  if (!weekId) return '';
-  const dates = getWeekDates(weekId);
-  if (!dates) return '';
-
-  // The week's dates are UTC midnights: format them as UTC or they show a day early west of Greenwich.
-  const formatOpts: Intl.DateTimeFormatOptions = { month: 'short', day: 'numeric', timeZone: 'UTC' };
-  return `${dates.start.toLocaleDateString(undefined, formatOpts)} - ${dates.end.toLocaleDateString(undefined, formatOpts)}`;
 }
 
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];

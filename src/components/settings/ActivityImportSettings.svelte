@@ -15,12 +15,12 @@
   import { storage } from '../../lib/storage';
   import { DEFAULT_METRIC_DEFS, NAP_DURATION_METRIC, SLEEP_DURATION_METRIC, WEARABLE_METRIC_DEFS } from '../../lib/constants';
   import { SOURCE_LABELS, summaryLine } from '../../lib/activity/format';
-  import { formatDay } from '../../lib/dateUtils';
   import { showAlert, showConfirm } from '../../lib/utils';
   import { toast } from '../../lib/toast.svelte';
   import ActionRow from './ActionRow.svelte';
   import type { ExternalActivity } from '../../lib/types';
   import type { ArchiveInfo, ArchivePlan } from '../../lib/health/garminArchive';
+  import { formatDay, formatMonth } from '../../lib/format';
 
   let fileInput = $state<HTMLInputElement>();
   let read = $state<ActivityRead | null>(null);
@@ -40,7 +40,7 @@
   const KNOWN_METRICS = [...DEFAULT_METRIC_DEFS, SLEEP_DURATION_METRIC, NAP_DURATION_METRIC, ...WEARABLE_METRIC_DEFS];
   const metricName = (id: string) => KNOWN_METRICS.find((m) => m.id === id)?.name ?? id;
   const dailySummary = $derived(read ? describeValues(read.daily) : []);
-  const monthYear = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString(undefined, { month: 'short', year: 'numeric' });
+  const monthYear = (iso: string) => formatMonth(iso, { month: 'short' });
 
   const stored = $derived(trainingState.externalActivities);
 

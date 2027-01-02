@@ -8,12 +8,13 @@
   import Icon from '@iconify/svelte';
   import { BREAK_REASONS } from '../../lib/session/breaks';
   import type { BreakReason } from '../../lib/types';
+  import { formatMinutes } from '../../lib/format';
 
   let { minutes, onAnswer, onClose }: { minutes: number; onAnswer: (reason: BreakReason | undefined, note: string) => void; onClose: () => void } = $props();
   let note = $state('');
 </script>
 
-<Sheet title="Why the break?" subtitle="{Math.max(1, Math.round(minutes))} min - the coach sees it with the session" level="nested" {onClose}>
+<Sheet title="Why the break?" subtitle="{formatMinutes(Math.max(1, Math.round(minutes)))} - the coach sees it with the session" level="nested" {onClose}>
   <div class="space-y-3">
     <div class="grid grid-cols-2 gap-2">
       {#each BREAK_REASONS as r (r.id)}

@@ -19,7 +19,8 @@
   import { onMount, tick } from 'svelte';
   import Segmented from '../ui/Segmented.svelte';
   import SectionHeader from '../dashboard/home/SectionHeader.svelte';
-  import { formatDay, parseDay } from '../../lib/dateUtils';
+  import { parseDay } from '../../lib/dateUtils';
+  import { formatDay, formatMinutes, formatMonth } from '../../lib/format';
 
   // History: overflow menu, month
   // grouping, richer row content (duration/fatigue/block), and the new
@@ -189,8 +190,8 @@
       if (filterAnalyticsType) chips.push({ label: filterAnalyticsType, clear: () => (filterAnalyticsType = '') });
       if (filterExerciseTypeId) chips.push({ label: trainingState.exerciseTypes.find((t) => t.id === filterExerciseTypeId)?.name ?? 'Exercise type', clear: () => (filterExerciseTypeId = '') });
       if (filterBlockId) chips.push({ label: trainingState.trainingBlocks.find((b) => b.id === filterBlockId)?.name ?? 'Block', clear: () => (filterBlockId = '') });
-      if (filterMinDuration !== '') chips.push({ label: `Min ${filterMinDuration} min`, clear: () => (filterMinDuration = '') });
-      if (filterMaxDuration !== '') chips.push({ label: `Max ${filterMaxDuration} min`, clear: () => (filterMaxDuration = '') });
+      if (filterMinDuration !== '') chips.push({ label: `Min ${formatMinutes(filterMinDuration)}`, clear: () => (filterMinDuration = '') });
+      if (filterMaxDuration !== '') chips.push({ label: `Max ${formatMinutes(filterMaxDuration)}`, clear: () => (filterMaxDuration = '') });
     }
     return chips;
   });
@@ -202,7 +203,7 @@
   }
   function monthLabel(dateStr: string | null): string {
     if (!dateStr) return 'Unknown';
-    return parseDay(dateStr).toLocaleDateString(undefined, { month: 'long', year: 'numeric' });
+    return formatMonth(dateStr);
   }
 
   const groupedWorkouts = $derived.by(() => {
@@ -407,7 +408,7 @@
                 title={workout.notes || 'Session'}
                 meta={[
                   workout.date ? formatDay(workout.date, { weekday: 'short' }) : undefined,
-                  duration > 0 ? `${duration} min` : undefined,
+                  duration > 0 ? formatMinutes(duration) : undefined,
                   block?.name,
                 ].filter(Boolean).join(' · ')}
                 detail={[...new Set(workout.exercises.map((e) => slotTypeName(e, trainingState.exerciseTypes)))].join(', ') || undefined}

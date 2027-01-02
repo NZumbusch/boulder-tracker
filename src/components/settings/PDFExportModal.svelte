@@ -9,7 +9,7 @@
   import Sheet from '../ui/Sheet.svelte';
   import Toggle from '../ui/Toggle.svelte';
   import { trainingState } from '../../lib/state.svelte';
-  import { getWeekId, getWeekIdRange, getWeekDates, localIsoDate } from '../../lib/dateUtils';
+  import { getWeekId, getWeekIdRange, localIsoDate, weekMondayIso, weekSundayIso, addDaysIso } from '../../lib/dateUtils';
   import { showAlert } from '../../lib/utils';
   import { slotTypeName, planNote, logNote } from '../../lib/exerciseSlot';
   import { getDominantBlockForWeek } from '../../lib/planning/trainingBlocks';
@@ -20,9 +20,9 @@
   import { groupSummary } from '../../lib/exercise/groups';
   import { buildPlanPdf, type PlanPdfWeek, type PlanPdfExercise } from '../../lib/export/planPdf';
   import { breaksAtPosition, breakInWords } from '../../lib/session/breaks';
-  import { formatMinutes } from '../../lib/session/formatSession';
   import type { DayOfWeek, Workout } from '../../lib/types';
   import Icon from '@iconify/svelte';
+  import { formatDay, formatDayRange, formatMinutes, formatWeek, formatWeekRange } from '../../lib/format';
 
   let { onClose }: { onClose: () => void } = $props();
 
@@ -38,17 +38,13 @@
       const d = new Date();
       d.setDate(d.getDate() + i * 7);
       const id = getWeekId(d);
-      opts.push({ id, label: `Week ${id.split('-W')[1]}, ${weekDates(id)}${i === 0 ? ' (this week)' : ''}` });
+      opts.push({ id, label: `${formatWeek(id)}, ${formatWeekRange(id)}${i === 0 ? ' (this week)' : ''}` });
     }
     return opts;
   });
   const weekIds = $derived(getWeekIdRange(startWeek, endWeek));
 
   const DAYS: DayOfWeek[] = ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday', 'Sunday'];
-  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-  /** "21 Sep 2026" / "21 Sep" / "21" - fixed short months (the locale's own mix "Aug" with "Sept"). UTC dates. */
-  const fmt = (d: Date, opts: { day?: unknown; month?: unknown; year?: unknown }) =>
-    [opts.day ? d.getUTCDate() : '', opts.month ? MONTHS[d.getUTCMonth()] : '', opts.year ? d.getUTCFullYear() : ''].filter(Boolean).join(' ');
 
   /**
    * What an exercise asks for, as briefly as reads clearly: "75 min ·
@@ -65,20 +61,13 @@
     return parts.join(' · ') || undefined;
   }
 
-  /** "21–27 Sep 2026", or "28 Sep – 4 Oct 2026" across a month. */
-  function weekDates(weekId: string): string {
-    const range = getWeekDates(weekId);
-    if (!range) return weekId;
-    const { start, end } = range;
-    if (start.getUTCMonth() === end.getUTCMonth()) return `${start.getUTCDate()}–${fmt(end, { day: 'numeric', month: 'short', year: 'numeric' })}`;
-    return `${fmt(start, { day: 'numeric', month: 'short' })} – ${fmt(end, { day: 'numeric', month: 'short', year: 'numeric' })}`;
-  }
+  /** A printout is kept, so its dates always carry the year: "Sep 21 – Sep 27, 2026". */
+  const weekDates = (weekId: string) => formatWeekRange(weekId, { year: true }) || weekId;
 
   function dayLabel(w: Workout): string | undefined {
-    const range = getWeekDates(w.weekId);
-    if (!w.dayOfWeek || !range) return undefined;
-    const day = new Date(range.start.getTime() + DAYS.indexOf(w.dayOfWeek) * 86_400_000);
-    return `${w.dayOfWeek.slice(0, 3)} ${day.getUTCDate()}`;
+    const monday = weekMondayIso(w.weekId);
+    if (!w.dayOfWeek || !monday) return undefined;
+    return formatDay(addDaysIso(monday, DAYS.indexOf(w.dayOfWeek)), { weekday: 'short', year: false });
   }
 
   /** A session's rows in order: the warm-up, then its exercises with the breaks in their places, as the app shows them. */
@@ -86,7 +75,7 @@
     const rows: PlanPdfExercise[] = [];
     const warm = w.warmup;
     if (warm && (warm.minutes || warm.notes?.trim())) {
-      rows.push({ aside: true, name: warm.minutes ? `Warm-up · ${warm.minutes} min` : 'Warm-up', ...(warm.notes?.trim() ? { notes: warm.notes.trim() } : {}) });
+      rows.push({ aside: true, name: warm.minutes ? `Warm-up · ${formatMinutes(warm.minutes)}` : 'Warm-up', ...(warm.notes?.trim() ? { notes: warm.notes.trim() } : {}) });
     }
     const breaksAt = (at: number) => {
       for (const b of breaksAtPosition(w, at)) {
@@ -132,7 +121,7 @@
       };
     });
     return {
-      title: `Week ${weekId.split('-W')[1]}`,
+      title: formatWeek(weekId),
       dates: weekDates(weekId),
       ...(phase ? { phase: { name: phase.name, color: phase.color } } : {}),
       note: trainingState.getWeekNote(weekId) || undefined,
@@ -149,14 +138,12 @@
     }
     isGenerating = true;
     try {
-      const first = getWeekDates(weekIds[0]);
-      const last = getWeekDates(weekIds[weekIds.length - 1]);
-      const range = first && last
-        ? `${fmt(first.start, { day: 'numeric', month: 'short', ...(first.start.getUTCFullYear() !== last.end.getUTCFullYear() ? { year: 'numeric' } : {}) })} – ${fmt(last.end, { day: 'numeric', month: 'short', year: 'numeric' })}`
-        : `${weekIds[0]} – ${weekIds[weekIds.length - 1]}`;
+      const first = weekMondayIso(weekIds[0]);
+      const last = weekSundayIso(weekIds[weekIds.length - 1]);
+      const range = first && last ? formatDayRange(first, last, { year: true }) : `${weekIds[0]} – ${weekIds[weekIds.length - 1]}`;
       const doc = buildPlanPdf({
         range,
-        generatedOn: fmt(new Date(`${localIsoDate()}T12:00:00Z`), { day: 'numeric', month: 'short', year: 'numeric' }),
+        generatedOn: formatDay(localIsoDate(), { year: true }),
         weeks: weekIds.map(buildWeek),
         options: { exercises: includeExercises, notes: includeNotes },
       });

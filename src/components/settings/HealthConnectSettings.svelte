@@ -7,6 +7,7 @@
   import { HealthConnect, type HealthKind } from '../../lib/native/healthConnect';
   import ActionRow from './ActionRow.svelte';
   import { showConfirm } from '../../lib/utils';
+  import { formatDateTime } from '../../lib/format';
 
   const KIND_LABELS: Record<HealthKind, string> = {
     restingHeartRate: 'resting heart rate',
@@ -18,7 +19,7 @@
     if (healthConnect.supported) void healthConnect.refreshStatus();
   });
 
-  const when = (t: number) => new Date(t).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const when = (t: number) => formatDateTime(t);
   let connecting = $state(false);
   async function connect() {
     connecting = true;

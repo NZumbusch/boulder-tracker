@@ -18,7 +18,7 @@
    */
   import { portal } from '../../lib/ui/portal';
   import { trainingState } from '../../lib/state.svelte';
-  import { getWeekId, getWeekIdRange, getWeekDates, formatWeek, formatDay, weekMondayIso } from '../../lib/dateUtils';
+  import { getWeekId, getWeekIdRange, getWeekDates, weekMondayIso } from '../../lib/dateUtils';
   import { deviceCalendar } from '../../lib/calendar/deviceCalendar.svelte';
   import type { DeviceEvent } from '../../lib/calendar/deviceEvents';
   import { showAlert, showConfirm } from '../../lib/utils';
@@ -49,6 +49,7 @@
   import { loadConfig as loadDirectConfig, loadKey as loadDirectKey } from '../../lib/ai/direct/store';
   import { providerInfo, modelInfo } from '../../lib/ai/direct/providers';
   import { estimateCost, formatUsd } from '../../lib/ai/direct/cost';
+  import { formatDay, formatWeek } from '../../lib/format';
 
   /** "organise" is a Change plan flavour (same paste and review) that only regroups exercises and categories; "nutrition" one that only touches habits, goals and meal plans. */
   type CoachMode = AIPromptMode | 'organise' | 'nutrition';

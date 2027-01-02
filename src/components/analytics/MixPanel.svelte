@@ -17,9 +17,9 @@
   import ChartEmpty from './ChartEmpty.svelte';
   import ChartTable from './ChartTable.svelte';
   import Segmented from '../ui/Segmented.svelte';
-  import { formatMinutes } from '../../lib/session/formatSession';
   import { BOULDER_KINDS, BOULDER_KIND_LABEL } from '../../lib/exercise/boulderKind';
   import type { BoulderKindMinutes } from '../../lib/analytics/boulderKindMinutes';
+  import { formatMinutes } from '../../lib/format';
 
   // `tips` is accepted for a uniform panel API; this chart reads out through its column picker instead.
   let { chartData, axisStep, boulderKinds }: { chartData: ChartData; axisStep: number; tips?: ChartTips; boulderKinds?: BoulderKindMinutes } = $props();

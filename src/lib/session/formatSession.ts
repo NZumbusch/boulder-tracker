@@ -19,12 +19,3 @@ export function formatClock(ms: number): string {
     ? `${hours}:${String(minutes).padStart(2, "0")}:${ss}`
     : `${minutes}:${ss}`;
 }
-
-/** Whole minutes as `45m` / `1h 52m` - for durations being compared, not counted up. */
-export function formatMinutes(minutes: number): string {
-  const safe = Math.max(0, Math.round(minutes));
-  if (safe < 60) return `${safe}m`;
-  const hours = Math.floor(safe / 60);
-  const rest = safe % 60;
-  return rest === 0 ? `${hours}h` : `${hours}h ${rest}m`;
-}

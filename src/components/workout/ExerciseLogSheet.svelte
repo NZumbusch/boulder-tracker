@@ -31,6 +31,7 @@
   import { perSetKeysFor, setCount, setRows, withSetRows, hasPerSet, type SetRow } from '../../lib/exercise/setRows';
   import type { PerSetKey } from '../../lib/types';
   import Icon from '@iconify/svelte';
+  import { formatDay } from '../../lib/format';
 
   let { slot, seed: seedOverride = null, lastTime = null, saveLabel = 'Save & continue', onSave, onCancel, onEditFull }: {
     slot: ExerciseSlot;
@@ -278,7 +279,7 @@
         <button type="button" onclick={useLastTime} class="w-full flex items-center gap-2 px-3 min-h-11 rounded-control bg-surface-elevated/40 text-left hover:bg-surface-elevated/70 transition-colors">
           <Icon icon="ic:baseline-history" class="text-base text-content-subtle shrink-0" />
           <span class="min-w-0 flex-1 text-caption text-content-subtle truncate">
-            Last time <span class="tabular-nums">{new Date(lastTime.date).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })}</span>: <span class="text-content font-bold">{lastLine}</span>
+            Last time <span class="tabular-nums">{formatDay(lastTime.date)}</span>: <span class="text-content font-bold">{lastLine}</span>
           </span>
           <span class="shrink-0 text-label font-bold text-primary">Use last time</span>
         </button>

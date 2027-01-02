@@ -18,6 +18,7 @@
   import type { AnalyticsCategory, GoalEvent } from '../../lib/types';
   import { paleEvent } from '../../lib/calendar/eventColor';
   import { calendarSessionColor, exerciseSegments, sessionStatus } from '../../lib/planning/sessionColors';
+  import { formatMinutes } from '../../lib/format';
 
   let {
     days,
@@ -65,7 +66,7 @@
   const dateOf = (day: number) => new Date(day * 86_400_000).getUTCDate();
 
   function meta(s: CalendarSession): string {
-    const length = `${s.minutes} min${s.plannedMinutes ? ` (${s.plannedMinutes} planned)` : ''}`;
+    const length = `${formatMinutes(s.minutes)}${s.plannedMinutes ? ` (${formatMinutes(s.plannedMinutes)} planned)` : ''}`;
     return s.startMin !== undefined ? `${hhmm(s.startMin)} · ${length}` : length;
   }
 </script>

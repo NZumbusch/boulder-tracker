@@ -6,7 +6,6 @@
 import { sessionLoad, retimedLoad, cr10Label } from '../../lib/analytics/load';
   import { generateId, showConfirm } from '../../lib/utils';
   import { emptySessionWarning } from '../../lib/session/emptySession';
-  import { formatMinutes } from '../../lib/session/formatSession';
   import RangeSlider from './RangeSlider.svelte';
   import PainCheckInButtons from '../health/PainCheckInButtons.svelte';
   import { openPainReport } from '../../lib/pain/painUi.svelte';
@@ -14,6 +13,7 @@ import { sessionLoad, retimedLoad, cr10Label } from '../../lib/analytics/load';
   import { localIsoDate } from '../../lib/dateUtils';
   import Icon from '@iconify/svelte';
   import { haptic } from '../../lib/native/haptics';
+  import { formatMinutes } from '../../lib/format';
 
   // --- Props ---
   let { 
@@ -317,7 +317,7 @@ import { sessionLoad, retimedLoad, cr10Label } from '../../lib/analytics/load';
           <div class="bg-primary-hover w-1.5 h-1.5 rounded-full animate-pulse"></div>
           <span class="text-label text-content-muted">Load</span>
           {#if sessionRpe !== undefined && durationMinutes > 0}
-            <span class="text-caption text-content-subtle tabular-nums">{sessionRpe} × {durationMinutes} min</span>
+            <span class="text-caption text-content-subtle tabular-nums">{sessionRpe} × {formatMinutes(durationMinutes)}</span>
           {/if}
         </div>
         <span class="text-metric text-content tabular-nums">{sessionRpe === undefined && !legacyRated ? '–' : Math.round(loadFactor)}</span>

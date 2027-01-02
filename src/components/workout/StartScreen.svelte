@@ -16,6 +16,7 @@
   import { openQuickTimerSheet } from '../../lib/timer/quickTimer.svelte';
   import { openPastSessionSheet } from '../../lib/session/pastSessionUi.svelte';
   import { tick } from 'svelte';
+  import { formatMinutes } from '../../lib/format';
 
   let { plannedWorkouts = [] }: { plannedWorkouts: Workout[] } = $props();
 
@@ -202,7 +203,7 @@
                 <span class="truncate">
                   {[
                     p.startTime ? formatClockText(p.startTime, trainingState.clock12) : null,
-                    p.plannedDuration ? `${p.plannedDuration} min` : null,
+                    p.plannedDuration ? formatMinutes(p.plannedDuration) : null,
                     `${p.exercises.length} ${p.exercises.length === 1 ? 'exercise' : 'exercises'}`,
                   ].filter(Boolean).join(' · ')}
                 </span>

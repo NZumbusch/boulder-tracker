@@ -8,6 +8,7 @@
   import { showConfirm } from '../../lib/utils';
   import ActionRow from './ActionRow.svelte';
   import Toggle from '../ui/Toggle.svelte';
+  import { formatDateTime } from '../../lib/format';
 
   /** The calendar list is open (choosing the first calendar, or another one). */
   let picking = $state(false);
@@ -45,7 +46,7 @@
     await calendarSync.turnOff(remove);
   }
 
-  const when = (t: number) => new Date(t).toLocaleString(undefined, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' });
+  const when = (t: number) => formatDateTime(t);
   const weeks = (n: number, all: string) => (n === ALL_WEEKS ? all : n === 0 ? 'none' : n === 52 ? 'a year' : n === 1 ? '1 week' : `${n} weeks`);
   const selectClass = 'field !w-auto max-w-[60%]';
 </script>

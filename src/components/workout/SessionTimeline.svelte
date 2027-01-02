@@ -6,9 +6,9 @@
    */
   import type { SegmentKind, Workout } from '../../lib/types';
   import { segmentTotals, SEGMENT_LABEL } from '../../lib/session/phases';
-  import { formatMinutes } from '../../lib/session/formatSession';
   import { slotTypeName } from '../../lib/exerciseSlot';
   import { trainingState } from '../../lib/state.svelte';
+  import { formatMinutes } from '../../lib/format';
 
   let { workout }: { workout: Workout } = $props();
 

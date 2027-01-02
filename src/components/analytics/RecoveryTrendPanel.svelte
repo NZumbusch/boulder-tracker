@@ -32,7 +32,7 @@
   import Icon from "@iconify/svelte";
   import ChartEmpty from './ChartEmpty.svelte';
   import Segmented from '../ui/Segmented.svelte';
-  import { formatDay } from '../../lib/dateUtils';
+  import { formatDay } from '../../lib/format';
 
   let { firstDay, lastDay, today, timeline }: {
     /** First and last day index of the window (Monday of the first week, Sunday of the last). */

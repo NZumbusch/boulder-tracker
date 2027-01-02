@@ -1,5 +1,6 @@
 import { describe, it, expect, afterEach } from "vitest";
-import { getWeekDates, getWeekDateRange, toUtcDayIndex, incrementWeekId, decrementWeekId, localIsoDate, isoWeeksInYear, getWeekId, getWeekIdRange, weekDatesText, weekLabel, trainingDayIso, trainingDayDate, addDaysIso, weekMondayIso, weekSundayIso, weekDayIsos, weekIdOfIso, parseDay, formatWeek, formatDay } from "./dateUtils";
+import { formatWeekRange } from "./format";
+import { getWeekDates, toUtcDayIndex, incrementWeekId, decrementWeekId, localIsoDate, isoWeeksInYear, getWeekId, getWeekIdRange, weekDatesText, weekLabel, trainingDayIso, trainingDayDate, addDaysIso, weekMondayIso, weekSundayIso, weekDayIsos, weekIdOfIso, parseDay } from "./dateUtils";
 
 describe("getWeekDates", () => {
   it("returns the UTC Monday-start/Sunday-end for a mid-year week", () => {
@@ -24,21 +25,6 @@ describe("getWeekDates", () => {
   it("returns null for a malformed week id", () => {
     expect(getWeekDates("not-a-week")).toBeNull();
     expect(getWeekDates("W1")).toBeNull();
-  });
-});
-
-describe("getWeekDateRange (characterization - behaviour preserved across the getWeekDates extraction)", () => {
-  it("formats a mid-year week", () => {
-    expect(getWeekDateRange("2026-W12")).toBe("Mar 16 - Mar 22");
-  });
-
-  it("formats a week spanning a year boundary", () => {
-    expect(getWeekDateRange("2026-W01")).toBe("Dec 29 - Jan 4");
-  });
-
-  it("returns an empty string for an empty or malformed id", () => {
-    expect(getWeekDateRange("")).toBe("");
-    expect(getWeekDateRange("garbage")).toBe("");
   });
 });
 
@@ -132,7 +118,7 @@ describe("week dates west of UTC", () => {
 
   it.each(["America/Los_Angeles", "America/New_York", "America/Sao_Paulo", "Europe/Berlin", "Asia/Tokyo"])("shows Monday to Sunday in %s", (tz) => {
     process.env.TZ = tz;
-    expect(getWeekDateRange("2026-W41")).toBe("Oct 5 - Oct 11");
+    expect(formatWeekRange("2026-W41", { locale: "en-US", year: false })).toBe("Oct 5 – Oct 11");
   });
 });
 
@@ -187,37 +173,11 @@ describe("days as ISO dates", () => {
   });
 });
 
-describe('parseDay / formatWeek / formatDay', () => {
+describe('parseDay', () => {
   it('reads a bare day as that day in any time zone', () => {
     const d = parseDay('2026-10-15');
     expect([d.getFullYear(), d.getMonth(), d.getDate()]).toEqual([2026, 9, 15]);
     expect(parseDay(new Date(2020, 0, 1)).getFullYear()).toBe(2020);
     expect(parseDay('2026-10-15T23:30:00.000Z').getTime()).toBe(new Date('2026-10-15T23:30:00.000Z').getTime());
-  });
-
-  it('writes a week number one way', () => {
-    expect(formatWeek('2026-W42')).toBe('Week 42');
-    expect(formatWeek('2026-W07', 'short')).toBe('W7');
-    expect(formatWeek('not a week')).toBe('not a week');
-  });
-
-  it('writes a day without the year unless it is another year', () => {
-    const now = new Date(2026, 9, 15);
-    expect(formatDay('2026-10-14', { now })).toMatch(/14/);
-    expect(formatDay('2026-10-14', { now })).not.toMatch(/2026/);
-    expect(formatDay('2025-12-31', { now })).toMatch(/2025/);
-    expect(formatDay('2026-10-14', { now, year: true })).toMatch(/2026/);
-    expect(formatDay('2026-10-14', { now, weekday: 'short' })).toMatch(/Wed/);
-    expect(formatDay('garbage')).toBe('garbage');
-  });
-});
-
-describe('formatWeekWithDates', () => {
-  it('writes the week and its dates, never the raw id', async () => {
-    const { formatWeekWithDates } = await import('./dateUtils');
-    const text = formatWeekWithDates('2026-W42');
-    expect(text.startsWith('Week 42 (')).toBe(true);
-    expect(text).not.toContain('2026-W42');
-    expect(formatWeekWithDates('not-a-week')).toBe('not-a-week');
   });
 });

@@ -8,8 +8,8 @@
   import type { Snippet } from 'svelte';
   import type { ExerciseGroup } from '../../lib/types';
   import { groupSummary } from '../../lib/exercise/groups';
-  import { formatMinutes } from '../../lib/session/formatSession';
   import Icon from '@iconify/svelte';
+  import { formatMinutes } from '../../lib/format';
 
   let {
     group,

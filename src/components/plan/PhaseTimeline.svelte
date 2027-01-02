@@ -14,6 +14,7 @@
   import { trainingState } from '../../lib/state.svelte';
   import { haptic } from '../../lib/native/haptics';
   import { swipeGuard } from '../../lib/analytics/swipe';
+  import { formatMonth } from '../../lib/format';
 
   let {
     blocks,
@@ -73,7 +74,7 @@
       if (idx > bounds.to) break;
       if (idx >= bounds.from) {
         const d = new Date(idx * 86_400_000);
-        out.push({ iso, x: xOf(iso), label: d.toLocaleDateString(undefined, { month: 'short', timeZone: 'UTC' }), year: d.getUTCMonth() === 0 });
+        out.push({ iso, x: xOf(iso), label: formatMonth(iso, { month: 'short', year: false }), year: d.getUTCMonth() === 0 });
       }
       const [y, m] = iso.split('-').map(Number);
       iso = new Date(Date.UTC(y, m, 1)).toISOString().slice(0, 10);

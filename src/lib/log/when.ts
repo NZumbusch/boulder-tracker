@@ -1,4 +1,5 @@
-import { formatDay, localIsoDate } from "../dateUtils";
+import { localIsoDate } from "../dateUtils";
+import { formatDay } from "../format";
 
 /** The local day an entry is from ("2026-11-24"). */
 export const dayOf = (at: string): string => localIsoDate(new Date(at));

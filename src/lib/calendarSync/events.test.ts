@@ -54,7 +54,7 @@ describe("desiredEvents", () => {
     const w = workout({ location: "Gym", description: "Fresh fingers", logNotes: "Felt strong", status: "completed", date: "2026-11-10T18:00:00.000Z" });
     const [e] = desired([w], {}, [block]);
     expect(e.location).toBe("Gym");
-    expect(e.description).toMatch(/^Phase: Power\nStatus: done\nDuration: \d+ min/);
+    expect(e.description).toMatch(/^Phase: Power\nStatus: done\nDuration: 1h 30m\n/);
     expect(e.description).toContain("Fresh fingers");
     expect(e.description).not.toContain("Felt strong");
     const [f] = desired([w], { planNotes: false, howItWent: true }, [block]);

@@ -15,19 +15,20 @@
   import { weightTrend, weightRate, pointsInWindow } from '../../lib/analytics/weightTrend';
   import { loggedMetrics } from '../../lib/analytics/metricValues';
   import { BODYWEIGHT_METRIC_ID } from '../../lib/constants';
-  import { toUtcDayIndex, weekIdOfIso, formatDate } from '../../lib/dateUtils';
+  import { toUtcDayIndex, weekIdOfIso } from '../../lib/dateUtils';
   import { displayWeight, formatWeight } from '../../lib/units';
   import { generateId } from '../../lib/utils';
   import SectionHeader from '../dashboard/home/SectionHeader.svelte';
   import HabitsSheet from './HabitsSheet.svelte';
   import Icon from '@iconify/svelte';
+  import { formatDay } from '../../lib/format';
 
   /** How far back the card can step: a week. */
   const MAX_BACK = 6;
   let back = $state(0);
   const today = $derived(trainingState.todayIso);
   const date = $derived(shiftIso(today, -back));
-  const dayLabel = $derived(back === 0 ? 'Today' : back === 1 ? 'Yesterday' : formatDate(date));
+  const dayLabel = $derived(back === 0 ? 'Today' : back === 1 ? 'Yesterday' : formatDay(date));
 
   const habits = $derived(activeHabits(trainingState.habitDefs));
   const groups = $derived(groupHabits(trainingState.habitDefs));
@@ -91,7 +92,7 @@
     const latest = trend.at(-1)?.trend;
     const reading = weightGoalReading(goals.weight, r.ok ? r.kgPerWeek : undefined, latest, today);
     const rate = (kg: number) => { const v = Math.round(displayWeight(kg, unit) * 100) / 100; return `${v > 0 ? '+' : v < 0 ? '−' : '±'}${Math.abs(v)} ${unit}`; };
-    const goalText = weightGoalText(goals.weight, (kg) => formatWeight(kg, unit), rate, (d) => formatDate(d));
+    const goalText = weightGoalText(goals.weight, (kg) => formatWeight(kg, unit), rate, (d) => formatDay(d));
     const now = r.ok ? `${rate(r.kgPerWeek)}/week` : null;
     return { status: reading.status, text: `${now ? `${now} · ` : ''}${WEIGHT_STATUS_WORDS[reading.status]}`, goalText, weeksToGo: reading.weeksToGo };
   });

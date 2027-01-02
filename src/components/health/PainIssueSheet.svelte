@@ -6,7 +6,6 @@
    */
   import { portal } from '../../lib/ui/portal';
   import { trainingState } from '../../lib/state.svelte';
-  import { formatDate } from '../../lib/dateUtils';
   import { checkInsFor, issueState, daysBetween, STATUS_LABELS, KIND_LABELS, TIMING_LABELS, TREND_LABELS, REGION_LABELS } from '../../lib/pain/issues';
   import type { PainTrend } from '../../lib/types';
   import PainCheckInButtons from './PainCheckInButtons.svelte';
@@ -14,6 +13,7 @@
   import RangeSlider from '../common/RangeSlider.svelte';
   import Sheet from '../ui/Sheet.svelte';
   import Icon from '@iconify/svelte';
+  import { formatDay } from '../../lib/format';
 
   let { issueId, onClose }: { issueId: string; onClose: () => void } = $props();
 
@@ -66,7 +66,7 @@
             <span class="px-1.5 py-0.5 rounded-control font-bold {STATUS_TONE[st.status]}">{STATUS_LABELS[st.status]}</span>
           </p>
           <p class="text-label text-content-subtle tabular-nums">
-            {formatDate(issue.startDate)} to {issue.endDate ? `${formatDate(issue.endDate)}${issue.endEstimated ? ' (est.)' : ''}` : 'now'} · {st.durationDays + 1} day{st.durationDays === 0 ? '' : 's'}{st.checkIns ? ` · peak ${st.peak}/10` : ''}
+            {formatDay(issue.startDate)} to {issue.endDate ? `${formatDay(issue.endDate)}${issue.endEstimated ? ' (est.)' : ''}` : 'now'} · {st.durationDays + 1} day{st.durationDays === 0 ? '' : 's'}{st.checkIns ? ` · peak ${st.peak}/10` : ''}
           </p>
         </div>
 
@@ -84,7 +84,7 @@
               {/each}
             </svg>
             <p class="text-caption text-content-subtle flex justify-between tabular-nums">
-              <span>{formatDate(issue.startDate)}</span><span>severity 0 to 10</span><span>{issue.endDate ? formatDate(issue.endDate) : 'today'}</span>
+              <span>{formatDay(issue.startDate)}</span><span>severity 0 to 10</span><span>{issue.endDate ? formatDay(issue.endDate) : 'today'}</span>
             </p>
           </div>
         {/if}
@@ -123,13 +123,13 @@
             <div class="flex items-center gap-2.5 py-1 border-b border-border/60 last:border-0">
               <span class="shrink-0 w-8 text-center py-0.5 rounded-control text-caption font-bold tabular-nums" style="background: color-mix(in srgb, {tone(l.severity)} 18%, transparent); color: {tone(l.severity)};">{l.severity}</span>
               <div class="min-w-0 flex-1">
-                <p class="text-label text-content tabular-nums">{formatDate(l.date)}{l.trend ? ` · ${TREND_LABELS[l.trend]}` : ''}</p>
+                <p class="text-label text-content tabular-nums">{formatDay(l.date)}{l.trend ? ` · ${TREND_LABELS[l.trend]}` : ''}</p>
                 {#if l.kinds?.length || l.timing?.length}
                   <p class="text-caption text-content-subtle">{[...(l.kinds ?? []).map((k) => KIND_LABELS[k]), ...(l.timing ?? []).map((t) => TIMING_LABELS[t])].join(' · ')}</p>
                 {/if}
                 {#if l.notes}<p class="text-caption text-content-muted break-words">{l.notes}</p>{/if}
               </div>
-              <button onclick={() => trainingState.deletePainLog(l.id)} class="btn-icon shrink-0 hover:text-danger" aria-label="Delete the check-in from {formatDate(l.date)}">
+              <button onclick={() => trainingState.deletePainLog(l.id)} class="btn-icon shrink-0 hover:text-danger" aria-label="Delete the check-in from {formatDay(l.date)}">
                 <Icon icon="ic:baseline-close" class="text-lg" />
               </button>
             </div>

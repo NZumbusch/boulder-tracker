@@ -24,7 +24,6 @@
   import { dayIndexToIso } from '../../lib/analytics/recoverySeries';
   import { toUtcDayIndex } from '../../lib/dateUtils';
   import { generateId, showConfirm } from '../../lib/utils';
-  import { formatDay } from '../../lib/dateUtils';
   import type { BenchmarkView } from '../../lib/types';
   import { bodyweightsOf, isImprovement, metricsOf } from '../../lib/benchmarks/series';
   import { detailsText, resolveFields } from '../../lib/benchmarks/model';
@@ -33,6 +32,7 @@
   import { resultsOf } from '../../lib/benchmarks/testSlot';
   import ChartEmpty from './ChartEmpty.svelte';
   import BenchmarkViewControls from './BenchmarkViewControls.svelte';
+  import { formatDay } from '../../lib/format';
 
   // `tips` is accepted for a uniform panel API; this chart uses its own readout line instead.
   let { firstDay, lastDay }: {

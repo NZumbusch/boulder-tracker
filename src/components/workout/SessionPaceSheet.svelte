@@ -8,10 +8,11 @@
   import Icon from '@iconify/svelte';
   import { trainingState } from '../../lib/state.svelte';
   import { slotTypeName } from '../../lib/exerciseSlot';
-  import { formatClock, formatMinutes } from '../../lib/session/formatSession';
+  import { formatClock } from '../../lib/session/formatSession';
   import { formatDelta, type PaceBreak, type PaceRow } from '../../lib/session/sessionPace';
   import { BREAK_REASONS, breakReasonLabel, plannedBreakName } from '../../lib/session/breaks';
   import { formatClockDate } from '../../lib/timeFormat';
+  import { formatMinutes } from '../../lib/format';
 
   let { onClose }: { onClose: () => void } = $props();
 

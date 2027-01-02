@@ -2,7 +2,7 @@
   /** Progress: consistency, latest benchmarks and retests, sends, and the last trip. */
   import { trainingState } from '../../../lib/state.svelte';
   import type { HomeData } from './homeData.svelte';
-  import { formatDay, formatWeek, getWeekDates, toUtcDayIndex } from '../../../lib/dateUtils';
+  import { getWeekDates, toUtcDayIndex } from '../../../lib/dateUtils';
   import { sessionOutcome } from '../../../lib/analytics/adherence';
   import { WEEK_DAYS } from '../../../lib/constants';
   import { latestBenchmarks, sendsSummary, consistency } from '../../../lib/analytics/progress';
@@ -13,6 +13,7 @@
   import { G } from './format';
   import SectionHeader from './SectionHeader.svelte';
   import Icon from '@iconify/svelte';
+  import { formatDay, formatWeek } from '../../../lib/format';
 
   let { data }: { data: HomeData } = $props();
 

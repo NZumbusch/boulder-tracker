@@ -5,10 +5,10 @@
    * Replaces the old flat list of entries.
    */
   import { trainingState } from '../../lib/state.svelte';
-  import { formatDate } from '../../lib/dateUtils';
   import { issueState, STATUS_LABELS } from '../../lib/pain/issues';
   import { openPainIssue, openPainReport } from '../../lib/pain/painUi.svelte';
   import Icon from '@iconify/svelte';
+  import { formatDay } from '../../lib/format';
 
   const today = trainingState.todayIso;
   const withState = $derived(
@@ -65,7 +65,7 @@
             <button onclick={() => openPainIssue(issue.id)} class="w-full flex items-center gap-3 py-2 min-h-11 text-left">
               <span class="min-w-0 flex-1">
                 <span class="block text-label text-content truncate">{issue.bodyPart}</span>
-                <span class="block text-caption text-content-subtle tabular-nums">{formatDate(issue.startDate)} – {formatDate(issue.endDate!)}{issue.endEstimated ? ' (est.)' : ''} · {st.durationDays + 1} day{st.durationDays === 0 ? '' : 's'} · peak {st.peak}/10</span>
+                <span class="block text-caption text-content-subtle tabular-nums">{formatDay(issue.startDate)} – {formatDay(issue.endDate!)}{issue.endEstimated ? ' (est.)' : ''} · {st.durationDays + 1} day{st.durationDays === 0 ? '' : 's'} · peak {st.peak}/10</span>
               </span>
               <Icon icon="ic:baseline-chevron-right" class="text-lg text-content-subtle shrink-0" />
             </button>

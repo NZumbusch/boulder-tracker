@@ -14,6 +14,7 @@
  */
 import { getWeekId, getWeekDates } from "../dateUtils";
 import { weekWindowOffsets } from "./chartWindow";
+import { formatMonth, utcDayIso } from "../format";
 
 export type AnalyticsRange = "4w" | "3m" | "6m" | "1y";
 export const ANALYTICS_RANGES: readonly AnalyticsRange[] = ["4w", "3m", "6m", "1y"];
@@ -61,7 +62,7 @@ function monthKeyOfDay(day: number): string {
 
 /** Just the month - the header already spells out the window's years, and "Jan ’26" wraps on a phone axis. */
 function monthLabel(year: number, month: number): string {
-  return new Date(Date.UTC(year, month, 15)).toLocaleDateString(undefined, { month: "short", timeZone: "UTC" });
+  return formatMonth(utcDayIso(new Date(Date.UTC(year, month, 15))), { month: "short", year: false });
 }
 
 function weekBucket(weekId: string, today: number): Bucket {

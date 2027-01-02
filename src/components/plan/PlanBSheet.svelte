@@ -9,8 +9,9 @@
   import Icon from '@iconify/svelte';
   import { trainingState } from '../../lib/state.svelte';
   import { allOccurrenceKeys, describeChanges, occurrenceDaysLabel } from '../../lib/planning/planB';
-  import { incrementWeekId, getWeekIdRange, getWeekDateRange, formatWeek } from '../../lib/dateUtils';
+  import { incrementWeekId, getWeekIdRange } from '../../lib/dateUtils';
   import type { PlanAlternative, PlanSide } from '../../lib/types';
+  import { formatWeek, formatWeekRange } from '../../lib/format';
 
   let { alt, occurrence, onClose }: { alt: PlanAlternative; occurrence: string; onClose: () => void } = $props();
 
@@ -78,7 +79,7 @@
   const repeatOptions = $derived([...new Set([...REPEAT_STEPS, repeatWeeks])].sort((a, b) => a - b));
 </script>
 
-<Sheet title="Plan B" icon="ic:baseline-call-split" subtitle="{occurrenceDaysLabel(alt, occurrence)} · {formatWeek(occurrence)} · {getWeekDateRange(occurrence)}" {onClose}>
+<Sheet title="Plan B" icon="ic:baseline-call-split" subtitle="{occurrenceDaysLabel(alt, occurrence)} · {formatWeek(occurrence)} · {formatWeekRange(occurrence)}" {onClose}>
   <label class="block space-y-1">
     <span class="text-label text-content-subtle">Name</span>
     <input bind:value={label} placeholder="Outdoor if dry" class="field" />

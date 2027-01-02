@@ -13,7 +13,7 @@
   import { WEEK_DAYS } from '../../lib/constants';
   import { openWorkout } from '../../lib/workoutModal.svelte';
   import { trainingState } from '../../lib/state.svelte';
-  import { getWeekId, getWeekDateRange, getWeekDates, incrementWeekId, decrementWeekId, weekMondayIso, weekDayIsos, weekIdOfIso, formatWeek } from '../../lib/dateUtils';
+  import { getWeekId, getWeekDates, incrementWeekId, decrementWeekId, weekMondayIso, weekDayIsos, weekIdOfIso } from '../../lib/dateUtils';
   import { generateId } from '../../lib/utils';
   import { getBlocksForWeek, getDominantBlockForWeek, phasesInWeek, weekRuns, describeRuns, dayRangeText } from '../../lib/planning/trainingBlocks';
   import { sortWorkoutsBySchedule } from '../../lib/planning/sortWorkouts';
@@ -35,7 +35,6 @@
   import NoteSheet from '../common/NoteSheet.svelte';
   import ListRow from '../common/ListRow.svelte';
   import { summarizeSession } from '../../lib/planning/sessionSummary';
-  import { formatMinutes } from '../../lib/session/formatSession';
   import { weekStartDay } from '../../lib/analytics/range';
   import { localDayIndex } from '../../lib/analytics/recoverySeries';
   import PlanBStretch from './PlanBStretch.svelte';
@@ -48,6 +47,7 @@
   import { planFocus } from '../../lib/plan/planFocus';
   import { tour } from '../../lib/tour/tour.svelte';
   import { flashSession } from '../../lib/plan/flash';
+  import { formatMinutes, formatWeek, formatWeekRange } from '../../lib/format';
 
   // --- Theme ---
   const FALLBACK_PHASE_COLOR = 'bg-status-neutral';
@@ -579,7 +579,7 @@
            the actions used to drop onto their own row, leaving a gap. -->
       <div class="flex items-start justify-between gap-2">
         <div class="flex-1 min-w-0 relative">
-          <span class="text-section uppercase text-content-muted block">{selectedWeekData.isCurrent ? 'This week' : formatWeek(selectedWeekData.id)} <span class="normal-case tracking-normal font-normal text-content-subtle whitespace-nowrap block min-[380px]:inline"><span class="hidden min-[380px]:inline">·&nbsp;</span>{getWeekDateRange(selectedWeekData.id)}</span></span>
+          <span class="text-section uppercase text-content-muted block">{selectedWeekData.isCurrent ? 'This week' : formatWeek(selectedWeekData.id)} <span class="normal-case tracking-normal font-normal text-content-subtle whitespace-nowrap block min-[380px]:inline"><span class="hidden min-[380px]:inline">·&nbsp;</span>{formatWeekRange(selectedWeekData.id)}</span></span>
           <!-- The phases the week holds, with their days when it is split. Tapping one opens the Block manager at that day - phases are edited there. -->
           <div class="flex items-center gap-x-3 gap-y-0.5 flex-wrap" data-tour="plan-phase">
             {#each selectedWeekPhases as part (part.block.id)}
@@ -926,7 +926,7 @@
   {@const weekId = trainingState.selectedWeekId}
   <NoteSheet
     title="Week note"
-    subtitle="{formatWeek(weekId)} · {getWeekDateRange(weekId)}"
+    subtitle="{formatWeek(weekId)} · {formatWeekRange(weekId)}"
     text={selectedWeekNote}
     placeholder="Circumstances, ideas, anything that explains this week…"
     onSave={(text) => trainingState.saveWeekNote(weekId, text)}

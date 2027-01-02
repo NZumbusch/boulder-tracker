@@ -1,6 +1,7 @@
 import type { FrictionLabel, FrictionConfig } from "./friction";
 import { rateForecastDay, DEFAULT_FRICTION_CONFIG } from "./friction";
 import type { CragForecast } from "./suggestion";
+import { formatWeekday } from "../format";
 
 /**
  * Conditions for a Plan B's outdoor days - the hint that helps decide
@@ -36,7 +37,7 @@ const WORD: Record<FrictionLabel, string> = { Prime: "prime", Good: "good", OK: 
 
 /** "Sat: prime at Frankenjura" / "Sun: wet at Home (80% rain)". */
 export function hintText(hint: OutdoorDayHint): string {
-  const day = new Date(`${hint.date}T12:00:00Z`).toLocaleDateString("en-GB", { weekday: "short", timeZone: "UTC" });
+  const day = formatWeekday(hint.date);
   const rain = hint.rainChance !== undefined && hint.rainChance >= 40 ? ` (${hint.rainChance}% rain)` : "";
   return `${day}: ${WORD[hint.label]} at ${hint.where}${rain}`;
 }

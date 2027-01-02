@@ -9,7 +9,6 @@
   import { formatClock, formatHourLabel } from '../../lib/timeFormat';
   import { layoutDay, visibleHours, exerciseLines, dayNameOf, weekIdOfDayIndex, DEFAULT_EVENT_COLOR, type CalendarSession } from '../../lib/planning/calendarEvents';
   import { GOAL_STYLE } from '../../lib/planning/goalStyle';
-  import { formatWeek } from '../../lib/dateUtils';
   import type { DeviceEvent } from '../../lib/calendar/deviceEvents';
   import type { AnalyticsCategory, ExerciseTypeDef } from '../../lib/types';
   import { exerciseSegments } from '../../lib/planning/sessionColors';
@@ -24,6 +23,7 @@
   import { dropTarget, DRAG_HOLD_MS, DRAG_SLOP_PX } from '../../lib/planning/calendarDrag';
   import { onDestroy, tick } from 'svelte';
   import PhaseStrip from './PhaseStrip.svelte';
+  import { formatMinutes, formatWeek } from '../../lib/format';
 
   let {
     days,
@@ -296,7 +296,7 @@
   const soft = (s: CalendarSession) => (s.workout.provisional ? 'cal-soft' : '');
   const tone = (s: CalendarSession) => `${isFaded(s) ? 'opacity-40' : ''} ${isRunning(s) ? 'ring-1 ring-success' : ''}`;
   function meta(s: CalendarSession): string {
-    const length = `${s.minutes} min${s.plannedMinutes ? ` (${s.plannedMinutes} planned)` : ''}`;
+    const length = `${formatMinutes(s.minutes)}${s.plannedMinutes ? ` (${formatMinutes(s.plannedMinutes)} planned)` : ''}`;
     return s.startMin !== undefined ? `${hhmm(s.startMin)} · ${length}` : length;
   }
   /** The hour labels' column: slimmer for seven days, so the days get the room. */

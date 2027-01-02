@@ -5,8 +5,8 @@ describe("format", () => {
   it("durations", () => {
     expect(formatDuration(0)).toBe("–");
     expect(formatDuration(45)).toBe("0:45");
-    expect(formatDuration(42 * 60)).toBe("42 min");
-    expect(formatDuration(65 * 60)).toBe("1 h 05 min");
+    expect(formatDuration(42 * 60)).toBe("42m");
+    expect(formatDuration(65 * 60)).toBe("1h 5m");
   });
   it("distances", () => {
     expect(formatDistance(10512)).toBe("10.5 km");
@@ -22,6 +22,6 @@ describe("format", () => {
   });
   it("summary skips what is missing", () => {
     const base = { id: "x", source: "strava" as const, sourceId: "x", date: "", start: "", name: "", type: "Weight Training", durationSec: 3600 };
-    expect(summaryLine(base)).toBe("Weight Training · 1 h 00 min");
+    expect(summaryLine(base)).toBe("Weight Training · 1h");
   });
 });

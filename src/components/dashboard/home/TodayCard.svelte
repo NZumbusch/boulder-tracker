@@ -10,16 +10,15 @@
   import type { Workout } from '../../../lib/types';
   import { openWorkout } from '../../../lib/workoutModal.svelte';
   import { summarizeSession } from '../../../lib/planning/sessionSummary';
-  import { formatMinutes } from '../../../lib/session/formatSession';
   import { missedWorkouts } from '../../../lib/planning/weekStatus';
   import { sortWorkoutsBySchedule } from '../../../lib/planning/sortWorkouts';
   import { joinParts } from './format';
   import { nextPlannedSession } from '../../../lib/home/nextSession';
-  import { formatDay } from '../../../lib/dateUtils';
   import { showUndo } from '../../../lib/toast.svelte';
   import SectionHeader from './SectionHeader.svelte';
   import ListRow from '../../common/ListRow.svelte';
   import Icon from '@iconify/svelte';
+  import { formatDay, formatMinutes } from '../../../lib/format';
 
   let { data }: { data: HomeData } = $props();
 

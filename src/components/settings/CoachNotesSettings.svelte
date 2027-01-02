@@ -11,6 +11,7 @@
   import type { AthleteProfile } from '../../lib/types';
   import { showConfirm } from '../../lib/utils';
   import { settingsPath } from '../../lib/settings/tree';
+  import { formatDay } from '../../lib/format';
 
   type Draft = { [K in keyof Omit<AthleteProfile, 'id' | 'targets'>]-?: string };
   const FIELDS: { key: keyof Draft; label: string; placeholder: string; kind: 'number' | 'text' | 'area' }[] = [
@@ -66,7 +67,7 @@
   let newText = $state('');
   const notes = $derived(trainingState.coachNotes);
   const sharingOff = $derived(trainingState.aiSharing.coachNotes === false);
-  const fmtDay = (iso: string) => new Date(`${iso}T12:00:00Z`).toLocaleDateString(undefined, { day: 'numeric', month: 'short', timeZone: 'UTC' });
+  const fmtDay = (iso: string) => formatDay(iso.slice(0, 10));
 
   async function saveEdit() {
     if (editingId && (await trainingState.saveCoachNote(editText, editingId))) editingId = null;

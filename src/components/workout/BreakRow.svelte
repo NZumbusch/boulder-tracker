@@ -3,7 +3,7 @@
   import Icon from '@iconify/svelte';
   import type { PlannedBreak, SessionBreak } from '../../lib/types';
   import { BREAK_REASONS, breakReasonLabel, plannedBreakLabel } from '../../lib/session/breaks';
-  import { formatMinutes } from '../../lib/session/formatSession';
+  import { formatMinutes } from '../../lib/format';
 
   let { planned, taken, due = false, running = false, over = false, missed = false, onStart, onEdit }: {
     planned?: PlannedBreak;

@@ -8,12 +8,13 @@
   import Icon from '@iconify/svelte';
   import { trainingState } from '../../../lib/state.svelte';
   import { BREAK_REASONS, breakReasonLabel, plannedBreakName } from '../../../lib/session/breaks';
-  import { formatClock, formatMinutes } from '../../../lib/session/formatSession';
+  import { formatClock } from '../../../lib/session/formatSession';
   import { mealPlanFor } from '../../../lib/habits/standingGoals';
   import type { LiveRow } from '../../../lib/session/liveRows';
   import type { BreakReason } from '../../../lib/types';
   import LiveRowCard, { type RowTone } from './LiveRowCard.svelte';
   import SwipeRow from './SwipeRow.svelte';
+  import { formatMinutes } from '../../../lib/format';
 
   type BreakRowData = Extract<LiveRow, { kind: 'break' }>;
   let { row, complete = false, onStart, onSkip, onUnskip, onEdit, onResume }: {
@@ -60,7 +61,7 @@
     const note = t?.note ?? p?.note;
     if (row.state === 'skipped') return `Skipped${p?.note ? ` · ${p.note}` : ''}`;
     if (row.state === 'taken') {
-      const bits = [p ? (Math.round(t!.minutes) !== p.minutes ? `planned ${p.minutes} min` : '') : breakReasonLabel(t?.reason).replace('Break', 'No reason'), t?.note ?? ''];
+      const bits = [p ? (Math.round(t!.minutes) !== p.minutes ? `planned ${formatMinutes(p.minutes)}` : '') : breakReasonLabel(t?.reason).replace('Break', 'No reason'), t?.note ?? ''];
       return bits.filter(Boolean).join(' · ');
     }
     if (running) return p ? (row.state === 'over' ? 'Over its time' : 'Under way') : 'Under way';
@@ -90,7 +91,7 @@
       {:else if t}
         <span class="shrink-0 text-caption text-content-subtle tabular-nums">{formatMinutes(Math.max(1, Math.round(t.minutes)))}</span>
       {:else if p}
-        <span class="shrink-0 text-caption text-content-subtle tabular-nums">{p.minutes} min</span>
+        <span class="shrink-0 text-caption text-content-subtle tabular-nums">{formatMinutes(p.minutes)}</span>
       {/if}
     {/snippet}
     {#snippet trailing()}

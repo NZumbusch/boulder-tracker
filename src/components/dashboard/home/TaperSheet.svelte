@@ -13,7 +13,7 @@
   import { baseLoad, taperPlan } from '../../../lib/goals/taper';
   import { ratingScale } from '../../../lib/analytics/insights';
   import { formatGoalDates } from '../../../lib/goals/goals';
-  import { formatWeek } from '../../../lib/dateUtils';
+  import { formatWeek } from '../../../lib/format';
 
   const close = () => (taperView.goalId = null);
 

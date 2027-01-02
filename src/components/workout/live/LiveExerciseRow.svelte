@@ -15,6 +15,7 @@
   import ExerciseDetails from '../ExerciseDetails.svelte';
   import LiveRowCard from './LiveRowCard.svelte';
   import SwipeRow from './SwipeRow.svelte';
+  import { formatMinutes } from '../../../lib/format';
 
   type ExerciseRowData = Extract<LiveRow, { kind: 'exercise' }>;
   let {
@@ -92,7 +93,7 @@
           <Icon icon="ic:baseline-pause" class="text-sm" />{clock(elapsed)}
         </span>
       {:else if elapsed >= 60_000}
-        <span class="shrink-0 text-caption text-content-subtle tabular-nums" aria-label="Time spent on this exercise: {Math.round(elapsed / 60_000)} minutes">{Math.round(elapsed / 60_000)} min</span>
+        <span class="shrink-0 text-caption text-content-subtle tabular-nums" aria-label="Time spent on this exercise: {Math.round(elapsed / 60_000)} minutes">{formatMinutes(Math.round(elapsed / 60_000))}</span>
       {/if}
     {/snippet}
     {#snippet trailing()}

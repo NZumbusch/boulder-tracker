@@ -5,9 +5,10 @@
   import UpdateCard from './UpdateCard.svelte';
   import Segmented from '../ui/Segmented.svelte';
   import Toggle from '../ui/Toggle.svelte';
+  import { formatDateTime } from '../../lib/format';
 
   const lastChecked = $derived(
-    updater.lastCheckedAt ? new Date(updater.lastCheckedAt).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' }) : 'never',
+    updater.lastCheckedAt ? formatDateTime(updater.lastCheckedAt) : 'never',
   );
 </script>
 

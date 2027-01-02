@@ -10,9 +10,9 @@
   import { showsLabel, sparseLabelStep } from '../../lib/analytics/chartWindow';
   import type { BenchmarkChangeSeries } from '../../lib/analytics/progress';
   import ChartEmpty from './ChartEmpty.svelte';
-  import { formatDay } from '../../lib/dateUtils';
   import { isTapPointer } from '../../lib/analytics/chartTips.svelte';
   import { TapTracker } from '../../lib/analytics/columnPicker.svelte';
+  import { formatDay } from '../../lib/format';
 
   let { series, firstDay, lastDay }: { series: BenchmarkChangeSeries[]; firstDay: number; lastDay: number } = $props();
 

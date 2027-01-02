@@ -7,9 +7,9 @@
    */
   import { formatClockDate } from '../../lib/timeFormat';
   import Sheet from '../ui/Sheet.svelte';
-  import { formatDay } from '../../lib/dateUtils';
   import { trainingState } from '../../lib/state.svelte';
   import type { PlanHistoryEntry } from '../../lib/storage';
+  import { formatDay } from '../../lib/format';
 
   let { onClose }: { onClose: () => void } = $props();
 

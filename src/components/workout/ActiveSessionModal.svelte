@@ -24,7 +24,7 @@
   import CircuitBuilder from './CircuitBuilder.svelte';
   import { slotValues, slotTypeName } from '../../lib/exerciseSlot';
   import { slotStatus } from '../../lib/session/activeSession';
-  import { formatClock, formatMinutes } from '../../lib/session/formatSession';
+  import { formatClock } from '../../lib/session/formatSession';
   import { slotSummary } from '../../lib/session/slotDetails';
   import { generateId } from '../../lib/utils';
   import { dragHandleZone, dragHandle, type DndEvent } from 'svelte-dnd-action';
@@ -81,6 +81,7 @@
   import OverflowMenu, { type OverflowItem } from '../ui/OverflowMenu.svelte';
   import Sheet from '../ui/Sheet.svelte';
   import Segmented from '../ui/Segmented.svelte';
+  import { formatMinutes } from '../../lib/format';
 
   const store = trainingState.sessionStore;
 
@@ -434,7 +435,7 @@
       };
       const saving = cut.reduce((t, r) => t + r.remainingMin, 0);
       haptic('tap');
-      toast.show(`${step * PACE_ALERT_MINUTES} min behind plan.${cut.length ? ` Leaving out ${cut.map((r) => name(r.key)).join(', ')} saves ~${formatMinutes(saving)}.` : ''}`);
+      toast.show(`${formatMinutes(step * PACE_ALERT_MINUTES)} behind plan.${cut.length ? ` Leaving out ${cut.map((r) => name(r.key)).join(', ')} saves ~${formatMinutes(saving)}.` : ''}`);
     });
   });
 
@@ -588,7 +589,7 @@
     if (store.breakMs >= planned.minutes * 60_000) {
       alertedBreak = planned.id;
       haptic('warning');
-      toast.show(`${planned.minutes} min break is over - time to go on`);
+      toast.show(`${formatMinutes(planned.minutes)} break is over - time to go on`);
     }
   });
 
@@ -1168,7 +1169,7 @@
                     aria-label="{bName}: change it"
                   >
                     <span class="text-body font-bold text-content truncate flex items-center gap-1.5"><Icon icon={BREAK_REASONS.find((r) => r.id === (t?.reason ?? p?.kind))?.icon ?? 'ic:baseline-pause'} class="text-base text-content-subtle shrink-0" /> {bName}</span>
-                    <span class="text-caption text-content-subtle truncate">{running ? 'Under way' : t ? `Taken · ${formatMinutes(Math.max(1, Math.round(t.minutes)))}${p ? ` (planned ${p.minutes})` : ''}` : skipped ? `Skipped · ${p?.minutes} min` : `${p?.minutes} min${p?.note ? ` · ${p.note}` : ''}`}</span>
+                    <span class="text-caption text-content-subtle truncate">{running ? 'Under way' : t ? `Taken · ${formatMinutes(Math.max(1, Math.round(t.minutes)))}${p ? ` (planned ${formatMinutes(p.minutes)})` : ''}` : skipped ? `Skipped · ${formatMinutes(p?.minutes ?? 0)}` : `${formatMinutes(p?.minutes ?? 0)}${p?.note ? ` · ${p.note}` : ''}`}</span>
                   </button>
                   {#if !running}
                     <button

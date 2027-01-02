@@ -13,11 +13,12 @@
   import { trainingState } from '../../lib/state.svelte';
   import { slotTypeName } from '../../lib/exerciseSlot';
   import { slotSummary } from '../../lib/session/slotDetails';
-  import { formatClock, formatMinutes } from '../../lib/session/formatSession';
+  import { formatClock } from '../../lib/session/formatSession';
   import { formatDelta } from '../../lib/session/sessionPace';
   import { slotStatus } from '../../lib/session/activeSession';
   import type { ExerciseSlot } from '../../lib/types';
   import { workoutItems } from '../../lib/exercise/groups';
+  import { formatMinutes } from '../../lib/format';
 
   let {
     timerLabel,
