@@ -35,7 +35,7 @@
   const isOff = (def: TunableDef) => (DEPENDS_ON[def.id] ?? []).some((p) => trainingState.tunables[p] === false);
 
   /** The glossary entry that explains the term a heading or row is about. */
-  const helpFor = (def: TunableDef): TermId | null => (def.group === 'ACWR zones' || def.id === 'readiness.useAcwr' ? 'acwr' : def.group === 'Fatigue' && def.id === 'fatigue.halfLifeDays' ? 'fatigue' : null);
+  const helpFor = (def: TunableDef): TermId | null => (def.group === 'Load ratio' || def.id === 'readiness.useAcwr' ? 'acwr' : def.group === 'Fatigue' && (def.id === 'fatigue.halfLifeDays' || def.id === 'fatigue.fingerHalfLifeDays') ? 'fatigue' : null);
 
   const UNIT_WORDS: Record<string, string> = { pts: 'points' };
 
@@ -95,7 +95,7 @@
 
   {#each groups as { group, defs: items }}
     <div class="divide-y divide-border">
-      <p class="text-label text-content-subtle pb-1">{group}{#if group === 'ACWR zones'} <InfoButton term="acwr" />{/if}</p>
+      <p class="text-label text-content-subtle pb-1">{group}{#if group === 'Load ratio'} <InfoButton term="acwr" />{/if}</p>
       {#each items as def (def.id)}
         {@const off = isOff(def)}
         <div class={off ? 'opacity-60' : ''}>
@@ -107,7 +107,7 @@
             <!-- A pick from a list: the select under its label, full width (its options are words that don't fit beside a hint on a phone). -->
             <div class={def.choices ? 'flex flex-col gap-2 py-2' : 'flex items-center justify-between gap-3 py-2 min-h-11'}>
               <label for={id} class="min-w-0">
-                <span class="block text-body text-content">{def.label}{#if helpFor(def) && group !== 'ACWR zones'} <InfoButton term={helpFor(def)!} />{/if}</span>
+                <span class="block text-body text-content">{def.label}{#if helpFor(def) && group !== 'Load ratio'} <InfoButton term={helpFor(def)!} />{/if}</span>
                 {#if def.hint}<span class="block text-caption text-content-subtle mt-0.5">{def.hint}</span>{/if}
               </label>
               <div class="flex items-center gap-1.5 {def.choices ? '' : 'shrink-0'}">

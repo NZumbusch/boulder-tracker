@@ -113,18 +113,19 @@ const DAY_MS = 86_400_000;
 const n0 = (v: number) => Math.round(v).toLocaleString("en");
 const dayIndex = (asOf: Date) => toUtcDayIndex(asOf.toISOString());
 
+// The load ratio is context, not a risk score (weak evidence as an injury warning - Impellizzeri et al. 2020): well
+// above usual is "caution" at most, never "risk".
 function zoneTone(ratio: number, z: InsightConfig["acwrZones"]): InsightTone {
-  if (ratio > z.highRisk) return "risk";
   if (ratio > z.caution) return "caution";
   if (ratio >= z.sweetMin) return "good";
   return "info";
 }
 
 function zoneName(ratio: number, z: InsightConfig["acwrZones"]): string {
-  if (ratio > z.highRisk) return "high risk";
-  if (ratio > z.caution) return "caution";
-  if (ratio >= z.sweetMin) return "the sweet spot";
-  return "low";
+  if (ratio > z.highRisk) return "well above usual";
+  if (ratio > z.caution) return "above usual";
+  if (ratio >= z.sweetMin) return "about usual";
+  return "below usual";
 }
 
 // --- Push or rest ----------------------------------------------------------------
@@ -150,7 +151,7 @@ function acwrInsight(i: InsightInputs): Insight {
     group: "push",
     tone,
     title: `Load is ${r.ratio.toFixed(2)}× your usual week`,
-    detail: `${zoneName(r.ratio, i.config.acwrZones)[0].toUpperCase()}${zoneName(r.ratio, i.config.acwrZones).slice(1)}: ${n0(r.acuteLoad)} in the last 7 days against ${n0(r.chronicLoad)} on average over 4 weeks.`,
+    detail: `${zoneName(r.ratio, i.config.acwrZones)[0].toUpperCase()}${zoneName(r.ratio, i.config.acwrZones).slice(1)}: ${n0(r.acuteLoad)} lately (recent days count most) against ${n0(r.chronicLoad)} in your usual week.`,
     link,
   };
 }
@@ -205,7 +206,7 @@ function whatIfInsight(i: InsightInputs): Insight | undefined {
     group: "push",
     tone: zoneTone(after.ratio, i.config.acwrZones),
     title: `Rest of the week as planned: ratio ${after.ratio.toFixed(2)}`,
-    detail: `${left.length} session${left.length === 1 ? "" : "s"} left, about ${n0(added)} load${Math.abs(scale - 1) > 0.15 ? ` (your ratings usually run ${scale.toFixed(1)}× the plan's estimate)` : ""}. An estimate: lighten a session if it lands in the red.`,
+    detail: `${left.length} session${left.length === 1 ? "" : "s"} left, about ${n0(added)} load${Math.abs(scale - 1) > 0.15 ? ` (your ratings usually run ${scale.toFixed(1)}× the plan's estimate)` : ""}. An estimate: lighten a session if it lands well above usual.`,
     link: { kind: "acwr" },
   };
 }

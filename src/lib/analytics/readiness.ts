@@ -51,12 +51,19 @@ export interface FatigueDecayResult {
  */
 export interface FatigueModel {
   halfLifeDays: number;
+  /**
+   * Fingers' own half-life (days); absent = `halfLifeDays`. Longer by default: finger load is largely tendon and pulley
+   * load, and tendon collagen turnover after loading peaks at about a day and stays raised for about 3 (Miller et al.
+   * 2005, doi:10.1113/jphysiol.2005.093690; Magnusson et al. 2010, doi:10.1038/nrrheum.2010.43) - slower than the
+   * general tiredness the other areas track. Indirect evidence (patellar tendon, not finger pulleys), hence a setting.
+   */
+  fingerHalfLifeDays?: number;
   soften: boolean;
   softKnee: number;
   stacking: "capacity" | "sum";
 }
 
-export const DEFAULT_FATIGUE_MODEL: FatigueModel = { halfLifeDays: 3, soften: false, softKnee: 6, stacking: "capacity" };
+export const DEFAULT_FATIGUE_MODEL: FatigueModel = { halfLifeDays: 3, fingerHalfLifeDays: 4, soften: false, softKnee: 6, stacking: "capacity" };
 export const FATIGUE_MAX = 10;
 
 /** A decayed sum mapped onto 0-10: capped, or with the soft knee above. */
@@ -88,9 +95,11 @@ export function fatigueReading(sum: number, model: Pick<FatigueModel, "soften" |
  * default softening.
  */
 export function computeFatigueDecay(workouts: Workout[], asOf: Date, model: number | Partial<FatigueModel> = DEFAULT_FATIGUE_MODEL): FatigueDecayResult {
+  // A plain number is one half-life for every area (as before the fingers had their own).
   const m: FatigueModel = typeof model === "number"
-    ? { ...DEFAULT_FATIGUE_MODEL, halfLifeDays: model }
+    ? { ...DEFAULT_FATIGUE_MODEL, halfLifeDays: model, fingerHalfLifeDays: undefined }
     : { ...DEFAULT_FATIGUE_MODEL, ...model };
+  const halfLife = (axis: FatigueAxis) => (axis === "fingers" ? m.fingerHalfLifeDays ?? m.halfLifeDays : m.halfLifeDays);
   const completed = workouts.filter((w) => w.status === "completed" && w.date);
   const asOfDay = toUtcDayIndex(asOf.toISOString());
 
@@ -104,10 +113,10 @@ export function computeFatigueDecay(workouts: Workout[], asOf: Date, model: numb
 
   for (const w of completed) {
     const daysAgo = Math.max(0, asOfDay - toUtcDayIndex(w.date!));
-    const weight = Math.pow(0.5, daysAgo / m.halfLifeDays);
     for (const axis of FATIGUE_AXES) {
       const value = w[axis];
       if (value === undefined) continue;
+      const weight = Math.pow(0.5, daysAgo / halfLife(axis));
       seen[axis]++;
       if (own(w)) coverage[axis]++;
       sum[axis] += weight * value;
@@ -226,8 +235,13 @@ export interface ReadinessResult {
 export const READINESS_BASE_SCORE = 100;
 /** Fatigue (1-10 RPE-like scale) can cost up to this many points, scaled linearly from 1 (fresh, 0 cost) to 10 (max cost). */
 export const MAX_FATIGUE_PENALTY = 45;
-/** A rolling ACWR ratio at/above ACWR_HIGH_RISK_RATIO costs this many points (capped - a further-elevated ratio costs no more). Below 1 (under-training relative to baseline) costs nothing. */
-export const MAX_ACWR_PENALTY = 25;
+/**
+ * A load ratio at/above ACWR_HIGH_RISK_RATIO costs this many points (capped); below 1 costs nothing. 10, down from 25
+ * (2027-01): the ratio has weak evidence as a warning sign (Impellizzeri et al. 2020, doi:10.1123/ijspp.2019-0864) and
+ * how you rate your sessions tracks load better than derived numbers do (Saw et al. 2016, doi:10.1136/bjsports-2015-094758),
+ * so the ratings-based fatigue keeps the weight and the ratio only nudges.
+ */
+export const MAX_ACWR_PENALTY = 10;
 /** Sleep score costs up to this many points, scaled linearly from SLEEP_SCORE_LOW_THRESHOLD (0 cost) down to 0 (max cost). No UI wrote the `sleep-score` metric before Home's quick-entry, so this 0-100 range is that feature's own assumption (matching common wearable sleep-score scales), not a pre-existing app convention. */
 export const MAX_SLEEP_PENALTY = 15;
 export const SLEEP_SCORE_LOW_THRESHOLD = 60;
@@ -276,11 +290,10 @@ export const DEFAULT_READINESS_CONFIG: ReadinessConfig = {
 };
 export const READINESS_CAUTION_THRESHOLD = 40;
 
-// Mirrors calculateLoadFactor's own fingers/systemic/core weighting
-// (src/lib/types.ts) so "what predicts training stress" is one consistent
-// model across load and readiness. `arms` is deliberately excluded here too -
-// same reasoning as calculateLoadFactor: collecting arms and using it in a
-// load/fatigue formula are separate decisions, and only the first was made.
+// How the areas mix into one fatigue number for the score. Fingers and whole
+// body lead (what limits climbing), core a little; arms are left out of the mix
+// and count through the tired-area penalty instead (`tiredArea`). A rule of
+// thumb, not a published weighting - the load number no longer uses it at all.
 const FATIGUE_WEIGHTS: Record<"fingers" | "core" | "systemic", number> = { fingers: 0.45, systemic: 0.45, core: 0.1 };
 
 function clamp(n: number, min: number, max: number): number {
@@ -350,9 +363,9 @@ function buildAdvice(config: ReadinessConfig, args: {
   }
 
   if (args.acwrUsed && args.acwr.ratio! > config.acwrHighRisk) {
-    clauses.push("acute load is well above your chronic baseline");
+    clauses.push("the last week was well above your usual load");
   } else if (args.acwrUsed && args.acwr.ratio! < 0.8) {
-    clauses.push("acute load is well below your chronic baseline");
+    clauses.push("the last week was well below your usual load");
   }
 
   if (args.sleepUsed && args.sleep !== undefined && args.sleep < config.sleepLow) {

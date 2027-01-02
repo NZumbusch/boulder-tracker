@@ -33,18 +33,18 @@ export const GLOSSARY: Record<TermId, Term> = {
   load: {
     title: "Load",
     paragraphs: [
-      "Load is a score for how hard a session was, in points. It grows with time and, faster than linearly, with intensity: minutes × intensity^1.2, where intensity is on a 1–10 scale.",
-      "Planned load uses each exercise's planned time and intensity. A completed session's load uses how hard it felt: the fingers, systemic and core ratings you give after the session.",
-      "As a guide: an hour at a moderate 5/10 is about 400 points, an hour at 8/10 about 730. The number only means something compared with your own other weeks.",
-      "Because the two come from different inputs, the app never puts one against the other. \"% of the plan\" compares like with like: the logged exercises against the planned ones.",
+      "Load is a score for how hard a session was, in points: how hard the whole session felt (0–10, asked after the session) times its training minutes. Breaks don't count. This is the session-RPE method (Foster), the most studied way to measure training load from how it feels, and it works for climbing and strength sessions as well as endurance.",
+      "As a guide: 90 minutes that felt hard (5) is 450 points, the same at very hard (7) 630. The number only means something next to your own other sessions and weeks.",
+      "Planned load is each exercise's planned minutes times its planned intensity (1–10), so plan and done are on the same scale. Imported activities use their watch rating or heart rate the same way.",
+      "The per-area ratings (fingers, arms, core, whole body) don't change the load: they say where the session went, and feed fatigue and readiness. Sessions rated before January 2027 keep the load they had (worked out differently, from those area ratings).",
     ],
   },
   acwr: {
-    title: "Acute:chronic ratio (ACWR)",
+    title: "Load ratio (this week vs usual)",
     where: "model",
     paragraphs: [
-      "Your load over the last 7 days (a rolling week ending today, not the calendar week) divided by your average weekly load over the last 28 days. Tap the ACWR chip on Home to see the weeks it is made of. It shows whether you're suddenly doing much more (or less) than you're used to.",
-      "Around 0.8–1.3 is the usual sweet spot. Above about 1.5 means a sharp jump, a common time for finger and shoulder injuries. Below 0.8 means you're doing less than usual, which is fine for a rest week.",
+      "Your load lately against your usual week: two running averages of your daily load, one over about a week and one over about four weeks, with the most recent days counting most (the EWMA method). Tap the chip on Home to see the weeks behind it. It shows whether you're doing much more (or less) than you're used to.",
+      "Around 0.8–1.3 is about usual. Above about 1.5 is well above usual, worth knowing about, especially for fingers. Below 0.8 is less than usual, which is fine for a rest week. It is context, not a warning sign: studies haven't shown that steering by this ratio prevents injuries, so readiness only takes a little off for it, and how your fingers feel counts for more.",
       `It needs about four weeks of logged sessions before it's meaningful. You can change the zones under ${settingsPath('model')}.`,
     ],
   },
@@ -75,9 +75,9 @@ export const GLOSSARY: Record<TermId, Term> = {
     title: "Fatigue",
     where: "model",
     paragraphs: [
-      "After each session you rate how much that session took out of your fingers, arms, core and whole body (1–10) - what it added, not how you feel overall. Each rating fades over the next days: by default it halves every 3 days.",
+      "After each session you rate how much that session took out of your fingers, arms, core and whole body (1–10) - what it added, not how you feel overall. Each rating fades over the next days: by default it halves every 3 days, fingers every 4 (tendons and pulleys recover more slowly).",
       "The fatigue shown today is what's left of every recent session, stacked: each session uses up its share of the capacity that's still free, so two medium sessions read about 7.5 rather than 10, and the reading only nears 10 when sessions really pile up. Rest days count as nothing, so it falls while you rest and climbs when sessions come close together. 7 or more means that area still needs rest.",
-      `The fade speed, and an option to soften how stacked sessions add up, are under ${settingsPath('model')}.`,
+      `The fade speeds, and an option to soften how stacked sessions add up, are under ${settingsPath('model')}.`,
     ],
   },
   mix: {

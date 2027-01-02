@@ -67,7 +67,7 @@
 <div class="card space-y-3 animate-in fade-in">
   <div class="space-y-1">
     <h2 class="text-section uppercase text-content-muted px-1">Help buttons</h2>
-    <p class="text-caption text-content-subtle px-1 leading-relaxed">The (?) next to terms like load, ACWR and phases. Tap one for what it means.</p>
+    <p class="text-caption text-content-subtle px-1 leading-relaxed">The (?) next to terms like load, load ratio and phases. Tap one for what it means.</p>
   </div>
   <Segmented
     variant="setting"

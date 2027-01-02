@@ -567,7 +567,7 @@ class TrainingState {
   /** Half-life and softening for accumulated fatigue - see `computeFatigueDecay`. */
   get fatigueModel(): FatigueModel {
     const t = this.preferencesStore.tunables;
-    return { halfLifeDays: num(t, 'fatigue.halfLifeDays'), soften: flag(t, 'fatigue.soften'), softKnee: num(t, 'fatigue.softKnee'), stacking: flag(t, 'fatigue.sumStacking') ? 'sum' : 'capacity' };
+    return { halfLifeDays: num(t, 'fatigue.halfLifeDays'), fingerHalfLifeDays: num(t, 'fatigue.fingerHalfLifeDays'), soften: flag(t, 'fatigue.soften'), softKnee: num(t, 'fatigue.softKnee'), stacking: flag(t, 'fatigue.sumStacking') ? 'sum' : 'capacity' };
   }
   get frictionConfig(): FrictionConfig {
     const t = this.preferencesStore.tunables;

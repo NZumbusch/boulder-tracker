@@ -1,8 +1,7 @@
 <script lang="ts">
   /**
-   * What the load ratio (ACWR) is made of: the last 28 days in four 7-day blocks,
-   * each with its load and the sessions in it, and the sum that gives the
-   * ratio. The same windows `calculateRollingAcwr` uses.
+   * What the load ratio is made of: the two running averages (`calculateRollingAcwr`, EWMA), and the last 28 days in
+   * four 7-day blocks with their sessions, so the number can be traced to the training behind it.
    */
   import Icon from '@iconify/svelte';
   import Sheet from '../../ui/Sheet.svelte';
@@ -29,7 +28,7 @@
 </script>
 
 {#if acwrSheet.open && breakdown}
-  <Sheet title="Load ratio (ACWR)" subtitle="Last 7 days against your usual week" level="nested" onClose={close}>
+  <Sheet title="Load ratio" subtitle="Lately against your usual week" level="nested" onClose={close}>
     {#if breakdown.ratio !== undefined}
       <div>
         <p class="text-metric tabular-nums">{breakdown.ratio.toFixed(2)}</p>
@@ -41,7 +40,7 @@
         {/if}
       </div>
       <p class="text-body text-content-muted tabular-nums">
-        {n(breakdown.acuteLoad)} <span class="text-content-subtle">(last 7 days)</span> ÷ {n(breakdown.chronicLoad)} <span class="text-content-subtle">(your usual week: the four blocks below, averaged)</span> = {breakdown.ratio.toFixed(2)}
+        {n(breakdown.acuteLoad)} <span class="text-content-subtle">(lately, a week's worth)</span> ÷ {n(breakdown.chronicLoad)} <span class="text-content-subtle">(your usual week)</span> = {breakdown.ratio.toFixed(2)}
       </p>
     {/if}
 
@@ -77,12 +76,12 @@
     </div>
 
     <div class="text-caption text-content-subtle leading-relaxed space-y-1.5 pt-2 border-t border-border/60">
-      <p>This is a rolling 7 days ending today, not the calendar week, so it can differ from "This week's" load. Load is each session's rated load.</p>
-      <p>Zones: {zones.sweetMin} to {zones.caution} sweet spot · above {zones.caution} caution · above {zones.highRisk} high risk · below {zones.sweetMin} low (less than you are used to, fine for a rest week). Readiness takes points off from the high-risk ratio up.</p>
+      <p>Both are running averages of your daily load (EWMA): "lately" over about a week, "usual" over about four, with recent days counting most, so one long session fades out gradually instead of dropping off on day 8. The blocks above are plain sums, for seeing which sessions are behind it.</p>
+      <p>Zones: {zones.sweetMin} to {zones.caution} about usual · above {zones.caution} above usual · above {zones.highRisk} well above usual · below {zones.sweetMin} below usual (fine for a rest week). It is context, not a warning sign: readiness takes at most a few points off for it.</p>
     </div>
 
     {#snippet footer()}
-      <button class="btn btn-secondary" onclick={() => showInfo('acwr')}>What is ACWR?</button>
+      <button class="btn btn-secondary" onclick={() => showInfo('acwr')}>What is this?</button>
       <button class="btn btn-secondary" onclick={() => { close(); askAboutInsights('push'); }}><Icon icon="ic:baseline-auto-awesome" class="text-base" />Ask the AI</button>
     {/snippet}
   </Sheet>

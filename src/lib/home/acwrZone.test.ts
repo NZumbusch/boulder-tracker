@@ -7,11 +7,11 @@ describe('acwrZone', () => {
   it('puts an edge in the lower zone', () => {
     expect(['0.79', '0.8', '1.3', '1.31', '1.5', '1.51'].map((r) => acwrZoneId(Number(r), edges))).toEqual(['low', 'sweet', 'sweet', 'caution', 'caution', 'risk']);
   });
-  it('names every zone and keeps a low ratio out of the warning colours', () => {
-    expect(acwrZone(0.48, edges)).toMatchObject({ zone: 'low', label: 'Low', status: 'good' });
-    expect(acwrZone(1, edges)).toMatchObject({ label: 'Sweet spot', status: 'good' });
-    expect(acwrZone(1.4, edges)).toMatchObject({ label: 'Caution', status: 'caution' });
-    expect(acwrZone(2, edges)).toMatchObject({ label: 'High risk', status: 'risk' });
+  it('names every zone as context, keeps a low ratio out of the warning colours and never says risk', () => {
+    expect(acwrZone(0.48, edges)).toMatchObject({ zone: 'low', label: 'Below usual', status: 'good' });
+    expect(acwrZone(1, edges)).toMatchObject({ label: 'About usual', status: 'good' });
+    expect(acwrZone(1.4, edges)).toMatchObject({ label: 'Above usual', status: 'caution' });
+    expect(acwrZone(2, edges)).toMatchObject({ zone: 'risk', label: 'Well above usual', status: 'caution' });
   });
   it('has no zone without a counted ratio', () => {
     expect(acwrZone(undefined, edges)).toBeUndefined();

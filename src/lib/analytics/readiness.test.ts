@@ -64,20 +64,29 @@ describe("computeFatigueDecay", () => {
   });
 
   it("sessions add up, each faded by the half-life (3 days by default)", () => {
-    // 2 today + 10 three days ago (one half-life -> 5) = 7, below the soft knee.
+    // 2 today + 8 three days ago (one half-life -> 4) = 6.
     const workouts = [
-      makeWorkout({ status: "completed", date: "2026-03-28", fingers: 2 }),
-      makeWorkout({ status: "completed", date: "2026-03-25", fingers: 8 }),
+      makeWorkout({ status: "completed", date: "2026-03-28", systemic: 2 }),
+      makeWorkout({ status: "completed", date: "2026-03-25", systemic: 8 }),
     ];
     const r = computeFatigueDecay(workouts, asOf, { stacking: "sum" });
-    expect(r.fingers).toBeCloseTo(2 + 4, 10);
+    expect(r.systemic).toBeCloseTo(2 + 4, 10);
   });
 
   it("rest brings it down: one session rated 8 halves after one half-life and is near zero after ten days", () => {
-    const one = [makeWorkout({ status: "completed", date: "2026-03-25", fingers: 8 })];
-    expect(computeFatigueDecay(one, asOf).fingers).toBeCloseTo(4, 10);
-    const old = [makeWorkout({ status: "completed", date: "2026-03-18", fingers: 8 })];
-    expect(computeFatigueDecay(old, asOf).fingers!).toBeLessThan(1);
+    const one = [makeWorkout({ status: "completed", date: "2026-03-25", systemic: 8 })];
+    expect(computeFatigueDecay(one, asOf).systemic).toBeCloseTo(4, 10);
+    const old = [makeWorkout({ status: "completed", date: "2026-03-18", systemic: 8 })];
+    expect(computeFatigueDecay(old, asOf).systemic!).toBeLessThan(1);
+  });
+
+  it("fingers fade by their own, longer half-life (4 days by default); a plain number sets one half-life for all", () => {
+    const w = [makeWorkout({ status: "completed", date: "2026-03-24", fingers: 8, arms: 8 })];
+    const r = computeFatigueDecay(w, asOf);
+    expect(r.fingers).toBeCloseTo(4, 10);
+    expect(r.arms).toBeCloseTo(8 * Math.pow(0.5, 4 / 3), 10);
+    expect(computeFatigueDecay(w, asOf, { fingerHalfLifeDays: 2 }).fingers).toBeCloseTo(2, 10);
+    expect(computeFatigueDecay(w, asOf, 4).arms).toBeCloseTo(4, 10);
   });
 
   it("an axis missing on some workouts adds nothing to it, and isn't imputed", () => {
@@ -95,7 +104,7 @@ describe("computeFatigueDecay", () => {
   it("respects a custom half-life (a plain number is the half-life)", () => {
     const workouts = [makeWorkout({ status: "completed", date: "2026-03-27", fingers: 4 })];
     expect(computeFatigueDecay(workouts, asOf, 1).fingers).toBeCloseTo(2, 10);
-    expect(computeFatigueDecay(workouts, asOf, { halfLifeDays: 1 }).fingers).toBeCloseTo(2, 10);
+    expect(computeFatigueDecay(workouts, asOf, { halfLifeDays: 1, fingerHalfLifeDays: 1 }).fingers).toBeCloseTo(2, 10);
   });
 
   it("clamps a workout dated after asOf to full weight rather than a >1 weight", () => {

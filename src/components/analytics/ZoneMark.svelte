@@ -1,7 +1,7 @@
 <script lang="ts">
   /**
-   * The mark for one acute:chronic zone, told apart by shape as well as colour: a circle for the sweet spot (and a
-   * grey circle for "low"), a diamond for caution, a triangle for high risk. Hollow means "not counted yet" (too
+   * The mark for one acute:chronic zone, told apart by shape as well as colour: a circle for about usual (and a
+   * grey circle for below usual), a diamond for above usual, a triangle for well above usual. Hollow means "not counted yet" (too
    * little history, or right after a break). Used by the ratio pane's points and its legend.
    */
   import type { AcwrZoneId } from '../../lib/analytics/acwrZone';
@@ -12,7 +12,8 @@
     low: 'var(--color-status-neutral)',
     sweet: 'var(--color-status-good)',
     caution: 'var(--color-status-caution)',
-    risk: 'var(--color-status-risk)',
+    // Well above usual is worth noticing, not alarming: amber like "above", told apart by its shape.
+    risk: 'var(--color-status-caution)',
   };
   const color = $derived(COLOR[zone]);
 </script>

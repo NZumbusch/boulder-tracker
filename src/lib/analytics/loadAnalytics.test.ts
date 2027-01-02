@@ -10,6 +10,7 @@ import {
   calculateRollingAcwr,
   calculateAcwrBreakdown,
   calculateRollingAcwrSeries,
+  ACWR_LOOKBACK_DAYS,
   calculateAcwrForWeeks,
   calculateWorkoutAdherence,
   calculateWeeklyAdherence,
@@ -45,7 +46,7 @@ describe("calculateWeeklyLoad", () => {
   });
 });
 
-describe("calculateRollingAcwr (rolling 7-day acute / 28-day chronic window, replacing week buckets)", () => {
+describe("calculateRollingAcwr (EWMA, 7-day acute / 28-day chronic)", () => {
   const asOf = new Date(Date.UTC(2026, 2, 28)); // 2026-03-28, UTC midnight
 
   /** `n` completed workouts of `loadFactor` each, one per day, the most recent on `asOf`, going backward. */
@@ -73,24 +74,64 @@ describe("calculateRollingAcwr (rolling 7-day acute / 28-day chronic window, rep
     expect(calculateRollingAcwr(workouts, asOf).acuteLoad).toBe(0);
   });
 
-  it("a single workout today: acute = its load, chronic = load/4 (weekly-equivalent of a 28-day sum), not yet sufficient", () => {
-    const workouts = dailyWorkouts(1, 10);
-    const r = calculateRollingAcwr(workouts, asOf);
-    expect(r.acuteLoad).toBe(10);
-    expect(r.chronicLoad).toBeCloseTo(10 / 4, 10);
-    expect(r.ratio).toBeCloseTo(4, 10);
+  /** The EWMA by hand, independently of the module: oldest day first, from zero. */
+  function ewma(daily: number[], days: number): number {
+    const l = 2 / (days + 1);
+    return daily.reduce((avg, x) => l * x + (1 - l) * avg, 0);
+  }
+
+  it("a single workout today: acute and chronic are each EWMA's first step, as weekly amounts; not yet sufficient", () => {
+    const r = calculateRollingAcwr(dailyWorkouts(1, 10), asOf);
+    expect(r.acuteLoad).toBeCloseTo(10 * (2 / 8) * 7, 10);
+    expect(r.chronicLoad).toBeCloseTo(10 * (2 / 29) * 7, 10);
+    expect(r.ratio).toBeCloseTo(29 / 8, 10);
     expect(r.daysCovered).toBe(1);
     expect(r.sufficient).toBe(false);
   });
 
-  it("exactly 28 days of even daily history: acute = 7*load, chronic = 28*load/4 = 7*load, ratio = 1, sufficient", () => {
-    const workouts = dailyWorkouts(28, 10);
+  it("matches a hand-computed EWMA over the lookback window (7-day and 28-day lambdas, Williams et al. 2017)", () => {
+    const loads = [300, 0, 0, 450, 0, 200, 0, 0, 0, 600, 0, 0, 0, 0, 350];
+    const workouts = loads.map((l, i) => makeWorkout({ status: "completed", date: new Date(asOf.getTime() - (loads.length - 1 - i) * 86400000).toISOString().split("T")[0], loadFactor: l }));
+    const daily = [...new Array(ACWR_LOOKBACK_DAYS - loads.length).fill(0), ...loads];
     const r = calculateRollingAcwr(workouts, asOf);
-    expect(r.acuteLoad).toBe(70);
-    expect(r.chronicLoad).toBeCloseTo(70, 10);
-    expect(r.ratio).toBeCloseTo(1, 10);
-    expect(r.daysCovered).toBe(28);
+    expect(r.acuteLoad).toBeCloseTo(ewma(daily, 7) * 7, 8);
+    expect(r.chronicLoad).toBeCloseTo(ewma(daily, 28) * 7, 8);
+    expect(r.ratio).toBeCloseTo(ewma(daily, 7) / ewma(daily, 28), 8);
+  });
+
+  it("steady daily training reads about 1, and its weekly amounts are about the week's load", () => {
+    const r = calculateRollingAcwr(dailyWorkouts(120, 10), asOf);
+    expect(r.acuteLoad).toBeCloseTo(70, 1);
+    expect(r.chronicLoad).toBeCloseTo(70, 0);
+    expect(r.ratio!).toBeCloseTo(1, 2);
     expect(r.sufficient).toBe(true);
+  });
+
+  it("ignores what is older than the lookback window and what is after the day", () => {
+    const old = makeWorkout({ status: "completed", date: new Date(asOf.getTime() - ACWR_LOOKBACK_DAYS * 86400000).toISOString().split("T")[0], loadFactor: 5000 });
+    const later = makeWorkout({ status: "completed", date: new Date(asOf.getTime() + 86400000).toISOString().split("T")[0], loadFactor: 5000 });
+    const base = dailyWorkouts(40, 10);
+    expect(calculateRollingAcwr([...base, old, later], asOf).ratio).toBeCloseTo(calculateRollingAcwr(base, asOf).ratio!, 12);
+    // ...but the old session still says how long you have trained.
+    expect(calculateRollingAcwr([...base, old], asOf).daysCovered).toBe(ACWR_LOOKBACK_DAYS + 1);
+  });
+
+  it("one long session moves it less than the rolling sums did: no cliff when it leaves the 7-day window", () => {
+    // Three 300-load sessions a week for 8 weeks, then one 1500 session 7 days before the day asked about.
+    const workouts: Workout[] = [];
+    for (let d = 56; d >= 1; d--) if (d % 7 === 1 || d % 7 === 3 || d % 7 === 5) workouts.push(makeWorkout({ status: "completed", date: new Date(asOf.getTime() - d * 86400000).toISOString().split("T")[0], loadFactor: d === 8 ? 1500 : 300 }));
+    const day = (n: number) => new Date(asOf.getTime() - n * 86400000);
+    // The old rolling sums, by hand: the big session is in the last 7 days 2 days before, out of them 1 day before.
+    const rolling = (back: number) => {
+      const loadOn = (d: number) => workouts.filter((w) => w.date === day(d).toISOString().split("T")[0]).reduce((s, w) => s + w.loadFactor, 0);
+      let acute = 0, chronic = 0;
+      for (let d = back; d < back + 28; d++) { chronic += loadOn(d); if (d < back + 7) acute += loadOn(d); }
+      return acute / (chronic / 4);
+    };
+    const rollingJump = Math.abs(rolling(2) - rolling(1));
+    const ewmaJump = Math.abs(calculateRollingAcwr(workouts, day(2)).ratio! - calculateRollingAcwr(workouts, day(1)).ratio!);
+    expect(rollingJump).toBeGreaterThan(0.5);
+    expect(ewmaJump).toBeLessThan(rollingJump / 3);
   });
 
   it("28 days of history with sessions in 3 of the 4 weeks -> sufficient", () => {
@@ -116,13 +157,12 @@ describe("calculateRollingAcwr (rolling 7-day acute / 28-day chronic window, rep
     expect(calculateRollingAcwr(workouts, asOf).sufficient).toBe(false);
   });
 
-  it("history exists but nothing in the last 28 days -> ratio undefined, and not sufficient (a break, not a baseline)", () => {
+  it("history exists but nothing in the last 28 days -> only a faded trace, and not sufficient (a break, not a baseline)", () => {
     const oldDate = new Date(asOf.getTime() - 40 * 86400000).toISOString().split("T")[0];
     const workouts = [makeWorkout({ status: "completed", date: oldDate, loadFactor: 10 })];
     const r = calculateRollingAcwr(workouts, asOf);
-    expect(r.acuteLoad).toBe(0);
-    expect(r.chronicLoad).toBe(0);
-    expect(r.ratio).toBeUndefined();
+    expect(r.acuteLoad).toBeLessThan(0.01);
+    expect(r.chronicLoad).toBeLessThan(1);
     expect(r.sufficient).toBe(false);
     expect(r.insufficientReason).toBe("break");
   });
@@ -130,8 +170,9 @@ describe("calculateRollingAcwr (rolling 7-day acute / 28-day chronic window, rep
   it("respects custom acuteDays/chronicDays", () => {
     const workouts = dailyWorkouts(14, 10);
     const r = calculateRollingAcwr(workouts, asOf, { acuteDays: 3, chronicDays: 14 });
-    expect(r.acuteLoad).toBe(30); // 3 days * 10
-    expect(r.chronicLoad).toBeCloseTo((14 * 10) / (14 / 3), 10);
+    const daily = [...new Array(ACWR_LOOKBACK_DAYS - 14).fill(0), ...new Array(14).fill(10)];
+    expect(r.acuteLoad).toBeCloseTo(ewma(daily, 3) * 3, 8);
+    expect(r.chronicLoad).toBeCloseTo(ewma(daily, 14) * 3, 8);
     expect(r.daysCovered).toBe(14);
     expect(r.sufficient).toBe(true);
   });
@@ -148,8 +189,9 @@ describe("calculateRollingAcwrSeries", () => {
 
     const series = calculateRollingAcwrSeries(workouts, [asOf1, asOf2]);
     expect(series).toHaveLength(2);
-    expect(series[0]).toMatchObject({ date: asOf1.toISOString(), acuteLoad: 10 });
-    expect(series[1]).toMatchObject({ date: asOf2.toISOString(), acuteLoad: 20 });
+    expect(series[0]).toMatchObject({ date: asOf1.toISOString() });
+    expect(series[1]).toMatchObject({ date: asOf2.toISOString() });
+    expect(series[0]).toMatchObject(calculateRollingAcwr(workouts, asOf1));
     // Each point matches calling calculateRollingAcwr directly for that date - one code path, not two.
     expect(series[1]).toMatchObject(calculateRollingAcwr(workouts, asOf2));
   });
@@ -217,7 +259,7 @@ describe("calculateAcwrForBuckets", () => {
     expect(feb.rampRate).toBe(0);
     expect(mar.rampRate).toBeCloseTo(1.5);
     expect(mar.spike).toBe(true);
-    expect(mar.acuteLoad).toBe(500);
+    expect(mar.acuteLoad).toBeCloseTo(calculateRollingAcwr(workouts, new Date(day("2026-04-05") * 86400000)).acuteLoad, 10);
   });
   it("reads a week still running as of today, without a load change, and gives a future week no ratio", () => {
     const day = (iso: string) => Math.floor(Date.parse(iso) / 86400000);
@@ -230,7 +272,7 @@ describe("calculateAcwrForBuckets", () => {
     const [prev, now, next] = calculateAcwrForBuckets(workouts, [week("2026-03-23"), week("2026-03-30"), week("2026-04-06")], today);
     const atToday = calculateRollingAcwr(workouts, new Date(today * 86400000));
     expect(now.ratio).toBeCloseTo(atToday.ratio!);
-    expect(now.acuteLoad).toBe(200);
+    expect(now.acuteLoad).toBeCloseTo(atToday.acuteLoad, 10);
     expect(now.rampRate).toBe(0);
     expect(now.spike).toBe(false);
     expect(prev.rampRate).toBe(0); // 100 vs 100
@@ -238,7 +280,7 @@ describe("calculateAcwrForBuckets", () => {
     expect(next.sufficient).toBe(false);
     // Without today (the old behaviour) the running week was read at Sunday.
     const [, sunday] = calculateAcwrForBuckets(workouts, [week("2026-03-23"), week("2026-03-30")]);
-    expect(sunday.acuteLoad).toBe(200);
+    expect(sunday.acuteLoad).toBeLessThan(now.acuteLoad); // faded through days that hadn't happened
     expect(sunday.rampRate).toBe(1);
   });
 });
@@ -503,13 +545,13 @@ describe("calculateAcwrBreakdown", () => {
   const at = (day: number, load: number, notes?: string) =>
     makeWorkout({ id: `w${day}`, status: "completed", date: new Date(2026, 9, day, 10).toISOString(), loadFactor: load, notes });
 
-  it("splits the window into 7-day blocks that add up to the acute and chronic loads", () => {
+  it("splits the last 28 days into 7-day blocks with their sessions, next to the ratio's own averages", () => {
     const ws = [at(11, 500, "Board"), at(6, 300), at(1, 400)];
     ws.push(makeWorkout({ id: "old", status: "completed", date: new Date(2026, 8, 20, 10).toISOString(), loadFactor: 200 }));
     const b = calculateAcwrBreakdown(ws, asOf);
     expect(b.blocks).toHaveLength(4);
-    expect(b.blocks[0].load).toBe(b.acuteLoad);
-    expect(b.blocks.reduce((s, x) => s + x.load, 0) / 4).toBe(b.chronicLoad);
+    expect(b.blocks.map((x) => x.load)).toEqual([800, 400, 0, 200]);
+    expect(b.acuteLoad).toBeCloseTo(calculateRollingAcwr(ws, asOf).acuteLoad, 10);
     expect(b.blocks[0].sessions.map((s) => s.name)).toEqual(["Session", "Board"]);
     expect(b.blocks[0].from).toBe("2026-10-05");
     expect(b.blocks[0].to).toBe("2026-10-11");

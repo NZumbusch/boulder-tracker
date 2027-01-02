@@ -21,6 +21,6 @@ describe("acwrZone", () => {
   });
 
   it("has a label for every zone, as Home prints them", () => {
-    expect(ACWR_ZONE_LABEL).toEqual({ low: "low", sweet: "sweet spot", caution: "caution", risk: "high risk" });
+    expect(ACWR_ZONE_LABEL).toEqual({ low: "below usual", sweet: "about usual", caution: "above usual", risk: "well above usual" });
   });
 });

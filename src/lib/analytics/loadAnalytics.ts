@@ -10,32 +10,28 @@ import { loggedMetrics } from "./metricValues";
  * templates, the Analytics.svelte charts), and most of these metrics
  * (adherence, ramp rate) are inherently week-over-week comparisons anyway.
  *
- * ACWR is the one exception: every completed
+ * The load ratio (ACWR) is the one exception: every completed
  * workout always has a real `date`, so a week-bucketed ratio isn't actually
  * forced by the data model for that specific metric, and a bucketed ratio
  * makes ACWR unusable as a *daily* readiness input (it would spuriously
  * swing every Monday/Sunday). `calculateRollingAcwr`/`calculateRollingAcwrSeries`
- * below are the canonical rolling 7-day-acute/28-day-chronic definition;
+ * below are the canonical daily EWMA (7-day acute / 28-day chronic) definition;
  * `calculateAcwrForWeeks` samples them at each week's end date rather than
  * keeping its own separate bucketed ratio calculation.
  */
 
-// A commonly cited sports-science rule of thumb (the ACWR framework
-// popularized by Gabbett 2016): a >10% week-over-week jump in training load
-// is associated with elevated soft-tissue injury risk. Not a constant this
-// codebase derived itself - a tunable default.
+// A commonly cited rule of thumb: a >10% week-over-week jump in load. It has
+// little evidence behind it (see Impellizzeri et al. 2020 on load ratios); the
+// app only uses it to mark a "load spike" week as context, never as a risk score.
 export const RAMP_RATE_SPIKE_THRESHOLD = 0.1;
 
-// Another commonly cited ACWR rule of thumb: a ratio above ~1.5 (acute load
-// well above the chronic baseline) is considered a "high risk" zone. Also a
-// tunable default, not a fixed constant from this codebase.
+// A ratio above ~1.5 (this week well above your usual) - "well above usual" in
+// the app. Gabbett 2016 called it high risk; later work (Impellizzeri et al.
+// 2020) found no evidence for using the ratio that way, so the app doesn't.
 export const ACWR_HIGH_RISK_RATIO = 1.5;
 
-// The lower/upper bounds of the commonly cited ACWR "sweet spot" (Gabbett
-// 2016 and follow-on literature) - below it is undertraining relative to
-// chronic baseline (not flagged as risk by this app), between the two is
-// the target zone, and ACWR_CAUTION_RATIO..ACWR_HIGH_RISK_RATIO is the
-// caution band (ACWR 1.3-1.5). Used by the merged Rolling Load/ACWR panel
+// The edges of "about usual" (0.8-1.3, Gabbett 2016's "sweet spot") - below is
+// less than usual, ACWR_CAUTION_RATIO..ACWR_HIGH_RISK_RATIO "above usual". Used by the merged Rolling Load/ACWR panel
 // to render the three status bands - tunable defaults, same
 // precedent as RAMP_RATE_SPIKE_THRESHOLD/ACWR_HIGH_RISK_RATIO above.
 export const ACWR_SWEET_SPOT_MIN = 0.8;
@@ -53,9 +49,9 @@ export function calculateWeeklyLoad(workouts: Workout[], weekId: string): number
 }
 
 export interface RollingAcwrResult {
-  /** Sum of completed `loadFactor` over the trailing `acuteDays` (today back `acuteDays - 1`), ending at `asOf`. */
+  /** This week: the acute EWMA of daily load (lambda 2/(acuteDays+1)) as a weekly amount (x acuteDays), as of `asOf`. */
   acuteLoad: number;
-  /** Sum of completed `loadFactor` over the trailing `chronicDays`, divided by `chronicDays / acuteDays` - a weekly-equivalent average directly comparable to `acuteLoad`. */
+  /** Your usual week: the chronic EWMA (lambda 2/(chronicDays+1)) as a weekly amount, directly comparable to `acuteLoad`. */
   chronicLoad: number;
   /** acuteLoad / chronicLoad, undefined when chronicLoad is 0 (no baseline load to compare against, regardless of `sufficient`). */
   ratio: number | undefined;
@@ -96,11 +92,24 @@ function minActiveWeeks(blocks: number): number {
 }
 
 /**
- * Rolling 7-day-acute/28-day-chronic ACWR, recalculated
- * fresh as of any `asOf` date - the canonical definition of "ACWR" in this
- * app, replacing the old week-bucketed ratio. Works in UTC calendar-day
- * indices throughout (`toUtcDayIndex`) rather than millisecond arithmetic on
- * local dates, which drift across DST changes.
+ * How far back the load ratio looks. The exponentially weighted averages below start from zero this many days before
+ * the day asked about: by then a day's weight in the 28-day average is (1 - 2/29)^90 = 0.2 %, so nothing older matters,
+ * and the ratio is a function of a fixed window (the readiness model relies on that to reuse unchanged days).
+ */
+export const ACWR_LOOKBACK_DAYS = 90;
+
+/**
+ * The acute:chronic load ratio as of any day: this week against your usual week, each an exponentially weighted moving
+ * average of daily load (EWMA, Williams et al. 2017, Br J Sports Med, doi:10.1136/bjsports-2016-096589), acute with
+ * lambda 2/(7+1), chronic 2/(28+1). Recent days count most and nothing drops off a cliff on day 8 or day 29, which made
+ * the old rolling-sum ratio jump whenever one long session entered or left a window (on real data the week-to-week
+ * jump fell from 0.75 to 0.53). It also avoids the rolling version's mathematical coupling (Lolli et al. 2019).
+ *
+ * What it is and isn't: context - "more than you are used to" - not an injury predictor; the evidence for steering
+ * training by this ratio is weak (Impellizzeri et al. 2020, doi:10.1123/ijspp.2019-0864). `acuteLoad` and
+ * `chronicLoad` are the two averages as weekly amounts (x 7), so they read like a week's load.
+ *
+ * Works in UTC calendar-day indices (`toUtcDayIndex`), not millisecond arithmetic on local dates, which drift across DST.
  */
 export function calculateRollingAcwr(
   workouts: Workout[],
@@ -117,20 +126,25 @@ export function calculateRollingAcwr(
   let earliestDay = Infinity;
   for (const w of completed) {
     const day = toUtcDayIndex(w.date!);
-    loadByDay.set(day, (loadByDay.get(day) ?? 0) + (w.loadFactor || 0));
     if (day < earliestDay) earliestDay = day;
+    if (day > asOfDay || asOfDay - day >= ACWR_LOOKBACK_DAYS) continue;
+    loadByDay.set(day, (loadByDay.get(day) ?? 0) + (w.loadFactor || 0));
   }
 
-  const sumWindow = (days: number): number => {
-    let sum = 0;
-    for (let d = asOfDay - days + 1; d <= asOfDay; d++) sum += loadByDay.get(d) ?? 0;
-    return sum;
-  };
-
-  const acuteLoad = sumWindow(acuteDays);
-  const chronicLoad = sumWindow(chronicDays) / (chronicDays / acuteDays);
-  const ratio = chronicLoad > 0 ? acuteLoad / chronicLoad : undefined;
-  const daysCovered = asOfDay - earliestDay + 1;
+  const la = 2 / (acuteDays + 1);
+  const lc = 2 / (chronicDays + 1);
+  let acute = 0;
+  let chronic = 0;
+  for (let d = asOfDay - ACWR_LOOKBACK_DAYS + 1; d <= asOfDay; d++) {
+    const load = loadByDay.get(d) ?? 0;
+    acute = la * load + (1 - la) * acute;
+    chronic = lc * load + (1 - lc) * chronic;
+  }
+  const acuteLoad = acute * acuteDays;
+  const chronicLoad = chronic * acuteDays;
+  // Below a thousandth of a point the usual week is nothing: no ratio, as with no load at all.
+  const ratio = chronicLoad > 1e-3 ? acuteLoad / chronicLoad : undefined;
+  const daysCovered = earliestDay > asOfDay ? 0 : asOfDay - earliestDay + 1;
   const blocks = Math.ceil(chronicDays / acuteDays);
   let activeWeeks = 0;
   for (let week = 0; week < blocks; week++) {
@@ -174,9 +188,9 @@ function rollingAcwrAtWeekEnd(workouts: Workout[], weekId: string): RollingAcwrR
 
 export interface AcwrResult {
   weekId: string;
-  /** Rolling 7-day acute load as of this week's end date - see `calculateRollingAcwr`. Not a week-bucket total. */
+  /** This week's load (EWMA, as a weekly amount) as of this week's end date - see `calculateRollingAcwr`. Not a week-bucket total. */
   acuteLoad: number;
-  /** Rolling 28-day chronic load (weekly-equivalent average) as of this week's end date. */
+  /** Your usual week (28-day EWMA, as a weekly amount) as of this week's end date. */
   chronicLoad: number;
   /** acuteLoad / chronicLoad, undefined when chronicLoad is 0. */
   ratio: number | undefined;

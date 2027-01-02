@@ -20,17 +20,19 @@ export interface AcwrZoneEdges {
 export interface AcwrZoneInfo {
   zone: AcwrZoneId;
   status: AcwrStatus;
-  /** Short name: "Low", "Sweet spot", "Caution", "High risk". */
+  /** Short name: "Below usual", "About usual", "Above usual", "Well above usual". */
   label: string;
   /** One plain phrase: what the zone means. */
   meaning: string;
 }
 
+// Context, not a risk score (the evidence for the ratio as an injury warning is weak - Impellizzeri et al. 2020), so no
+// "risk" words and no red: well above usual is worth noticing (amber), nothing more.
 const INFO: Record<AcwrZoneId, Omit<AcwrZoneInfo, 'zone'>> = {
-  low: { status: 'good', label: 'Low', meaning: 'Less than you are used to' },
-  sweet: { status: 'good', label: 'Sweet spot', meaning: 'In line with what you are used to' },
-  caution: { status: 'caution', label: 'Caution', meaning: 'More than you are used to' },
-  risk: { status: 'risk', label: 'High risk', meaning: 'A sharp jump on what you are used to' },
+  low: { status: 'good', label: 'Below usual', meaning: 'Less than you are used to' },
+  sweet: { status: 'good', label: 'About usual', meaning: 'In line with what you are used to' },
+  caution: { status: 'caution', label: 'Above usual', meaning: 'More than you are used to' },
+  risk: { status: 'caution', label: 'Well above usual', meaning: 'A big step up on what you are used to' },
 };
 
 /** Where a ratio falls, by the athlete's own edges. */

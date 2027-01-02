@@ -93,7 +93,7 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
     hint: "Readiness model, pain check-ins, weather and outdoor",
     icon: "ic:baseline-healing",
     pages: [
-      { id: "model", label: "Training model", hint: "Readiness, ACWR zones, fatigue recovery, rest-day alert", icon: "ic:baseline-tune" },
+      { id: "model", label: "Training model", hint: "Readiness, load ratio, fatigue recovery, rest-day alert", icon: "ic:baseline-tune" },
       { id: "pain", label: "Pain check-ins", hint: "Home, after sessions, reminder, when to ask to close", icon: "ic:baseline-healing" },
       { id: "weather", label: "Places, weather & outdoor", hint: "Home, crags, gyms, conditions, trips", icon: "ic:baseline-cloud" },
     ],

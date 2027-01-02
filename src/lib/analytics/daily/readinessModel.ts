@@ -1,7 +1,7 @@
 import type { PainIssue, PainLog, Workout } from "../../types";
 import { toUtcDayIndex } from "../../dateUtils";
 import { painLevelOn } from "../../pain/issues";
-import { calculateRollingAcwr } from "../loadAnalytics";
+import { calculateRollingAcwr, ACWR_LOOKBACK_DAYS } from "../loadAnalytics";
 import { computeFatigueDecay, computeReadiness, hrvBaselineAt, type FatigueModel, type ReadinessConfig } from "../readiness";
 import { dayIndexToAsOf, dayIndexToIso, localDayIndex } from "../recoverySeries";
 import { DayRanges, DaySeries } from "./daySeries";
@@ -30,8 +30,8 @@ import type { Warmable } from "./warmer";
  */
 
 const FATIGUE_HALF_LIVES = 14;
-/** The rolling load ratio looks this many days back. */
-const ACWR_DAYS = 28;
+/** The load ratio looks this many days back (its EWMAs start from zero there). */
+const ACWR_DAYS = ACWR_LOOKBACK_DAYS;
 const AXES = ["fingers", "arms", "core", "systemic"] as const;
 const MAX_WARM_DAYS = 1100;
 
@@ -73,7 +73,7 @@ export class ReadinessModel implements Warmable {
     this.#pain = inputs.pain ? { issues: inputs.pain.issues.map((i) => ({ ...i })), logs: inputs.pain.logs.map((l) => ({ ...l })) } : undefined;
     this.#config = { ...inputs.config, use: { ...inputs.config.use } };
     this.#halfLife = typeof inputs.halfLife === "number" ? inputs.halfLife : { ...inputs.halfLife };
-    const halfLifeDays = typeof this.#halfLife === "number" ? this.#halfLife : this.#halfLife.halfLifeDays ?? 3;
+    const halfLifeDays = typeof this.#halfLife === "number" ? this.#halfLife : Math.max(this.#halfLife.halfLifeDays ?? 3, this.#halfLife.fingerHalfLifeDays ?? 0);
     this.#reach = Math.max(ACWR_DAYS, Math.ceil(FATIGUE_HALF_LIVES * halfLifeDays));
     this.#scores = new DaySeries((day) => this.#compute(day));
 

@@ -192,7 +192,7 @@
         {#if readout.plan !== undefined}<span class="text-content-subtle"> · {Math.round(readout.plan * 100)}% of the plan</span>{/if}
         <br />
         {#if readout.p.ratio !== undefined && readout.p.ratioY !== null}
-          <span class="inline-flex items-center gap-1 align-middle"><ZoneMark zone={readout.p.zone!} filled={readout.p.sufficient} size={11} /><span class="text-content-subtle">ACWR</span> <span class="text-content">{readout.p.ratio.toFixed(2)}</span>
+          <span class="inline-flex items-center gap-1 align-middle"><ZoneMark zone={readout.p.zone!} filled={readout.p.sufficient} size={11} /><span class="text-content-subtle">Ratio</span> <span class="text-content">{readout.p.ratio.toFixed(2)}</span>
             <span class="text-content-subtle">{readout.p.sufficient ? zoneText(readout.p.zone) : readout.p.insufficientReason === 'break' ? 'after a break, not counted' : 'building history, not counted'}</span></span>
         {/if}
         {#if readout.p.rampRate}
@@ -263,10 +263,10 @@
       <div class="border-t border-border-strong/60 my-2"></div>
 
       <!-- The ratio: its own pane, its zones tinted and named in the legend below. -->
-      <p class="text-caption text-content-subtle flex items-center gap-1.5 pb-1">Acute : chronic load (ACWR) <InfoButton term="acwr" /></p>
+      <p class="text-caption text-content-subtle flex items-center gap-1.5 pb-1">Load ratio: this week vs usual <InfoButton term="acwr" /></p>
       <div class="h-20 relative cursor-pointer">
         <svg class="absolute inset-0 w-full h-full pointer-events-none" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
-          <rect x="0" y={ratioToY(acwrMaxRatio)} width="100" height={Math.max(ratioToY(acwrZones.highRisk) - ratioToY(acwrMaxRatio), 0)} fill="var(--color-status-risk)" opacity="0.15" />
+          <rect x="0" y={ratioToY(acwrMaxRatio)} width="100" height={Math.max(ratioToY(acwrZones.highRisk) - ratioToY(acwrMaxRatio), 0)} fill="var(--color-status-caution)" opacity="0.26" />
           <rect x="0" y={ratioToY(acwrZones.highRisk)} width="100" height={Math.max(ratioToY(acwrZones.caution) - ratioToY(acwrZones.highRisk), 0)} fill="var(--color-status-caution)" opacity="0.15" />
           <rect x="0" y={ratioToY(acwrZones.caution)} width="100" height={Math.max(ratioToY(acwrZones.sweetMin) - ratioToY(acwrZones.caution), 0)} fill="var(--color-status-good)" opacity="0.15" />
           <rect x="0" y={ratioToY(acwrZones.sweetMin)} width="100" height={Math.max(100 - ratioToY(acwrZones.sweetMin), 0)} fill="var(--color-status-neutral)" opacity="0.12" />
@@ -284,7 +284,7 @@
           {/each}
         </svg>
         <div class="absolute inset-y-0 right-0 pointer-events-none" aria-hidden="true">
-          <!-- The caution edge sits too close to the high-risk one to label both; its band says the rest. -->
+          <!-- The "above" edge sits too close to the "well above" one to label both; its band says the rest. -->
           {#each [acwrZones.sweetMin, acwrZones.highRisk] as edge (edge)}
             <span class="absolute right-0 translate-x-full -translate-y-1/2 pl-1 text-caption leading-none text-content-subtle tabular-nums" style="top: {ratioToY(edge)}%;">{edge.toFixed(1)}</span>
           {/each}
@@ -295,7 +295,7 @@
               <div class="absolute transition-opacity {active !== null && active !== pi ? 'opacity-40' : ''}" style="left: {p.x}%; top: {p.ratioY}%; transform: translate(-50%, -50%);">
                 {#if p.offScale}
                   <!-- Above the axis: an arrow at the top rather than a mark pretending to be at the maximum. -->
-                  <Icon icon="ic:baseline-arrow-drop-up" class="text-base -my-1.5 text-status-risk" style="opacity: {p.sufficient ? 1 : 0.6};" />
+                  <Icon icon="ic:baseline-arrow-drop-up" class="text-base -my-1.5 text-status-caution" style="opacity: {p.sufficient ? 1 : 0.6};" />
                 {:else}
                   <ZoneMark zone={p.zone ?? 'low'} filled={p.sufficient} size={active === pi ? 14 : 11} />
                 {/if}
@@ -326,12 +326,12 @@
     <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-caption text-content-subtle">
       {#if anyOutline}
         <span class="inline-flex items-center gap-1"><span class="inline-block w-2.5 h-3 rounded-t-[2px] bg-series-1/70" aria-hidden="true"></span>logged load</span>
-        <span class="inline-flex items-center gap-1"><span class="inline-block w-3 h-3.5 rounded-t-[3px] border-[1.5px] border-b-0 border-series-1" aria-hidden="true"></span>planned load, on its own scale <InfoButton term="load" /></span>
+        <span class="inline-flex items-center gap-1"><span class="inline-block w-3 h-3.5 rounded-t-[3px] border-[1.5px] border-b-0 border-series-1" aria-hidden="true"></span>planned load <InfoButton term="load" /></span>
       {/if}
-      <span class="inline-flex items-center gap-1"><ZoneMark zone="low" size={10} />low &lt;{acwrZones.sweetMin.toFixed(1)}</span>
-      <span class="inline-flex items-center gap-1"><ZoneMark zone="sweet" size={10} />sweet spot</span>
-      <span class="inline-flex items-center gap-1"><ZoneMark zone="caution" size={10} />caution &gt;{acwrZones.caution.toFixed(1)}</span>
-      <span class="inline-flex items-center gap-1"><ZoneMark zone="risk" size={10} />high risk &gt;{acwrZones.highRisk.toFixed(1)}</span>
+      <span class="inline-flex items-center gap-1"><ZoneMark zone="low" size={10} />below usual &lt;{acwrZones.sweetMin.toFixed(1)}</span>
+      <span class="inline-flex items-center gap-1"><ZoneMark zone="sweet" size={10} />about usual</span>
+      <span class="inline-flex items-center gap-1"><ZoneMark zone="caution" size={10} />above &gt;{acwrZones.caution.toFixed(1)}</span>
+      <span class="inline-flex items-center gap-1"><ZoneMark zone="risk" size={10} />well above &gt;{acwrZones.highRisk.toFixed(1)}</span>
       <span class="inline-flex items-center gap-1"><ZoneMark zone="low" filled={false} size={10} />not counted yet</span>
       <span class="inline-flex items-center gap-1"><Icon icon="ic:baseline-warning" class="text-sm text-status-caution" />load jumped on the {before} before <InfoButton term="rampRate" /></span>
     </div>
@@ -348,7 +348,7 @@
 
   <ChartTable
     caption="Rolling load by {before}"
-    columns={[before === 'week' ? 'Week' : 'Month', 'Load', ...(showPlanned ? ['Planned load (own scale)'] : []), '% of the plan', 'ACWR', 'ACWR zone', `Load change on the ${before} before`]}
+    columns={[before === 'week' ? 'Week' : 'Month', 'Load', ...(showPlanned ? ['Planned load'] : []), '% of the plan', 'Load ratio', 'Ratio zone', `Load change on the ${before} before`]}
     rows={chartData.weeks.map((w, i) => {
       const p = acwrOverlayPoints[i];
       return [
