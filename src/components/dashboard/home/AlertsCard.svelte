@@ -19,6 +19,7 @@
       painIssues: trainingState.painIssues,
       lastBackupAt: trainingState.lastBackupAt,
       wearableDataEndsOn: trainingState.dailyMetrics.filter((m) => m.source === 'garmin').reduce<string | undefined>((latest, m) => (!latest || m.date > latest ? m.date : latest), undefined),
+      wearableActivitiesEndOn: trainingState.externalActivities.filter((a) => a.source === 'garmin').reduce<string | undefined>((latest, a) => (!latest || a.date > latest ? a.date.slice(0, 10) : latest), undefined),
       noAutoBackup: !Capacitor.isNativePlatform(),
       enabled: {
         recovery: trainingState.homeDetails['alerts.recovery'],

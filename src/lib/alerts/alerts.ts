@@ -34,6 +34,8 @@ export interface AlertInputs {
   noAutoBackup?: boolean;
   /** The latest day a Garmin import brought values for (`source: "garmin"`), when there are any. */
   wearableDataEndsOn?: string;
+  /** The latest day of an activity that same Garmin import brought (`ExternalActivity.source === "garmin"`). */
+  wearableActivitiesEndOn?: string;
   /** Upcoming or current trips with sessions still planned on their days (see `sessionsDuringTrip`). */
   tripConflicts?: { tripName: string; dates: string; count: number }[];
   enabled: { recovery: boolean; pain: boolean; missingData: boolean; backup: boolean; tripConflict?: boolean; wearableImport?: boolean };
@@ -49,6 +51,8 @@ const METRIC_TRACKED_WINDOW_DAYS = 30;
 const UNRATED_SESSION_DAYS = 3;
 /** A Garmin import whose newest value is older than this is flagged (0 = never). */
 export const WEARABLE_STALE_DAYS = 60;
+/** Garmin activities ending this many days before the rest of the Garmin data are flagged: the export or import missed them. */
+export const WEARABLE_ACTIVITY_GAP_DAYS = 14;
 /** A backup older than this is flagged. */
 export const BACKUP_STALE_DAYS = 14;
 /** With no backup at all, stay quiet until there's this much to lose. */
@@ -148,6 +152,15 @@ export function buildAlerts(input: AlertInputs): HomeAlert[] {
   if (enabled.wearableImport && wearableDays > 0 && input.wearableDataEndsOn) {
     const age = daysAgo(input.wearableDataEndsOn, asOf);
     if (age > wearableDays) alerts.push({ id: "wearable-import", severity: "info", text: `Your Garmin data in the app ends ${age} days ago: import a fresh export to bring it up to date`, openImport: true });
+  }
+  // The same export brings daily values and activities; activities stopping weeks earlier means they were left out
+  // (so their load is missing from the load ratio and fatigue), not that nothing was done.
+  if (enabled.wearableImport && input.wearableDataEndsOn && input.wearableActivitiesEndOn) {
+    const gap = toUtcDayIndex(input.wearableDataEndsOn) - toUtcDayIndex(input.wearableActivitiesEndOn);
+    if (gap > WEARABLE_ACTIVITY_GAP_DAYS) {
+      const day = (iso: string) => new Date(`${iso.slice(0, 10)}T12:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "UTC" });
+      alerts.push({ id: "wearable-activities", severity: "info", text: `Garmin activities stop on ${day(input.wearableActivitiesEndOn)}, your other Garmin data runs to ${day(input.wearableDataEndsOn)}: the export may have left out newer activities, so their load is missing. Import the activities again`, openImport: true });
+    }
   }
 
   const backupDays = input.config?.backupDays ?? BACKUP_STALE_DAYS;

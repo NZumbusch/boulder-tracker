@@ -128,4 +128,14 @@ describe("Garmin import reminder", () => {
     expect(buildAlerts({ ...base, wearableDataEndsOn: "2026-01-01", enabled: { ...base.enabled, wearableImport: false } })).toEqual([]);
     expect(buildAlerts({ ...base, wearableDataEndsOn: "2026-01-01", config: { wearableDays: 0 } })).toEqual([]);
   });
+  it("says when Garmin activities stop weeks before the rest of the Garmin data, and offers the import", () => {
+    const a = buildAlerts({ ...base, wearableDataEndsOn: "2026-10-20", wearableActivitiesEndOn: "2026-08-31" }).find((x) => x.id === "wearable-activities");
+    expect(a?.text).toMatch(/stop on 31 Aug, your other Garmin data runs to 20 Oct/);
+    expect(a?.openImport).toBe(true);
+  });
+  it("stays quiet about activities within two weeks of the rest, without either date, or switched off", () => {
+    expect(buildAlerts({ ...base, wearableDataEndsOn: "2026-10-20", wearableActivitiesEndOn: "2026-10-07" })).toEqual([]);
+    expect(buildAlerts({ ...base, wearableDataEndsOn: "2026-10-20" })).toEqual([]);
+    expect(buildAlerts({ ...base, wearableDataEndsOn: "2026-10-20", wearableActivitiesEndOn: "2026-06-01", enabled: { ...base.enabled, wearableImport: false } })).toEqual([]);
+  });
 });
