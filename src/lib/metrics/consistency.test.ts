@@ -1,7 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import type { ExerciseSlot, Workout } from '../types';
 import { toUtcDayIndex } from '../dateUtils';
-import { doneShare as metricsDoneShare, countOutcomes as metricsCounts, planShare, shownLoad, weekFacts, type MetricsContext } from './facts';
+import { doneShare as metricsDoneShare, countOutcomes as metricsCounts, planShare, shownLoad, shownMinutes, weekFacts, type MetricsContext } from './facts';
+import { buildSessionReview } from '../analytics/sessionReview';
 import { buildWeekRecap } from '../planning/weekRecap';
 import { blockLoadTrend } from '../planning/blockOutlook';
 import { buildWeeklyHistory } from '../analytics/weekSummary';
@@ -9,14 +10,14 @@ import { calculateWeeklyLoad } from '../analytics/loadAnalytics';
 import { windowStats } from '../analytics/windowSummary';
 import { countOutcomes as adherenceCounts, doneShare as adherenceDoneShare } from '../analytics/adherence';
 import { weekDayStrip } from '../planning/weekStatus';
-import { NO_LEARNED } from "../planning/sessionDuration";
+import { NO_LEARNED, sessionDuration } from "../planning/sessionDuration";
 
 /*
  * One week, every screen's number for it from the functions those screens read, against `weekFacts` (§3 and item
  * 0.3 of docs/ux-overhaul-plan.md). What already agrees is asserted; what does not yet is `it.fails`, named after the
  * stage 1 item that switches that screen to the metrics layer - when the item lands the test starts passing, `it.fails`
- * turns red, and it becomes a plain `it`. Screens that compute in the component (the Plan list, History, the session
- * viewer) join when stage 1 gives them a lib function; they are listed as todos so the gap stays visible.
+ * turns red, and it becomes a plain `it`. Since stage 1 every screen here reads the metrics layer or a function that
+ * agrees with it, so there is no expected failure left.
  */
 
 // The week: Mon 9 - Sun 15 Nov 2026, looked at on Thursday the 12th.
@@ -116,7 +117,21 @@ describe('one week, the same numbers everywhere', () => {
     expect(facts.sessions.reduce((t, f) => t + (f.minutes.actual !== undefined ? shownLoad(f) ?? 0 : 0), 0)).toBe(facts.load.done);
   });
 
-  it.todo('Plan list: rows show actual minutes and start of done sessions (1.7)');
-  it.todo('History: each row reads sessionFacts (1.7)');
-  it.todo('Session viewer: header load and "Against the plan" read sessionFacts (1.1, 1.2)');
+  it('Plan list, History and the viewer: a done session shows what it took and its rating (1.7, 1.1)', () => {
+    const mon = week.find((x) => x.id === 'mon')!;
+    const f = facts.sessions.find((x) => x.id === 'mon')!;
+    // Plan row: shownMinutes / shownLoad; History row and the viewer header: sessionDuration / loadFactor.
+    expect(shownMinutes(f)).toBe(95);
+    expect(shownMinutes(f)).toBe(Math.round(sessionDuration(mon, NO_LEARNED)));
+    expect(shownLoad(f)).toBe(mon.loadFactor);
+    // Not the planned length (90), which only the calendar shows, as a comparison.
+    expect(f.minutes.planned).toBe(90);
+  });
+
+  it('Session viewer, "Against the plan": % of the planned time is the same rule as the week\'s (1.2)', () => {
+    const mon = week.find((x) => x.id === 'mon')!;
+    const review = buildSessionReview({ workout: mon, workouts: week, exerciseTypes: [], analyticsCategories: [], learned: NO_LEARNED });
+    expect(review.planProgress).toBeCloseTo(planShare([mon], ctx)!);
+    expect(review.planProgress).toBeCloseTo(95 / 90);
+  });
 });

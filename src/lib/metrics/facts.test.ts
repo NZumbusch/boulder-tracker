@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { ExerciseSlot, TrainingBlock, Workout } from '../types';
 import { toUtcDayIndex } from '../dateUtils';
-import { adherenceOf, countOutcomes, doneShare, planShare, recentAdherence, sessionFacts, sessionOutcome, shownLoad, weekFacts, type MetricsContext } from './facts';
+import { adherenceOf, countOutcomes, doneShare, planShare, recentAdherence, sessionFacts, sessionOutcome, shownLoad, shownMinutes, weekFacts, type MetricsContext } from './facts';
 
 // 2026-W46 runs Mon 9 Nov - Sun 15 Nov.
 const WEEK = '2026-W46';
@@ -166,5 +166,23 @@ describe('adherence (D4)', () => {
     const a = recentAdherence((id) => byWeek[id] ?? [], WEEK, ctx());
     expect(a.weekIds).toEqual(['2026-W42', '2026-W43', '2026-W44', '2026-W45']);
     expect(a).toMatchObject({ done: 1, missed: 1, skipped: 1, due: 3 });
+  });
+});
+
+describe('what a list shows for a done session (1.7)', () => {
+  it('is the minutes it took and its real start, not the plan', () => {
+    const start = new Date(2026, 10, 10, 14, 20).toISOString();
+    const f = sessionFacts(done({ plannedDuration: 90, startTime: '14:00', actualDuration: 75, segments: [{ kind: 'warmup', start, minutes: 10 }] }), ctx());
+    expect(shownMinutes(f)).toBe(75);
+    expect(f.minutes.planned).toBe(90);
+    expect(f.startTime).toBe('14:20');
+  });
+
+  it('keeps the time it has when no clock ran, and a planned one shows its planned length', () => {
+    expect(sessionFacts(done({ startTime: '18:00' }), ctx()).startTime).toBe('18:00');
+    const p = sessionFacts(w({ plannedDuration: 90, startTime: '10:00' }), ctx());
+    expect(shownMinutes(p)).toBe(90);
+    expect(p.startTime).toBe('10:00');
+    expect(sessionFacts(w({ startTime: '' }), ctx()).startTime).toBeUndefined();
   });
 });

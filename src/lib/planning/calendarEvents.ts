@@ -5,6 +5,7 @@ import { weekStartDay } from "../analytics/range";
 import { estimateSessionDuration, sessionDuration, NO_LEARNED, type LearnedDurations } from "./sessionDuration";
 import { DAY_ORDER } from "./sortWorkouts";
 import { summarizeSession } from "./sessionSummary";
+import { startTimeOf } from "./sessionStart";
 
 export const DAY_MS = 86_400_000;
 
@@ -76,7 +77,8 @@ export function toCalendarSession(workout: Workout, learned: LearnedDurations, r
   return {
     workout,
     day,
-    startMin: parseStartTime(workout.startTime),
+    // A done live session where it really started (its first recorded stretch), not at its planned time.
+    startMin: parseStartTime(startTimeOf(workout)),
     minutes,
     plannedMinutes: done && actual !== planned && workout.plannedDuration ? planned : undefined,
     done,

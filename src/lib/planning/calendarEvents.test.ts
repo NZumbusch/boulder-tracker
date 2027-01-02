@@ -135,3 +135,13 @@ describe("dayAgenda", () => {
     expect(order(dayAgenda([session("s", 600)], [event("e1", 600), event("e2", 600)]))).toEqual(["s", "e1", "e2"]);
   });
 });
+
+describe("toCalendarSession start", () => {
+  it("draws a done live session where it really started, a planned one at its time", () => {
+    const start = new Date(2026, 10, 10, 14, 25).toISOString();
+    const done = { id: "d", status: "completed", date: "2026-11-10T17:00:00.000Z", weekId: "2026-W46", dayOfWeek: "Tuesday", startTime: "14:00", loadFactor: 0, exercises: [], actualDuration: 90, segments: [{ kind: "exercise", start, minutes: 90 }] } as unknown as Workout;
+    expect(toCalendarSession(done, NO_LEARNED)!.startMin).toBe(14 * 60 + 25);
+    const planned = { ...done, status: "planned", date: null, segments: undefined } as unknown as Workout;
+    expect(toCalendarSession(planned, NO_LEARNED)!.startMin).toBe(14 * 60);
+  });
+});

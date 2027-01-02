@@ -22,6 +22,8 @@
 import type { TrainingBlock, Workout } from "../types";
 import { decrementWeekId, toUtcDayIndex } from "../dateUtils";
 import { sessionDay } from "../planning/calendarEvents";
+import { startTimeOf } from "../planning/sessionStart";
+export { startTimeOf } from "../planning/sessionStart";
 import { isSkippedWorkout } from "../planning/weekStatus";
 import { estimateSessionDuration, sessionDuration, type LearnedDurations } from "../planning/sessionDuration";
 import { phaseOnDay } from "../planning/trainingBlocks";
@@ -51,6 +53,11 @@ export interface SessionFacts {
   day: string | null;
   /** The day the plan gave it (its week and weekday); null when it has none. */
   plannedDay: string | null;
+  /**
+   * When it started, "HH:mm": for a live session its first recorded stretch (the real start), otherwise the time it
+   * has (planned, or typed when logged). Absent when it has none.
+   */
+  startTime?: string;
   minutes: {
     /** Training minutes it took; only for a logged session. */
     actual?: number;
@@ -100,6 +107,7 @@ export function sessionFacts(w: Workout, ctx: MetricsContext): SessionFacts {
     byImport: !logged && ctx.doneByImport.has(w.id),
     day,
     plannedDay: plannedDayOf(w),
+    ...(startTimeOf(w) ? { startTime: startTimeOf(w) } : {}),
     minutes: {
       ...(logged ? { actual: Math.round(sessionDuration(w, ctx.learned)) } : {}),
       planned: Math.round(estimateSessionDuration(w, ctx.learned)),
@@ -120,6 +128,11 @@ export function sessionFacts(w: Workout, ctx: MetricsContext): SessionFacts {
 export function shownLoad(f: Pick<SessionFacts, "minutes" | "load">): number | undefined {
   if (f.minutes.actual !== undefined) return f.load.rated;
   return f.load.planned > 0 ? f.load.planned : undefined;
+}
+
+/** The one length a list shows for a session: what it took when logged, else what is planned (A2, A8). */
+export function shownMinutes(f: Pick<SessionFacts, "minutes">): number {
+  return f.minutes.actual ?? f.minutes.planned;
 }
 
 export interface OutcomeCounts {

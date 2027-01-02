@@ -47,7 +47,7 @@
   import { tour } from '../../lib/tour/tour.svelte';
   import { flashSession } from '../../lib/plan/flash';
   import { formatMinutes, formatWeek, formatWeekRange } from '../../lib/format';
-  import { shownLoad, weekFacts } from '../../lib/metrics';
+  import { shownLoad, shownMinutes, weekFacts } from '../../lib/metrics';
 
   // --- Theme ---
   const FALLBACK_PHASE_COLOR = 'bg-status-neutral';
@@ -802,14 +802,16 @@
               >
                 {#each dayGroups[dayKey] as workout (workout.id)}
                   {@const summary = summarizeSession(workout, trainingState.exerciseTypes, trainingState.learnedDurations)}
-                  {@const rowLoad = shownLoad(trainingState.sessionFacts(workout))}
+                  {@const facts = trainingState.sessionFacts(workout)}
+                  {@const rowLoad = shownLoad(facts)}
                   {@const isThisRunning = trainingState.sessionStore.isRunning(workout.id)}
                   <ListRow
                     sessionId={workout.id}
                     title={workout.notes || 'Session'}
                     meta={[
-                      summary.startTime ? formatClockText(summary.startTime, trainingState.clock12) : undefined,
-                      `${summary.estimated ? '~' : ''}${formatMinutes(summary.minutes)}`,
+                      // A done session: when it really started and what it took (the calendar compares with the plan).
+                      facts.startTime ? formatClockText(facts.startTime, trainingState.clock12) : undefined,
+                      facts.minutes.actual !== undefined ? formatMinutes(shownMinutes(facts)) : `${summary.estimated ? '~' : ''}${formatMinutes(summary.minutes)}`,
                       rowLoad !== undefined ? `load ${rowLoad}` : `${workout.exercises.length} exercise${workout.exercises.length === 1 ? '' : 's'}`,
                       workout.provisional ? 'not saved yet' : undefined,
                     ].filter(Boolean).join(' · ')}
