@@ -201,6 +201,8 @@ describe('old-formula load (1.9)', () => {
     expect(showsLegacyLoad([done(), w()])).toBe(false);
     expect(showsLegacyLoad([done(), done({ sessionRpe: undefined })])).toBe(true);
     expect(showsLegacyLoad([])).toBe(false);
+    // A chart wholly before 2 Jan 2027 keeps the note too (Nathan, Stage 2): its done bars sit beside planned load worked out the new way.
+    expect(showsLegacyLoad([done({ sessionRpe: undefined }), done({ sessionRpe: undefined })])).toBe(true);
   });
 
   it('week facts mark it the same way', () => {
