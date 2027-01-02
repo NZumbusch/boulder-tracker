@@ -1002,7 +1002,7 @@
             </h2>
             {#if session.workout.description}
               <!-- The clamp sits on a span: a button's own display overrides line-clamp, which let long notes fill half the screen. -->
-              <button onclick={() => showNotes = true} class="short:hidden block w-full text-left mt-0.5 text-caption text-content-subtle hover:text-content" title="Read all notes">
+              <button onclick={() => showNotes = true} class="short:hidden block w-full text-left mt-0.5 text-caption text-content-subtle hover:text-content" title="Read the plan and notes">
                 <span class="line-clamp-1 leading-snug break-words">{session.workout.description}</span>
               </button>
             {/if}
@@ -1015,8 +1015,8 @@
           <button
             onclick={() => showNotes = true}
             class="btn-icon shrink-0"
-            aria-label="Session notes"
-            title="Notes — the session's, the week's and each exercise's"
+            aria-label="Plan and notes"
+            title="Plan and notes — the session's, the week's and each exercise's"
           >
             <Icon icon="ic:outline-sticky-note-2" class="text-xl" />
           </button>

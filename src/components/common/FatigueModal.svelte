@@ -294,8 +294,8 @@ import { sessionLoad, retimedLoad, cr10Label } from '../../lib/analytics/load';
 
         <div class="space-y-2">
           <!-- `notes` is the session's name (see Workout.notes), which is what this field has always edited. -->
-          <label for="fatigue-notes" class="text-label text-content-subtle ml-1">Session name</label>
-          <input id="fatigue-notes" type="text" bind:value={notes} placeholder="Session name" class="field" />
+          <label for="fatigue-notes" class="text-label text-content-subtle ml-1">Name</label>
+          <input id="fatigue-notes" type="text" bind:value={notes} placeholder="Name" class="field" />
         </div>
 
         <div class="border-t border-border pt-4 space-y-3">

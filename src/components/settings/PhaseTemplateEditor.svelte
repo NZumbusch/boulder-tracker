@@ -168,14 +168,14 @@
     <div class="p-3 bg-surface-elevated/30 rounded-card space-y-4 relative">
       <div class="flex items-center justify-between gap-4">
         <div class="min-w-0 flex-1">
-          <input bind:value={workout.name} class="w-full bg-transparent text-body font-bold text-content border-b border-border focus:border-primary outline-none min-h-10 pb-1 truncate" placeholder="Session name" aria-label="Session name" />
+          <input bind:value={workout.name} class="w-full bg-transparent text-body font-bold text-content border-b border-border focus:border-primary outline-none min-h-10 pb-1 truncate" placeholder="Name" aria-label="Name" />
           <textarea
             value={workout.description ?? ''}
             oninput={(e) => { const v = e.currentTarget.value; if (v.trim()) workout.description = v; else delete workout.description; }}
             rows="1"
-            placeholder="Session note (optional) - intent, pacing, what to focus on"
+            placeholder="Plan (optional) - intent, pacing, what to focus on"
             class="w-full mt-1 min-h-10 bg-transparent text-caption text-content-muted border-b border-border focus:border-primary outline-none resize-y"
-            aria-label="Session note"
+            aria-label="Plan"
           ></textarea>
         </div>
         <div class="flex items-center flex-shrink-0">

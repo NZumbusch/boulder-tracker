@@ -344,8 +344,8 @@
       <input
         bind:value={workout.notes}
         class="min-h-10 w-full bg-transparent text-title text-content outline-none border-b border-dashed border-border-strong focus:border-primary/60 pb-0.5 transition-colors"
-        placeholder="Session name"
-        aria-label="Session name"
+        placeholder="Name"
+        aria-label="Name"
       />
 
       <!-- Schedule chips: read like the viewer's subtitle, tap one to set it. On a narrow screen an unset chip is just its
@@ -482,14 +482,14 @@
 
 <div class="flex-1 overflow-y-auto no-scrollbar">
   <div class="max-w-lg mx-auto w-full px-4 py-4 pb-32 space-y-2.5">
-    <!-- A finished session has two notes, the plan's and how it went: with text in them they look alike, so they get names. -->
-    {#if workout.status === 'completed'}<p class="text-caption uppercase tracking-wide text-content-subtle px-1">Plan</p>{/if}
+    <!-- A session's texts have names everywhere (2.7): Name (above), Plan, and How it went once it is done. -->
+    <p class="text-caption uppercase tracking-wide text-content-subtle px-1">Plan</p>
     <textarea
       bind:value={workout.description}
       use:autosize={workout.description}
       rows="2"
-      placeholder="Session notes or goals…"
-      aria-label="Session notes or goals"
+      placeholder="What the session is for, how to run it…"
+      aria-label="Plan"
       class="block w-full p-3.5 bg-surface/40 border border-border rounded-card text-body text-content leading-relaxed outline-none focus:border-primary/40 transition-colors resize-none overflow-hidden placeholder:text-content-subtle"
     ></textarea>
     {#if workout.status === 'completed'}

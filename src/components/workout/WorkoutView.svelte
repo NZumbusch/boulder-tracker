@@ -228,7 +228,10 @@
   <div class="max-w-lg mx-auto w-full px-4 py-4 pb-32 space-y-2.5">
     <PainHeadsUp {workout} variant="line" />
     {#if workout.description}
-      <p class="p-3.5 bg-surface-elevated/50 rounded-card text-body text-content-muted leading-relaxed whitespace-pre-wrap break-words">{workout.description}</p>
+      <div class="p-3.5 bg-surface-elevated/50 rounded-card space-y-1">
+        <p class="text-caption uppercase text-content-subtle">Plan</p>
+        <p class="text-body text-content-muted leading-relaxed whitespace-pre-wrap break-words">{workout.description}</p>
+      </div>
     {/if}
 
     {#if isCompleted && workout.logNotes}

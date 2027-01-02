@@ -39,10 +39,10 @@
   }
 </script>
 
-<Sheet title={workout?.notes || 'Session'} subtitle="Notes" {onClose}>
+<Sheet title={workout?.notes || 'Session'} subtitle="Plan and notes" {onClose}>
   <section class="space-y-2">
     <div class="flex items-center justify-between gap-2">
-      <h4 class="text-section uppercase text-content-muted">Session notes</h4>
+      <h4 class="text-section uppercase text-content-muted">Plan</h4>
       {#if !editing}
         <button onclick={startEdit} class="btn btn-quiet px-3 text-label text-content-subtle hover:text-primary gap-1">
           <Icon icon="ic:baseline-edit" class="text-sm" /> {workout?.description ? 'Edit' : 'Add'}
@@ -53,8 +53,8 @@
       <textarea
         bind:value={draft}
         rows="6"
-        aria-label="Session notes"
-        placeholder="Anything worth remembering about this session…"
+        aria-label="Plan"
+        placeholder="What the session is for, how to run it…"
         class="field leading-relaxed resize-y"
       ></textarea>
       <div class="flex gap-2">
@@ -64,7 +64,7 @@
     {:else if workout?.description}
       <p class="text-body text-content whitespace-pre-wrap break-words leading-relaxed">{workout.description}</p>
     {:else}
-      <button onclick={startEdit} class="text-caption text-content-subtle hover:text-primary text-left min-h-11">No notes for this session. Add a note</button>
+      <button onclick={startEdit} class="text-caption text-content-subtle hover:text-primary text-left min-h-11">No plan written for this session. Add one</button>
     {/if}
   </section>
 

@@ -611,7 +611,7 @@
         <label for="ex-plan-notes" class="text-label text-content-subtle ml-1">Plan note</label>
         <textarea id="ex-plan-notes" bind:value={planNoteText} placeholder="e.g. focus on footwork" class="field" rows="2"></textarea>
       {/if}
-      <label for="ex-notes" class="text-label text-content-subtle ml-1">{mode === 'logged' ? 'How it went' : 'Exercise Notes'}</label>
+      <label for="ex-notes" class="text-label text-content-subtle ml-1">{mode === 'logged' ? 'How it went' : 'Plan'}</label>
       <textarea id="ex-notes" bind:value={notes} placeholder={mode === 'logged' ? 'How did it feel? Anything worth remembering?' : 'e.g. keep the hips close to the wall'} class="field" rows="2"></textarea>
     </div>
 
