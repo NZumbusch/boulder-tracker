@@ -30,6 +30,7 @@
     dirty = false,
     discardMessage = 'Your changes will be lost.',
     wide = false,
+    tall = false,
     children,
     footer,
     headerExtra,
@@ -41,6 +42,8 @@
     dirty?: boolean;
     discardMessage?: string;
     wide?: boolean;
+    /** Takes the full sheet height (an editor whose field grows into the room: give the field `flex-1`). */
+    tall?: boolean;
     children: Snippet;
     footer?: Snippet;
     headerExtra?: Snippet;
@@ -64,7 +67,7 @@
 <Dialog label={title} onClose={() => void requestClose()} class="pb-safe bg-scrim backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4 mini:p-0 animate-in fade-in duration-150">
   <button type="button" class="absolute inset-0 cursor-default" onclick={requestClose} tabindex="-1" aria-label="Close {title}"></button>
   <div
-    class="group relative bg-surface w-full {wide ? 'max-w-2xl' : 'max-w-lg'} max-h-[90vh] max-h-[90dvh] mini:max-h-dvh overflow-y-auto rounded-t-2xl sm:rounded-card mini:rounded-t-xl border-t sm:border border-border px-5 pt-5 mini:px-3 mini:pt-2 shadow-card flex flex-col gap-4 mini:gap-2 animate-in slide-in-from-bottom-4 duration-200"
+    class="group relative bg-surface w-full {wide ? 'max-w-2xl' : 'max-w-lg'} {tall ? 'h-[90vh] h-[90dvh] mini:h-dvh' : ''} max-h-[90vh] max-h-[90dvh] mini:max-h-dvh overflow-y-auto rounded-t-2xl sm:rounded-card mini:rounded-t-xl border-t sm:border border-border px-5 pt-5 mini:px-3 mini:pt-2 shadow-card flex flex-col gap-4 mini:gap-2 animate-in slide-in-from-bottom-4 duration-200"
     use:sheetDrag={() => void requestClose()}
     use:keyboardAware
   >
