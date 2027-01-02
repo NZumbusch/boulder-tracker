@@ -36,23 +36,29 @@ const blockSaved = await S(`try { const b={id:'e2e-b',name:${JSON.stringify(hypN
 ok(blockSaved === true, `seed a ${hypName} block: ${blockSaved}`);
 await app.go('home', 1500);
 
-// --- 1. Empty state: no Habits card on Home; the pitch is a step in Get started (2.14 of the UX overhaul) ---
+/** Opens today's habits from Home's Check in strip (4.2), unless they are open. */
+const openHabits = async () => { if (!(await ev(`!!document.querySelector('[aria-label="Add or edit habits"]')`))) { await clickLabelStarts('Habits:'); await sleep(700); } };
+/** Closes the sheet on top. */
+const closeTop = (ms = 600) => dclick('Close', ms);
+
+// --- 1. Empty state: no habits chip on Home; the pitch is a step in Get started (2.14 of the UX overhaul) ---
 let t = await text();
-ok(!t.includes('pick a starter or make your own'), 'no Habits card (and no pitch) on Home without habits');
+ok(!t.includes('pick a starter or make your own') && !(await clickLabelStarts('Habits:')), 'no habits chip (and no pitch) on Home without habits');
 ok(t.includes('Track daily habits'), 'Get started offers the habits step');
 await ev(`[...document.querySelectorAll('button')].find(b=>b.textContent.includes('Track daily habits'))?.click()`); await sleep(700);
 const first = await ev(`(()=>{const ds=[...document.querySelectorAll('[role=dialog]')]; const d=ds[ds.length-1]||document; const b=[...d.querySelectorAll('button.chip')].find(b=>b.textContent.trim()==='Creatine'); if(b) b.click(); return !!b})()`);
 await sleep(500);
 ok(first, 'starter chip Creatine exists in the editor');
-await ev(`document.querySelector('[aria-label="Close"]')?.click()`); await sleep(600);
-ok(await ev(`!!document.querySelector('[aria-label="Add or edit habits"]')`), 'after the first starter Home shows the Habits card with its + chip');
+await closeTop();
+ok(await clickLabelStarts('Habits:'), 'after the first starter Check in has a Habits chip'); await sleep(700);
+ok(await ev(`!!document.querySelector('[aria-label="Add or edit habits"]')`), 'it opens the habits with their + chip');
 await clickSel('[aria-label="Add or edit habits"]'); await sleep(700);
 for (const name of ['Protein', 'Water', 'Energy', 'Alcohol']) {
   const found = await ev(`(()=>{const b=[...document.querySelectorAll('button.chip')].find(b=>b.textContent.trim()===${JSON.stringify(name)}); if(b) b.click(); return !!b})()`);
   await sleep(400);
   ok(found, `Quick add ${name} in the editor`);
 }
-await ev(`document.querySelector('[aria-label="Close"]')?.click()`); await sleep(600);
+await closeTop();
 let defs = await J(`return s.habitDefs.map(h=>h.name)`);
 ok(JSON.stringify(defs) === JSON.stringify(['Creatine', 'Protein', 'Water', 'Energy', 'Alcohol']), `starters added in order: ${defs}`);
 console.log(await app.shot('e2e-1-card'));
@@ -75,7 +81,7 @@ for (let i = 0; i < 3; i++) { await clickSel('[aria-label="One more"]'); await s
 await clickSel('[aria-label="One less"]'); await sleep(300);
 ok((await entries()).some(([h, , v]) => h === wa && v === 2), 'stepper: 3 up, 1 down = 2');
 console.log(await app.shot('e2e-2-counter'));
-await app.click('Close', 300);
+await dclick('Close', 300); await openHabits();
 
 // --- 4. Amount ---
 const pr = await habitId('Protein');
@@ -186,7 +192,7 @@ const mp = await J(`return s.mealPlans.map(m=>[m.id,m.meals.length])`);
 ok(JSON.stringify(mp.sort()) === JSON.stringify([['global:rest', 2], ['global:training', 2]]), `meal plans saved, empty meals dropped: ${JSON.stringify(mp)}`);
 
 // --- 11. Card after editing ---
-await ev(`document.querySelector('[aria-label="Close"]')?.click()`); await sleep(600);
+await closeTop();
 t = await text();
 ok(/Protein\s*140\/170/.test(t), `the card shows the phase's protein target (${t.match(/Protein[^\n]*/)?.[0]})`);
 ok(/goal \+0\.4 kg\/week/.test(t), 'the weight goal line shows the phase goal');
@@ -196,13 +202,15 @@ ok(/Eggs on toast|Oats, whey, banana/.test(await text()), 'the meal plan opens')
 console.log(await app.shot('e2e-5-card-after'));
 
 // --- 12. Bodyweight chart goal line ---
+await closeTop();
+ok(await ev(`[...document.querySelectorAll('button')].some(b=>/^Habits: \\d+ of \\d+ done today$/.test(b.getAttribute('aria-label')||''))`), 'the chip counts the day');
 await app.click('Log…: pain, bodyweight, a send or a test result', 600);
 await ev(`[...document.querySelectorAll('button')].find(b=>b.textContent.trim().startsWith('Bodyweight'))?.click()`); await sleep(800);
 t = await text();
 ok(/Goal \+0\.4 kg\/week: /.test(t), `bodyweight sheet states the goal (${t.match(/Goal [^\n]*/)?.[0]})`);
 ok(await ev(`[...document.querySelectorAll('[role=slider] path')].some(p=>p.getAttribute('stroke-dasharray')==='5 4')`), 'the goal is drawn as a dashed line');
 console.log(await app.shot('e2e-6-bodyweight'));
-await ev(`document.querySelector('[aria-label="Close"]')?.click()`); await sleep(500);
+await closeTop(500); await openHabits();
 
 // --- 13. AI Food mode: prompt, paste, review, apply, undo ---
 await clickSel('[aria-label="Edit habits and goals"]'); await sleep(600);
@@ -264,10 +272,9 @@ await ev(`[...document.querySelectorAll('button')].find(b=>b.textContent.trim().
 ok((await text()).includes('Goals for'), 'the Goals page opens');
 console.log(await app.shot('e2e-8-settings-goals'));
 
-// --- 16. No habits, no card (2.14) ---
+// --- 16. No habits, no chip (2.14) ---
 await S(`await s.saveHabitDefs([]); return 1`); await app.go('home', 1200);
-ok(!(await ev(`!!document.querySelector('[aria-label="Edit habits and goals"]')`)), 'with no habits left, Home has no Habits card');
-await S(`s.setHomeSectionVisible('habits', true); return 1`);
+ok(!(await clickLabelStarts('Habits:')), 'with no habits left, Check in has no Habits chip');
 
 console.log('errors:', app.errors.length ? app.errors : 'none');
 console.log(`\n${passes} passed, ${fails.length} failed`);

@@ -1,6 +1,6 @@
 <script lang="ts">
   /**
-   * Home's Habits card: today's habits as small chips, grouped, with "n of m"
+   * Today's habits in a sheet, from Home's Check in: the habits as small chips, grouped, with "n of m"
    * and a thin bar; a yes/no is one tap, a counter, amount or 1-5 opens a small
    * editor right under its group. Below: the day's food note, the meal plan
    * for this kind of day and, with a weight goal, how the trend stands.
@@ -16,12 +16,14 @@
   import { BODYWEIGHT_METRIC_ID } from '../../lib/constants';
   import { toUtcDayIndex, weekIdOfIso } from '../../lib/dateUtils';
   import { displayWeight, formatWeight } from '../../lib/units';
-  import SectionHeader from '../dashboard/home/SectionHeader.svelte';
+  import Sheet from '../ui/Sheet.svelte';
   import HabitsSheet from './HabitsSheet.svelte';
   import Icon from '@iconify/svelte';
   import { formatDay } from '../../lib/format';
 
-  /** How far back the card can step: a week. */
+  let { onClose }: { onClose: () => void } = $props();
+
+  /** How far back it can step: a week. */
   const MAX_BACK = 6;
   let back = $state(0);
   const today = $derived(trainingState.todayIso);
@@ -88,34 +90,21 @@
     const now = r.ok ? `${rate(r.kgPerWeek)}/week` : null;
     return { status: reading.status, text: `${now ? `${now} · ` : ''}${WEIGHT_STATUS_WORDS[reading.status]}`, goalText, weeksToGo: reading.weeksToGo };
   });
-  const show = $derived({
-    food: trainingState.homeDetails['habits.food'],
-    mealPlan: trainingState.homeDetails['habits.mealPlan'],
-    weight: trainingState.homeDetails['habits.weight'],
-  });
   const STATUS_TONE: Record<string, string> = { onTrack: 'text-status-good', reached: 'text-status-good', slow: 'text-status-caution', fast: 'text-status-caution', wrongWay: 'text-status-risk', unknown: 'text-content-subtle' };
 </script>
 
-<!-- Only with habits set up: the pitch for them is in Get started, not in the daily feed (2.14). -->
-{#if habits.length > 0}
-<div class="card space-y-3">
-  <SectionHeader label="Habits" subtitle={`${back ? `${dayLabel}: ` : ''}${score.done} of ${score.total} done`}>
-    {#snippet action()}
-      {#if habits.length}
-        <div class="flex items-center -my-2">
-          <button type="button" class="btn-icon disabled:opacity-30" disabled={back >= MAX_BACK} onclick={() => back++} aria-label="The day before">
-            <Icon icon="ic:baseline-chevron-left" class="text-xl" />
-          </button>
-          <button type="button" class="btn-icon disabled:opacity-30" disabled={back === 0} onclick={() => back--} aria-label="The day after">
-            <Icon icon="ic:baseline-chevron-right" class="text-xl" />
-          </button>
-          <button type="button" class="btn-icon" onclick={() => (editing = true)} aria-label="Edit habits and goals">
-            <Icon icon="ic:baseline-edit" class="text-lg" />
-          </button>
-        </div>
-      {/if}
-    {/snippet}
-  </SectionHeader>
+<Sheet title="Habits" subtitle={`${dayLabel}: ${score.done} of ${score.total} done`} {onClose}>
+  {#snippet headerExtra()}
+    <button type="button" class="btn-icon disabled:opacity-30" disabled={back >= MAX_BACK} onclick={() => back++} aria-label="The day before">
+      <Icon icon="ic:baseline-chevron-left" class="text-xl" />
+    </button>
+    <button type="button" class="btn-icon disabled:opacity-30" disabled={back === 0} onclick={() => back--} aria-label="The day after">
+      <Icon icon="ic:baseline-chevron-right" class="text-xl" />
+    </button>
+    <button type="button" class="btn-icon" onclick={() => (editing = true)} aria-label="Edit habits and goals">
+      <Icon icon="ic:baseline-edit" class="text-lg" />
+    </button>
+  {/snippet}
 
   {#if habits.length > 0}
     <div class="h-1 rounded-full bg-surface-elevated overflow-hidden" aria-hidden="true">
@@ -209,9 +198,8 @@
   {/if}
 
   <!-- Food: the day's note and the plan for this kind of day -->
-  {#if show.food || (show.mealPlan && mealPlan?.meals.length) || (show.weight && weightLine) || goals.note}
-  <div class="pt-2 border-t border-border space-y-2">
-    {#if show.food && foodOpen}
+    <div class="pt-2 border-t border-border space-y-2">
+    {#if foodOpen}
       <form class="space-y-2" onsubmit={(e) => { e.preventDefault(); saveFood(); }}>
         <label class="block space-y-1">
           <span class="text-label text-content-subtle ml-1">What you ate · {dayLabel}</span>
@@ -223,7 +211,7 @@
           <button type="submit" class="btn btn-primary">Save</button>
         </div>
       </form>
-    {:else if show.food}
+    {:else}
       <button type="button" class="w-full flex items-start gap-2.5 text-left min-h-10 py-1" onclick={openFood}>
         <Icon icon="ic:baseline-restaurant" class="text-lg text-content-subtle mt-0.5 shrink-0" />
         <span class="flex-1 min-w-0 text-body {foodNote ? 'text-content line-clamp-2' : 'text-content-subtle'}">{foodNote || `What did you eat ${back === 0 ? 'today' : 'that day'}?`}</span>
@@ -231,7 +219,7 @@
       </button>
     {/if}
 
-    {#if show.mealPlan && mealPlan && mealPlan.meals.length}
+    {#if mealPlan && mealPlan.meals.length}
       <button type="button" class="w-full flex items-center gap-2.5 text-left min-h-10" aria-expanded={planOpen} onclick={() => (planOpen = !planOpen)}>
         <Icon icon="ic:baseline-restaurant-menu" class="text-lg text-content-subtle shrink-0" />
         <span class="flex-1 text-label text-content-muted">Meal plan · {dayTypeLabel}</span>
@@ -247,7 +235,7 @@
       {/if}
     {/if}
 
-    {#if show.weight && weightLine}
+    {#if weightLine}
       <div class="flex items-center gap-2.5 min-h-10">
         <Icon icon="ic:baseline-monitor-weight" class="text-lg text-content-subtle shrink-0" />
         <p class="flex-1 text-label text-content-muted">
@@ -260,9 +248,7 @@
       <p class="text-caption text-content-subtle pl-8">{goals.note}</p>
     {/if}
   </div>
-  {/if}
-</div>
-{/if}
+</Sheet>
 
 {#if editing}
   <HabitsSheet onClose={() => (editing = false)} />

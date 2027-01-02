@@ -2,7 +2,7 @@
   import AppBar from '../nav/AppBar.svelte';
   import UpdateCard from '../update/UpdateCard.svelte';
   import AndroidAppCard from './AndroidAppCard.svelte';
-  import PainCheckInCard from './home/PainCheckInCard.svelte';
+  import CheckInStrip from './home/CheckInStrip.svelte';
   import CheckinCard from './home/CheckinCard.svelte';
   import { updater } from '../../lib/update/updater.svelte';
   /**
@@ -22,7 +22,6 @@
   import ProgressCard from './home/ProgressCard.svelte';
   import CragsCard from './home/CragsCard.svelte';
   import TodayCard from './home/TodayCard.svelte';
-  import HabitsCard from '../habits/HabitsCard.svelte';
   import TimerCard from './home/TimerCard.svelte';
   import ThisWeekCard from './home/ThisWeekCard.svelte';
   import TrainingBlockCard from './home/TrainingBlockCard.svelte';
@@ -96,6 +95,11 @@
   let showQuickLog = $state(false);
   let quickLogStart = $state<'pain' | 'bodyweight' | 'send' | 'benchmark' | null>(null);
 
+  function logBodyweight() {
+    quickLogStart = 'bodyweight';
+    showQuickLog = true;
+  }
+
   // A launcher shortcut / the widget asked for the quick log (see lib/navigation/deepLink).
   // "metrics" opens the readiness sheet; its metrics section takes the request from there (and clears it).
   $effect(() => {
@@ -137,19 +141,19 @@
        ones. The header above isn't part of this list - always shown, first. -->
   {#if updater.showBanner}<UpdateCard compact />{/if}
   <AndroidAppCard />
-  <PainCheckInCard />
   <CheckinCard />
+
+  <div data-tour="home-today"><TodayCard {data} showReadiness={hasData} onReadiness={() => (readinessOpen = true)} /></div>
+  <div data-tour="home-checkIn" class="empty:hidden"><CheckInStrip {data} {hasData} onBodyweight={logBodyweight} /></div>
 
   {#each trainingState.homeSections as section (section.id)}
     {#if section.visible && !isHiddenWhileNew(section.id, trainingState.simpleHome, hasData)}
       <CollapsibleCard id={section.id}>
-      {#if section.id === 'checklist'}<ChecklistCard onBodyweight={() => { quickLogStart = 'bodyweight'; showQuickLog = true; }} />
+      {#if section.id === 'checklist'}<ChecklistCard onBodyweight={logBodyweight} />
       {:else if section.id === 'alerts'}<AlertsCard {data} />
       {:else if section.id === 'progress'}<ProgressCard {data} />
       {:else if section.id === 'crags'}<CragsCard {data} />
-      {:else if section.id === 'today'}<TodayCard {data} showReadiness={hasData} onReadiness={() => (readinessOpen = true)} />
       {:else if section.id === 'timer'}<TimerCard />
-      {:else if section.id === 'habits'}<HabitsCard />
       {:else if section.id === 'thisWeek'}<ThisWeekCard {data} />
       {:else if section.id === 'weekRecap'}<WeekRecapCard {data} />
       {:else if section.id === 'trainingBlock'}<TrainingBlockCard {data} />
