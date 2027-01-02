@@ -40,6 +40,7 @@ import {
   projectedSessionsInThePast,
   finishedWeeksToClose,
   coveredWeekIds,
+  toStoredWorkout,
   isProvisionalId,
   type WeekProjectionContext,
 } from './planning/weekProjection';
@@ -102,6 +103,8 @@ import { cancelRemindersOfType } from './notifications/shared';
 import { syncPlanBReminders, type PlanBReminderInput } from './notifications/planBReminder';
 import { outdoorDayHints, hintText } from './weather/planBHint';
 import { coverCandidates, markCovered } from './planning/coveredSessions';
+import { changeNeverDone, neverDonePatterns, patternToShow, whereAhead, type NeverDoneAction, type NeverDoneChange, type NeverDoneInput, type NeverDonePattern, type NeverDoneWhere } from './planning/neverDone';
+import { loadNeverDoneKept, saveNeverDoneKept } from './planning/neverDoneKept';
 import { importedOnCalendar } from './planning/calendarActivities';
 import { formatDay, formatWeekLabel, formatWeekWithDates, type PhaseWeek } from './format';
 import { phaseWeekOf } from './planning/phaseWeek';
@@ -1276,6 +1279,57 @@ class TrainingState {
     if (!missed) return;
     await logOp('mark a missed session as covered', () => this.saveWorkout(markCovered(missed, by)));
     toast.show(`${missed.notes?.trim() || 'Session'} counted as done in this one`);
+  }
+
+  // --- Sessions planned again and again and never done (lib/planning/neverDone.ts) ---
+
+  private neverDoneKept = $state(loadNeverDoneKept());
+
+  private get neverDoneInput(): NeverDoneInput {
+    return { templates: this.planningStore.templates, blocks: this.planningStore.trainingBlocks, workouts: this.workoutStore.workouts, todayIso: this.todayIso, ctx: this.metricsContext };
+  }
+
+  /** The session Plan says a quiet line about: not done four times or more in a row, and still coming up. */
+  neverDone: NeverDonePattern | undefined = $derived.by(() => {
+    const ctx = this.metricsContext;
+    const patterns = neverDonePatterns(this.remindableWorkouts, ctx);
+    if (patterns.length === 0) return undefined;
+    const projection = this.projectionContext;
+    const weeks = new Set([...coveredWeekIds(projection.trainingBlocks), ...projection.workouts.map((w) => w.weekId)].filter((id) => id >= this.currentWeekId));
+    return patternToShow(patterns, [...weeks].flatMap((id) => effectiveWorkoutsForWeek(projection, id)), this.neverDoneKept, ctx);
+  });
+
+  neverDoneWhere(key: string): NeverDoneWhere {
+    return whereAhead(key, this.neverDoneInput);
+  }
+
+  /** "Keep as it is": quiet until it has been missed four more times. */
+  keepNeverDone(pattern: NeverDonePattern) {
+    this.neverDoneKept = { ...this.neverDoneKept, [pattern.key]: pattern.run };
+    saveNeverDoneKept($state.snapshot(this.neverDoneKept));
+  }
+
+  /** Drops a never-done session from the plan ahead, or moves it to another day, with Undo. */
+  async changeNeverDone(key: string, name: string, action: NeverDoneAction) {
+    await logOp('change a never-done session', async () => {
+      // What is over keeps what was planned, whatever the phase says from now on.
+      await this.savePastProjectedSessions();
+      const before = $state.snapshot(this.templates) as Record<string, WorkoutTemplate[]>;
+      const change = $state.snapshot(changeNeverDone(key, action, this.neverDoneInput, effectiveWorkoutsForWeek(this.projectionContext, this.currentWeekId))) as NeverDoneChange;
+      const touched = new Set([...change.remove, ...change.save.map((w) => w.id)]);
+      const old = $state.snapshot(this.workoutStore.workouts.filter((w) => touched.has(w.id))) as Workout[];
+      if (Object.keys(change.templates).length > 0) await storage.saveTemplates({ ...before, ...change.templates });
+      for (const w of change.save) await storage.saveWorkout(toStoredWorkout(w));
+      for (const id of change.remove) await storage.deleteWorkout(id);
+      await this.refresh();
+      showUndo(action.kind === 'drop' ? `${name} dropped from the plan` : `${name} moved to ${action.to}`, async () => {
+        const now = $state.snapshot(this.templates) as Record<string, WorkoutTemplate[]>;
+        const back = Object.fromEntries(Object.keys(change.templates).map((id) => [id, before[id]]));
+        if (Object.keys(back).length > 0) await storage.saveTemplates({ ...now, ...back });
+        for (const w of old) await storage.saveWorkout(w);
+        await this.refresh();
+      });
+    });
   }
 
   // --- Live sessions (lib/session/) ---

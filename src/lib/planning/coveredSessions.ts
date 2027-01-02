@@ -1,6 +1,6 @@
 import type { Workout } from "../types";
 import { sessionOutcome } from "../analytics/adherence";
-import { isSkippedWorkout } from "./weekStatus";
+import { isSkippedWorkout, workoutDay } from "./weekStatus";
 import { formatClockText } from "../timeFormat";
 
 /**
@@ -19,12 +19,17 @@ export function coverCandidates(weekWorkouts: readonly Workout[], done: Workout,
 
 /** `missed` marked as done within `by`: every exercise skipped, and a note saying where. */
 export function markCovered(missed: Workout, by: Workout): Workout {
-  const where = `Done in "${by.notes?.trim() || "another session"}"${by.dayOfWeek ? ` on ${by.dayOfWeek}` : ""}.`;
+  const where = `Done in "${by.notes?.trim() || "another session"}"${workoutDay(by) ? ` on ${workoutDay(by)}` : ""}.`;
   return {
     ...missed,
     exercises: missed.exercises.map((slot) => ({ ...slot, skipped: true as const })),
     logNotes: missed.logNotes?.trim() ? `${missed.logNotes.trim()}\n${where}` : where,
   };
+}
+
+/** Whether a skipped session was marked as done within another one (`markCovered`). */
+export function isCovered(w: Workout): boolean {
+  return w.status === "planned" && isSkippedWorkout(w) && /^Done in ".*"( on \w+)?\.$/m.test(w.logNotes ?? "");
 }
 
 /** "Friday 13:00", "Friday" or "" - for telling the offered sessions apart. */

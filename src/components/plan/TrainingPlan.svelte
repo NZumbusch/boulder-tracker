@@ -40,6 +40,8 @@
   import { dayIndexToIso, localDayIndex } from '../../lib/analytics/recoverySeries';
   import PlanBStretch from './PlanBStretch.svelte';
   import PlanBSheet from './PlanBSheet.svelte';
+  import NeverDoneSheet from './NeverDoneSheet.svelte';
+  import type { NeverDonePattern } from '../../lib/planning/neverDone';
   import PlanCalendar from './PlanCalendar.svelte';
   import { occurrencesTouchingWeek, dayIndexOf, occurrenceDaysLabel } from '../../lib/planning/planB';
   import type { PlanAlternative } from '../../lib/types';
@@ -436,6 +438,9 @@
   const loadTotal = $derived(listFacts && listFacts.load.planned + listFacts.load.done > 0 ? listFacts.load : undefined);
   /** The date of a weekday of the selected week. */
   const dateOfDay = (day: DayOfWeek) => weekDayIsos(trainingState.selectedWeekId!)[WEEK_DAYS.indexOf(day)];
+  /** A session that keeps being planned and not done, said once above the sessions of this week and later ones. */
+  const neverDone = $derived(!arranging && !trainingState.planBEditing && (trainingState.selectedWeekId ?? '') >= trainingState.currentWeekId ? trainingState.neverDone : undefined);
+  let neverDoneOpen = $state<NeverDonePattern | null>(null);
   /** Sessions planned for this week but done on another day, by the day they were planned for: a faint line there says where they went. */
   const movedByDay = $derived.by(() => {
     const monday = trainingState.selectedWeekId ? weekStartDay(trainingState.selectedWeekId) : undefined;
@@ -809,6 +814,12 @@
           </div>
         </div>
 
+        {#if neverDone}
+          <button onclick={() => neverDoneOpen = neverDone ?? null} class="tap w-full min-h-9 flex items-center gap-1 text-left text-label text-content-subtle hover:text-content transition-colors" data-never-done>
+            <span class="truncate">{neverDone.name}</span><span class="shrink-0">· not done the last {neverDone.run} times</span><Icon icon="ic:baseline-chevron-right" class="text-base shrink-0" />
+          </button>
+        {/if}
+
         {#if weekWorkouts.length === 0 && movedByDay.size === 0}
           <p class="text-caption text-content-subtle italic py-3">Nothing planned - tap a day above, or + to add a session.</p>
         {:else}
@@ -938,6 +949,10 @@
 
 {#if showAICoach}
   <AICoachModal onClose={() => showAICoach = false} />
+{/if}
+
+{#if neverDoneOpen}
+  <NeverDoneSheet pattern={neverDoneOpen} onClose={() => neverDoneOpen = null} />
 {/if}
 
 {#if planBSettings}

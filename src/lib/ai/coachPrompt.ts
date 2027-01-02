@@ -90,8 +90,10 @@ export function renderProfileSections(profile: AIContextProfile, mode: AIPromptM
     const weeks = history?.fullWeeks;
     sections.push(`- Completed Sessions${weeks ? ` (last ${weeks} week${weeks === 1 ? "" : "s"}, in full${SESSION_LEGEND})` : ` (${SESSION_LEGEND.slice(2)})`}:\n${lines(profile.recentWorkouts, false)}`);
   }
-  if (profile.missedSessions?.length) {
-    sections.push(`- Missed Sessions (planned in the same weeks but not done; "(skipped)" = I marked it skipped, also not done): ${profile.missedSessions.join("; ")}`);
+  if (profile.missedSessions?.length || profile.neverDoneSessions?.length) {
+    const single = profile.missedSessions?.length ? ` ${profile.missedSessions.join("; ")}.` : "";
+    const pattern = profile.neverDoneSessions?.length ? ` Planned again and again but never done (this does not fit my week as it is - say so, and drop, move or shorten it rather than planning it the same way again): ${profile.neverDoneSessions.join("; ")}.` : "";
+    sections.push(`- Missed Sessions (planned in the same weeks but not done; "(skipped)" = I marked it skipped, also not done):${single}${pattern}`);
   }
   if (profile.weeklyHistory?.length) {
     sections.push(`- Weekly History before that (one line per week, oldest first: sessions, total minutes, summed load, logged minutes per category, average post-session ratings 1-10, "missed" = planned sessions left undone):\n${lines(profile.weeklyHistory)}`);

@@ -143,6 +143,36 @@ for (const grid of [false, true]) {
 }
 await S(`s.setTunable('plan.weekListOnPhone', true)`); await app.click('Weeks');
 
+// --- 3.5 a session planned again and again and never done ---
+await S(`const { decrementWeekId, weekDayIsos } = await import('/src/lib/dateUtils.ts'); const phase = s.getDominantBlockForWeek(s.currentWeekId).phaseId;
+  const { storage } = await import('/src/lib/storage/index.ts');
+  await storage.saveTemplates({ ...JSON.parse(JSON.stringify(s.templates)), [phase]: [...JSON.parse(JSON.stringify(s.templates[phase])), { id: 'e2e-campus', name: 'Campus ladders', dayOfWeek: 'Sunday', exercises: [] }] });
+  let w = s.currentWeekId; for (let i = 0; i < 5; i++) { w = decrementWeekId(w); await storage.saveWorkout({ id: 'e2e-c' + i, status: 'planned', date: null, weekId: w, dayOfWeek: 'Sunday', notes: 'Campus ladders', loadFactor: 0, exercises: [] }); }
+  const next = (await import('/src/lib/dateUtils.ts')).incrementWeekId(s.currentWeekId);
+  await storage.saveWorkout({ id: 'e2e-next', status: 'planned', date: null, weekId: next, dayOfWeek: 'Sunday', notes: 'Campus ladders', loadFactor: 0, exercises: [] });
+  await s.refresh(); s.selectedWeekId = s.currentWeekId`);
+await app.go('home'); await app.go('plan', 1200); await S('s.selectedWeekId = s.currentWeekId'); await sleep(500);
+const line = () => ev(`document.querySelector('[data-never-done]')?.innerText.replace(/\\s+/g,' ').trim() ?? ''`);
+const openLine = async () => { await ev(`document.querySelector('[data-never-done]').click()`); await sleep(600); };
+ok((await line())?.startsWith('Campus ladders · not done the last 5 times'), 'one line above the sessions says what is never done');
+await S(`const { decrementWeekId } = await import('/src/lib/dateUtils.ts'); s.selectedWeekId = decrementWeekId(s.currentWeekId)`); await sleep(500);
+ok((await line()) === '', 'not on a past week');
+await S('s.selectedWeekId = s.currentWeekId'); await sleep(500);
+await openLine(); await app.click('Move it to another day'); await app.shot('never-done-move'); await app.click('Saturday', 900);
+const nextDay = () => S(`return s.workouts.find(w=>w.id==='e2e-next')?.dayOfWeek ?? ''`);
+const tplDay = () => S(`return Object.values(s.templates).flat().find(t=>t.id==='e2e-campus')?.dayOfWeek ?? ''`);
+ok((await nextDay()) === 'Saturday' && (await tplDay()) === 'Saturday', 'Move changes the phase and the saved session ahead');
+await app.click('Undo', 900);
+ok((await nextDay()) === 'Sunday' && (await tplDay()) === 'Sunday', 'Undo puts both back');
+await openLine(); await app.click('Drop it from the plan', 900);
+ok((await nextDay()) === '' && (await tplDay()) === '' && (await line()) === '', 'Drop takes it out of the plan, and the line goes');
+ok(await S(`return s.workouts.filter(w=>w.id.startsWith('e2e-c')).length`) === 5, 'what was planned before stays');
+await app.click('Undo', 900);
+ok((await nextDay()) === 'Sunday' && (await tplDay()) === 'Sunday' && !!(await line()), 'Undo brings it back');
+for (const width of [360, 400]) { await app.resize(width, 860); ok(!(await overflow()), `${width}: the line does not widen the page`); }
+await openLine(); await app.shot('never-done'); await app.click('Keep as it is', 600);
+ok((await line()) === '', 'Keep as it is: quiet');
+
 ok(app.errors.filter((e) => e.startsWith('EXC')).length === 0, `no page errors ${app.errors.filter((e) => e.startsWith('EXC')).join(' | ')}`);
 console.log(`${passes} passed, ${fails.length} failed`);
 app.close();

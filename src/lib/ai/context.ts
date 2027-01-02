@@ -1,4 +1,5 @@
 import { sessionWeek } from "../planning/sessionDay";
+import { describePattern, neverDonePatterns, sessionKey } from "../planning/neverDone";
 import { segmentTotals } from "../session/phases";
 import type {
   SessionBreak,
@@ -349,16 +350,27 @@ export function buildRecentWorkouts(
 /**
  * The planned sessions of `weekIds` that weren't done and whose day is over, skipped ones too, marked (D4: skipped is
  * not done), one short line each, oldest first: "2026-W45 Tue: Board session", "2026-W45 Thu: Hangboard (skipped)".
+ * A session never done the last four times or more is told once, as a pattern ("Campus: not done the last 6 times it
+ * was planned (Mon, Thu)"), in place of its single misses.
  */
-export function buildMissedSessions(workouts: Workout[], weekIds: string[], asOf: Date, doneByImport: ReadonlySet<string>): string[] {
+export function missedSessionsAndPatterns(workouts: Workout[], weekIds: string[], asOf: Date, doneByImport: ReadonlySet<string>): { sessions: string[]; patterns: string[] } {
   const weeks = new Set(weekIds);
   const today = toUtcDayIndex(localIsoDate(asOf));
-  return workouts
+  const missed = workouts
     .map((w) => ({ w, outcome: w.status === "planned" && weeks.has(w.weekId) ? sessionOutcome(w, { today, doneByImport }) : undefined }))
     .filter((x) => x.outcome === "missed" || x.outcome === "skipped")
     .map((x) => ({ ...x, day: sessionDay(x.w) ?? Infinity }))
-    .sort((a, b) => a.day - b.day || a.w.weekId.localeCompare(b.w.weekId))
+    .sort((a, b) => a.day - b.day || a.w.weekId.localeCompare(b.w.weekId));
+  // As it was then: what came after the last of these weeks neither adds to a run nor ends it.
+  const last = [...weekIds].sort().at(-1) ?? "";
+  const upTo = workouts.filter((w) => (w.status === "completed" ? sessionWeek(w) : w.weekId) <= last);
+  const inWindow = new Set(missed.map(({ w }) => sessionKey(w)));
+  const patterns = neverDonePatterns(upTo, { today, doneByImport }).filter((p) => inWindow.has(p.key));
+  const told = new Set<string | null>(patterns.map((p) => p.key));
+  const sessions = missed
+    .filter(({ w }) => !told.has(sessionKey(w)))
     .map(({ w, outcome }) => `${w.weekId}${w.dayOfWeek ? ` ${w.dayOfWeek.slice(0, 3)}` : ""}: ${w.notes?.trim() || "Session"}${outcome === "skipped" ? " (skipped)" : ""}`);
+  return { sessions, patterns: patterns.map(describePattern) };
 }
 
 /** Completed workouts done in one of `weekIds` - "Analyze Past"'s own scoped window, full detail (not just names). */
@@ -883,8 +895,10 @@ export interface AIContextProfile {
   phases?: string[];
   /** Completed sessions in full: the history window's recent weeks, or (analyze) the chosen weeks. */
   recentWorkouts: RecentWorkoutSummary[];
-  /** Planned sessions left undone in the same weeks as `recentWorkouts` (`buildMissedSessions`). */
+  /** Planned sessions left undone in the same weeks as `recentWorkouts` (`missedSessionsAndPatterns`). */
   missedSessions?: string[];
+  /** Sessions never done the last four times or more, told as a pattern instead (`missedSessionsAndPatterns`). */
+  neverDoneSessions?: string[];
   /** One line per older week - not for analyze, which is scoped to its own weeks. */
   weeklyHistory?: WeekHistorySummary[];
   benchmarks: AIBenchmarkLine[];
@@ -952,8 +966,9 @@ export function buildAIContextProfile(
   const lookAsOf = mode === "analyze" ? analysisAsOf(targetWeekIds, asOf) : asOf;
 
   const profile: AIContextProfile = { recentWorkouts, benchmarks: condenseBenchmarks(benchmarks, source.benchmarkTypes, source.valueDefs, mode === "analyze" ? Infinity : undefined) };
-  const missed = buildMissedSessions(source.workouts, mode === "analyze" ? targetWeekIds : historyWeekIds(asOf, history).full, asOf, source.doneByImportIds);
-  if (missed.length) profile.missedSessions = missed;
+  const missed = missedSessionsAndPatterns(source.workouts, mode === "analyze" ? targetWeekIds : historyWeekIds(asOf, history).full, asOf, source.doneByImportIds);
+  if (missed.sessions.length) profile.missedSessions = missed.sessions;
+  if (missed.patterns.length) profile.neverDoneSessions = missed.patterns;
 
   if (mode !== "analyze") {
     const tests = buildTestSummaries(source, asOf, model.retestWeeks);
