@@ -22,6 +22,8 @@ export const CR10_ANCHORS: Record<number, string> = {
   4: "Somewhat hard",
   5: "Hard",
   7: "Very hard",
+  // 8 reads "Very hard +"; 9 gets its own word so no two buttons read the same (§2.3 of docs/ux-overhaul-plan.md).
+  9: "Very, very hard",
   10: "Maximal",
 };
 

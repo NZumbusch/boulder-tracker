@@ -13,6 +13,7 @@ import { sessionLoad, retimedLoad, cr10Label } from '../../lib/analytics/load';
   import Icon from '@iconify/svelte';
   import { haptic } from '../../lib/native/haptics';
   import { formatMinutes } from '../../lib/format';
+  import { durationSource, durationNote, durationReset } from '../../lib/session/durationSource';
   import Dialog from '../ui/Dialog.svelte';
   import { FATIGUE_AXIS_COLORS } from '../../lib/constants';
 
@@ -78,8 +79,10 @@ import { sessionLoad, retimedLoad, cr10Label } from '../../lib/analytics/load';
   /** No session lasts longer than this; a forgotten running clock should not skew every load chart. */
   const MAX_SESSION_MINUTES = 12 * 60;
   const tooLong = $derived(durationMinutes > MAX_SESSION_MINUTES);
-  /** What the clock said, kept to show when the number has been corrected. */
+  /** What the clock (or the saved time, or the estimate) said, kept to show when the number has been corrected. */
   let measuredMinutes = $state(0);
+  /** Where that first number came from: "on the clock" is said only when a live session's clock ran. */
+  const timeSource = $derived(initialData ? durationSource(initialData) : 'estimate');
 
   $effect(() => {
     if (trainingState.showFatigue) {
@@ -165,7 +168,7 @@ import { sessionLoad, retimedLoad, cr10Label } from '../../lib/analytics/load';
       
       <div class="flex items-center justify-between mb-6 short:mb-2 px-1">
         <div class="min-w-0 flex-1">
-          <h3 class="text-title text-content">Post-Session</h3>
+          <h3 class="text-title text-content">How was it?</h3>
           <p class="text-content-subtle text-caption mt-0.5">How hard it was, and what it took out of you</p>
         </div>
         <div class="bg-primary-hover/10 p-2.5 rounded-control flex-shrink-0 ml-4">
@@ -185,10 +188,10 @@ import { sessionLoad, retimedLoad, cr10Label } from '../../lib/analytics/load';
                 onclick={() => durationMinutes = measuredMinutes}
                 class="btn-quiet tap text-caption text-content-subtle hover:text-primary tabular-nums min-h-0 px-1"
               >
-                clock said {formatMinutes(measuredMinutes)} &mdash; reset
+                {durationReset(timeSource, measuredMinutes)}
               </button>
             {:else if measuredMinutes > 0}
-              <span class="text-caption text-content-subtle tabular-nums">{formatMinutes(measuredMinutes)} on the clock</span>
+              <span class="text-caption text-content-subtle tabular-nums">{durationNote(timeSource, measuredMinutes)}</span>
             {/if}
           </label>
           <div class="flex items-center gap-2">
@@ -328,7 +331,7 @@ import { sessionLoad, retimedLoad, cr10Label } from '../../lib/analytics/load';
           onclick={handleSave}
           class="btn btn-primary w-full min-h-12"
         >
-          Complete & Save
+          Save
         </button>
         <button 
           onclick={() => trainingState.closeFatigueModal()}

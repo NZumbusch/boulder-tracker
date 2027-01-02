@@ -44,7 +44,11 @@ describe("sessionLoad (session RPE, Foster et al. 2001)", () => {
     expect(cr10Label(0)).toBe("Rest");
     expect(cr10Label(5)).toBe("Hard");
     expect(cr10Label(6)).toBe("Hard +");
-    expect(cr10Label(9)).toBe("Very hard +");
+    expect(cr10Label(8)).toBe("Very hard +");
+    expect(cr10Label(9)).toBe("Very, very hard");
+    // No two values read the same.
+    const words = Array.from({ length: 11 }, (_, v) => cr10Label(v));
+    expect(new Set(words).size).toBe(11);
     expect(cr10Label(10)).toBe("Maximal");
   });
 });
