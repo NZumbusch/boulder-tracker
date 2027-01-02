@@ -7,8 +7,9 @@
   import { trainingState } from '../../lib/state.svelte';
   import Icon from '@iconify/svelte';
   import { formatDay } from '../../lib/format';
+  import ClampText from '../common/ClampText.svelte';
 
-  let { slot, values, inGroup = false, showHowTo = false, lastTime = null, showLog = false, hidePairs = false }: {
+  let { slot, values, inGroup = false, showHowTo = false, lastTime = null, showLog = false, hidePairs = false, clampNotes = false }: {
     slot: ExerciseSlot;
     values?: ExerciseValues;
     inGroup?: boolean;
@@ -20,6 +21,8 @@
     showLog?: boolean;
     /** The host already shows the values as one line (a finished session's short values). */
     hidePairs?: boolean;
+    /** The session viewer: notes fold to three lines with "more". */
+    clampNotes?: boolean;
   } = $props();
   const lastLine = $derived(lastTime ? valuesLine(lastTime.values) : '');
 
@@ -47,10 +50,18 @@
   </p>
 {/if}
 {#if notes}
-  <p class="text-label text-content-muted px-1 whitespace-pre-wrap break-words">{notes}</p>
+  {#if clampNotes}
+    <div class="px-1"><ClampText text={notes} class="text-label text-content-muted" /></div>
+  {:else}
+    <p class="text-label text-content-muted px-1 whitespace-pre-wrap break-words">{notes}</p>
+  {/if}
 {/if}
 {#if howItWent}
-  <p class="text-caption text-content px-1 whitespace-pre-wrap break-words"><span class="text-content-subtle">How it went:</span> {howItWent}</p>
+  {#if clampNotes}
+    <div class="px-1"><ClampText text={`How it went: ${howItWent}`} class="text-caption text-content" /></div>
+  {:else}
+    <p class="text-caption text-content px-1 whitespace-pre-wrap break-words"><span class="text-content-subtle">How it went:</span> {howItWent}</p>
+  {/if}
 {/if}
 {#if howTo}
   <button onclick={() => howToOpen = !howToOpen} aria-expanded={howToOpen} class="w-full text-left px-1 min-h-11 text-label text-content-subtle hover:text-content transition-colors">

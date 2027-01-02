@@ -14,6 +14,7 @@
   import { estimateSessionDuration, sessionDuration } from '../../lib/planning/sessionDuration';
   import { loggedDateFor } from '../../lib/planning/scheduledDate';
   import ExerciseCard from './ExerciseCard.svelte';
+  import ClampText from '../common/ClampText.svelte';
   import SessionTimeline from './SessionTimeline.svelte';
   import WarmupNote from './WarmupNote.svelte';
   import InlineBreaks from './InlineBreaks.svelte';
@@ -85,8 +86,10 @@
     } catch { /* no storage: no hint */ }
   });
 
-  // What Log as planned / Log as text do is said the first few times a planned session is opened, then the buttons speak for themselves.
+  // What Log as planned / Log as text do is said the first time a planned session is opened; after that a "?" next
+  // to the buttons brings the same line back (always there, whatever the help-buttons preference says).
   const LOG_HINT_KEY = 'bt.hint.logButtons';
+  const LOG_HINT_SHOWS = 1;
   let logHint = $state(false);
   let logHintCounted = false;
   $effect(() => {
@@ -94,7 +97,7 @@
     logHintCounted = true;
     try {
       const n = Number(localStorage.getItem(LOG_HINT_KEY) ?? 0);
-      if (n < HINT_SHOWS) { logHint = true; localStorage.setItem(LOG_HINT_KEY, String(n + 1)); }
+      if (n < LOG_HINT_SHOWS) { logHint = true; localStorage.setItem(LOG_HINT_KEY, String(n + 1)); }
     } catch { /* no storage: no hint */ }
   });
 
@@ -230,14 +233,14 @@
     {#if workout.description}
       <div class="p-3.5 bg-surface-elevated/50 rounded-card space-y-1">
         <p class="text-caption uppercase text-content-subtle">Plan</p>
-        <p class="text-body text-content-muted leading-relaxed whitespace-pre-wrap break-words">{workout.description}</p>
+        <ClampText text={workout.description} class="text-body text-content-muted leading-relaxed" />
       </div>
     {/if}
 
     {#if isCompleted && workout.logNotes}
       <div class="p-3.5 bg-surface-elevated/50 rounded-card space-y-1">
         <p class="text-caption uppercase text-content-subtle">How it went</p>
-        <p class="text-body text-content leading-relaxed whitespace-pre-wrap break-words">{workout.logNotes}</p>
+        <ClampText text={workout.logNotes} class="text-body text-content leading-relaxed" />
       </div>
     {/if}
 
@@ -319,7 +322,7 @@
     {#if blocked && !isCompleted}
       <p class="text-caption text-content-subtle" role="status">Another session is running. Finish or discard it to start this one.</p>
     {:else if logHint && !isCompleted && !isThisRunning && workout.exercises.length > 0}
-      <p class="text-caption text-content-subtle">Log as planned marks every exercise done as planned; Log as text lets you change the numbers first. Both then ask how it went.</p>
+      <p id="log-hint" class="text-caption text-content-subtle">Log as planned marks every exercise done as planned; Log as text lets you change the numbers first. Both then ask how it went.</p>
     {/if}
     <div class="flex flex-wrap items-center gap-2">
       <button onclick={onEdit} class="btn btn-ghost px-3">
@@ -332,6 +335,12 @@
         <button onclick={() => openQuickLog(workout)} class="btn btn-ghost px-3">
           <Icon icon="ic:baseline-subject" class="text-base" /> Log as text
         </button>
+        <button
+          onclick={() => logHint = !logHint}
+          class="tap w-8 h-8 -mx-1 rounded-full grid place-items-center text-content-subtle hover:text-content hover:bg-surface-elevated transition-colors"
+          aria-label="What do the log buttons do?"
+          aria-expanded={logHint}
+        ><Icon icon="ic:outline-help-outline" class="text-base" /></button>
       {/if}
       <div class="flex-1"></div>
       {#if !isCompleted}
