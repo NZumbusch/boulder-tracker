@@ -280,7 +280,7 @@
 
   // --- Phase band: blocks and goals over the window.
   const timeline = $derived({
-    segments: blockSegments(trainingState.trainingBlocks, trainingState.phaseDefs, buckets.flatMap((b) => b.weekIds)),
+    segments: blockSegments(trainingState.trainingBlocks, trainingState.shownPhases, buckets.flatMap((b) => b.weekIds)),
     goals: goalsInWindow(trainingState.goals, firstDay, lastDay),
   });
 

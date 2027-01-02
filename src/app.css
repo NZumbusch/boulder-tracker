@@ -59,6 +59,16 @@
   --color-tertiary: var(--theme-tertiary);
   --color-tertiary-hover: var(--theme-tertiary-hover);
 
+  /* The phases' colours (lib/planning/phaseColors.ts): clear of the status colours below. */
+  --color-phase-teal: var(--theme-phase-teal);
+  --color-phase-fuchsia: var(--theme-phase-fuchsia);
+  --color-phase-brown: var(--theme-phase-brown);
+  --color-phase-violet: var(--theme-phase-violet);
+  --color-phase-sky: var(--theme-phase-sky);
+  --color-phase-pink: var(--theme-phase-pink);
+  --color-phase-slate: var(--theme-phase-slate);
+  --color-phase-indigo: var(--theme-phase-indigo);
+
   /* Status colour tokens - meaning only (readiness/ACWR/fatigue state).
      Never used for decoration. */
   --color-status-good: var(--theme-status-good);
@@ -134,6 +144,15 @@
   --theme-tertiary: #9333ea; /* purple-600 */
   --theme-tertiary-hover: #a855f7; /* purple-500 */
 
+  --theme-phase-teal: #0f766e;
+  --theme-phase-fuchsia: #c026d3;
+  --theme-phase-brown: #92603a;
+  --theme-phase-violet: #7c3aed;
+  --theme-phase-sky: #0ea5e9;
+  --theme-phase-pink: #db6fa8;
+  --theme-phase-slate: #64748b;
+  --theme-phase-indigo: #4338ca;
+
   --theme-status-good: #10b981; /* emerald-500 */
   --theme-status-caution: #f59e0b; /* amber-500 */
   --theme-status-risk: #ef4444; /* red-500 */
@@ -205,6 +224,10 @@
 
   --theme-tertiary: #a855f7;
   --theme-tertiary-hover: #c084fc;
+  /* The three darkest phase colours, lifted off a black ground. */
+  --theme-phase-teal: #14a394;
+  --theme-phase-violet: #8b5cf6;
+  --theme-phase-indigo: #6366f1;
   --theme-field-border: #ffffff;
   --theme-scrim: rgb(0 0 0 / 0.9);
 

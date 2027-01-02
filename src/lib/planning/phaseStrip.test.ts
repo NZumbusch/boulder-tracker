@@ -28,7 +28,7 @@ describe("phaseMarks", () => {
   });
   it("uses the block's own colour when it has one, and survives a phase that is gone", () => {
     const own = phaseMarks([{ ...blocks[0], color: "bg-red-500" }, { ...blocks[1], phaseId: "gone" }], phases, range("2026-10-05", "2026-10-09"));
-    expect(own.get(day("2026-10-05"))?.color).toBe("bg-red-500");
+    expect(own.get(day("2026-10-05"))?.color).toBe("bg-phase-fuchsia");
     expect(own.get(day("2026-10-09"))).toMatchObject({ name: "Deload" }); // falls back to the block's name
   });
 });

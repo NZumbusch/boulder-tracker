@@ -21,6 +21,7 @@
  * Completed sessions are never touched. Hand-edited weeks being replaced
  * are flagged, not refused.
  */
+import { nextPhaseColor } from "../planning/phaseColors";
 import { PLACE_KIND_LABELS, hasCoordinates, placeByName, placeLine, samePlaceName, validatePlace, type Place } from "../places/places";
 import { exerciseGroup } from "../exercise/library";
 import type {
@@ -173,7 +174,7 @@ export interface PlanResult {
 
 // --- Small helpers ----------------------------------------------------------
 
-const PHASE_COLORS = ["bg-success-hover", "bg-tertiary-hover", "bg-indigo-500", "bg-rose-500", "bg-amber-500", "bg-sky-500", "bg-zinc-500", "bg-warning", "bg-cyan-500", "bg-fuchsia-500", "bg-lime-500", "bg-teal-500", "bg-pink-500"];
+const CATEGORY_COLORS = ["bg-success-hover", "bg-tertiary-hover", "bg-indigo-500", "bg-rose-500", "bg-amber-500", "bg-sky-500", "bg-zinc-500", "bg-warning", "bg-cyan-500", "bg-fuchsia-500", "bg-lime-500", "bg-teal-500", "bg-pink-500"];
 
 const DAY_SHORT: Record<string, string> = { Monday: "Mon", Tuesday: "Tue", Wednesday: "Wed", Thursday: "Thu", Friday: "Fri", Saturday: "Sat", Sunday: "Sun" };
 
@@ -813,7 +814,7 @@ export function planChanges(set: AIChangeSet, state: PlannerState, selected?: Se
         return;
       }
       const used = new Set(ctx.categories.map((c) => c.color));
-      const color = PHASE_COLORS.find((c) => !used.has(c)) ?? PHASE_COLORS[ctx.categories.length % PHASE_COLORS.length];
+      const color = CATEGORY_COLORS.find((c) => !used.has(c)) ?? CATEGORY_COLORS[ctx.categories.length % CATEGORY_COLORS.length];
       ctx.categories.push({ id: ctx.newId(), name: change.name, color });
       ctx.categoryOrigin.set(key, id);
       ctx.changed.categories = true;
@@ -1284,11 +1285,10 @@ export function planChanges(set: AIChangeSet, state: PlannerState, selected?: Se
         return;
       }
       if (item.errors.length) return;
-      const used = new Set(ctx.phaseDefs.filter((p) => !p.archived).map((p) => p.color));
       const def: PhaseDef = {
         id: newId(),
         name: change.name,
-        color: PHASE_COLORS.find((c) => !used.has(c)) ?? PHASE_COLORS[ctx.phaseDefs.length % PHASE_COLORS.length],
+        color: nextPhaseColor(ctx.phaseDefs),
         order: Math.max(0, ...ctx.phaseDefs.map((p) => p.order ?? 0)) + 1,
       };
       ctx.phaseDefs.push(def);

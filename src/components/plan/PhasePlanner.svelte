@@ -8,6 +8,7 @@
    * edited here too (`GoalsSection`), and marked on the timeline. Opened with `openPhases` (lib/plan/phasesPage);
    * `focusDate` brings a day into view and selects the phase on it (or offers to start one there), `focusGoal` a goal.
    */
+  import { ownPhaseColor } from '../../lib/planning/phaseColors';
   import { onMount, untrack } from 'svelte';
   import Icon from '@iconify/svelte';
   import AppBar from '../nav/AppBar.svelte';
@@ -51,9 +52,9 @@
 
   const today = $derived(trainingState.todayIso);
   const blocks = $derived(sortBlocks(trainingState.trainingBlocks));
-  const phaseDefs = $derived([...trainingState.phaseDefs].filter((p) => !p.archived));
+  const phaseDefs = $derived([...trainingState.shownPhases].filter((p) => !p.archived));
   const phaseName = (id: string) => trainingState.phaseDefs.find((p) => p.id === id)?.name ?? 'Unknown phase';
-  const colorOf = (b: TrainingBlock) => b.color || trainingState.phaseDefs.find((p) => p.id === b.phaseId)?.color || 'bg-status-neutral';
+  const colorOf = (b: TrainingBlock) => ownPhaseColor(b.color) ?? trainingState.shownPhases.find((p) => p.id === b.phaseId)?.color ?? 'bg-status-neutral';
   const range = (b: { startDate: string; endDate: string }) => formatDayRange(b.startDate, b.endDate);
   const plural = (n: number, w: string) => `${n} ${w}${n === 1 ? '' : 's'}`;
   const weeksText = (days: number) => (days % 7 === 0 ? plural(days / 7, 'week') : plural(days, 'day'));

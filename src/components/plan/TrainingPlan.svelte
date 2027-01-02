@@ -47,6 +47,7 @@
   import type { PlanAlternative } from '../../lib/types';
   import { backWhile } from '../../lib/navigation/backStack.svelte';
   import { onDestroy, tick, untrack } from 'svelte';
+  import { ownPhaseColor } from '../../lib/planning/phaseColors';
   import { planFocus } from '../../lib/plan/planFocus';
   import { tour } from '../../lib/tour/tour.svelte';
   import { flashSession } from '../../lib/plan/flash';
@@ -58,12 +59,12 @@
 
   /** Only non-archived phases are offered for new assignment; archived ones stay resolvable for display via phaseDefById. */
   const selectablePhases = $derived(
-    [...trainingState.phaseDefs]
+    [...trainingState.shownPhases]
       .filter((p) => !p.archived)
       .sort((a, b) => (a.order ?? 0) - (b.order ?? 0)),
   );
 
-  const phaseDefById = $derived(new Map(trainingState.phaseDefs.map((p) => [p.id, p])));
+  const phaseDefById = $derived(new Map(trainingState.shownPhases.map((p) => [p.id, p])));
   const phaseColor = (phaseId?: string) => (phaseId && phaseDefById.get(phaseId)?.color) || FALLBACK_PHASE_COLOR;
   /** Every phase id in list order (archived ones too, so a pattern never moves when a phase is archived). */
   const orderedPhaseIds = $derived([...trainingState.phaseDefs].sort((a, b) => (a.order ?? 0) - (b.order ?? 0)).map((p) => p.id));
@@ -620,7 +621,7 @@
             <div class="flex flex-wrap gap-1.5 mt-2">
               {#each selectedWeekAlso as block}
                 <span class="flex items-center gap-1.5 px-2 py-1 bg-surface-elevated/70 rounded-control border border-border-strong/50 text-label text-content-muted">
-                  <span class="w-1.5 h-1.5 rounded-full {block.color || phaseColor(block.phaseId)}"></span>
+                  <span class="w-1.5 h-1.5 rounded-full {ownPhaseColor(block.color) ?? phaseColor(block.phaseId)}"></span>
                   {block.name}
                 </span>
               {/each}

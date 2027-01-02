@@ -269,7 +269,7 @@
   /** The phase on each day shown (Settings -> Plan calendar). Month and Year draw it as a line along each week row. */
   const phases = $derived(
     trainingState.tunableOn('plan.calendarPhases')
-      ? phaseMarks(trainingState.trainingBlocks, trainingState.phaseDefs, Array.from({ length: range[1] - range[0] + 1 }, (_, i) => range[0] + i))
+      ? phaseMarks(trainingState.trainingBlocks, trainingState.shownPhases, Array.from({ length: range[1] - range[0] + 1 }, (_, i) => range[0] + i))
       : new Map(),
   );
   /** Trips and competitions among the days shown (not in the year overview). */

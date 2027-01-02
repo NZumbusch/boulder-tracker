@@ -1,6 +1,6 @@
 /**
- * The colours a phase or an analytics category can take, as the stored Tailwind class and a name people can read out.
- * One list for both editors. The classes are written out in full so Tailwind finds them.
+ * The colours an analytics category can take, as the stored Tailwind class and a name people can read out.
+ * Phases have their own (`lib/planning/phaseColors.ts`). The classes are written out in full so Tailwind finds them.
  */
 export const COLOR_CHOICES: { value: string; name: string }[] = [
   { value: 'bg-success-hover', name: 'Green' },

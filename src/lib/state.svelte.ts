@@ -102,6 +102,7 @@ import { buildInsights } from './analytics/insights';
 import { cancelRemindersOfType } from './notifications/shared';
 import { syncPlanBReminders, type PlanBReminderInput } from './notifications/planBReminder';
 import { outdoorDayHints, hintText } from './weather/planBHint';
+import { withPhaseColors } from './planning/phaseColors';
 import { coverCandidates, markCovered } from './planning/coveredSessions';
 import { changeNeverDone, neverDonePatterns, patternToShow, whereAhead, type NeverDoneAction, type NeverDoneChange, type NeverDoneInput, type NeverDonePattern, type NeverDoneWhere } from './planning/neverDone';
 import { loadNeverDoneKept, saveNeverDoneKept } from './planning/neverDoneKept';
@@ -168,6 +169,8 @@ class TrainingState {
   get valueDefs() { return this.catalogStore.valueDefs; }
   get benchmarkTypes() { return this.catalogStore.benchmarkTypes; }
   get phaseDefs() { return this.catalogStore.phaseDefs; }
+  /** The phases with the colour to draw them in (`lib/planning/phaseColors.ts`). For showing only: what is saved is `phaseDefs`. */
+  shownPhases = $derived.by(() => withPhaseColors(this.catalogStore.phaseDefs));
   get benchmarks() { return this.benchmarkStore.benchmarks; }
   get metricDefs() { return this.metricsStore.metricDefs; }
   get dailyMetrics() { return this.metricsStore.dailyMetrics; }

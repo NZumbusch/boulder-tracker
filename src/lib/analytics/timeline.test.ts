@@ -20,7 +20,7 @@ describe("blockSegments", () => {
 
   it("uses the block's colour, then its phase's, then the fallback", () => {
     const phases = [{ id: "p", name: "P", color: "bg-blue-500" }];
-    expect(blockSegments([block("a", "2026-W30", "2026-W30", { color: "bg-red-500" })], phases, weeks)[0].colorClass).toBe("bg-red-500");
+    expect(blockSegments([block("a", "2026-W30", "2026-W30", { color: "bg-red-500" })], phases, weeks)[0].colorClass).toBe("bg-phase-fuchsia");
     expect(blockSegments([block("a", "2026-W30", "2026-W30")], phases, weeks)[0].colorClass).toBe("bg-blue-500");
     expect(blockSegments([block("a", "2026-W30", "2026-W30")], [], weeks)[0].colorClass).toBe(FALLBACK_BLOCK_COLOR);
   });

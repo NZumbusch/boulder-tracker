@@ -6,6 +6,7 @@
    * out as a draft while the finger is down (so the page can say what it would do to the neighbours) and as a commit
    * on release. Presentational: the page decides what a commit does.
    */
+  import { ownPhaseColor } from '../../lib/planning/phaseColors';
   import { onMount, untrack } from 'svelte';
   import type { GoalEvent, PhaseDef, TrainingBlock } from '../../lib/types';
   import { addDaysIso, toUtcDayIndex } from '../../lib/dateUtils';
@@ -202,7 +203,7 @@
     onSelect(null);
   }
 
-  const colorOf = (b: TrainingBlock) => b.color || phaseDefs.find((p) => p.id === b.phaseId)?.color || 'bg-status-neutral';
+  const colorOf = (b: TrainingBlock) => ownPhaseColor(b.color) ?? phaseDefs.find((p) => p.id === b.phaseId)?.color ?? 'bg-status-neutral';
   const todayX = $derived(xOf(today) + pxPerDay / 2);
 </script>
 

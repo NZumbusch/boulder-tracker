@@ -1,3 +1,4 @@
+import { phaseHexOf } from "../planning/phaseColors";
 import type { Content, ContentTable, CustomTableLayout, TDocumentDefinitions, TableCell } from "pdfmake/interfaces";
 
 /**
@@ -68,37 +69,9 @@ const FAINT = "#a1a1aa";
 const RULE = "#e4e4e7";
 const DONE = "#16a34a";
 
-/** Tailwind phase colour classes (`bg-emerald-500`...) to a hex for the dot; unknown ones stay grey. */
-const PHASE_HEX: Record<string, string> = {
-  "bg-success-hover": "#15803d",
-  "bg-tertiary-hover": "#7c3aed",
-  "bg-indigo-500": "#6366f1",
-  "bg-rose-500": "#f43f5e",
-  "bg-amber-500": "#f59e0b",
-  "bg-sky-500": "#0ea5e9",
-  "bg-zinc-500": "#71717a",
-  "bg-warning": "#f59e0b",
-  "bg-cyan-500": "#06b6d4",
-  "bg-fuchsia-500": "#d946ef",
-  "bg-lime-500": "#84cc16",
-  "bg-teal-500": "#14b8a6",
-  "bg-pink-500": "#ec4899",
-  "bg-emerald-500": "#10b981",
-  "bg-red-500": "#ef4444",
-  "bg-orange-500": "#f97316",
-  "bg-blue-500": "#3b82f6",
-  "bg-purple-500": "#a855f7",
-  "bg-violet-500": "#8b5cf6",
-  "bg-green-500": "#22c55e",
-  "bg-yellow-500": "#eab308",
-  "bg-slate-500": "#64748b",
-  "bg-gray-500": "#6b7280",
-};
-
+/** A phase's drawn colour (`withPhaseColors`) as a hex for the dot; unknown ones stay grey. */
 export function phaseHex(colorClass: string | undefined): string {
-  if (!colorClass) return FAINT;
-  if (colorClass.startsWith("#")) return colorClass;
-  return PHASE_HEX[colorClass] ?? FAINT;
+  return phaseHexOf(colorClass) ?? FAINT;
 }
 
 function dot(color: string): Content {

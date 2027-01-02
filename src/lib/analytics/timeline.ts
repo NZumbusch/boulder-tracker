@@ -3,6 +3,7 @@
  * each stretch of the window, and the goals (competitions, trips) that
  * fall inside it.
  */
+import { ownPhaseColor } from "../planning/phaseColors";
 import type { GoalEvent, PainIssue, PainLog, PhaseDef, TrainingBlock } from "../types";
 import { getDominantBlockForWeek } from "../planning/trainingBlocks";
 import { toUtcDayIndex } from "../dateUtils";
@@ -42,7 +43,7 @@ export function blockSegments(blocks: TrainingBlock[], phaseDefs: PhaseDef[], we
     segments.push({
       id: block.id,
       name: block.name,
-      colorClass: block.color || phaseDefs.find((p) => p.id === block.phaseId)?.color || FALLBACK_BLOCK_COLOR,
+      colorClass: ownPhaseColor(block.color) ?? phaseDefs.find((p) => p.id === block.phaseId)?.color ?? FALLBACK_BLOCK_COLOR,
       startDay: start,
       endDay: start + 6,
     });

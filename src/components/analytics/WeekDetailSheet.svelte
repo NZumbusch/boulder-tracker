@@ -60,7 +60,7 @@
       ? (phaseWeek ? `${phaseWeek.name} wk ${phaseWeek.week}/${phaseWeek.of}` : '')
       : formatDayRange(dayIndexToIso(bucket.startDay), dayIndexToIso(bucket.endDay)),
   );
-  const blocks = $derived([...new Set(blockSegments(trainingState.trainingBlocks, trainingState.phaseDefs, bucket.weekIds).map((s) => s.name))]);
+  const blocks = $derived([...new Set(blockSegments(trainingState.trainingBlocks, trainingState.shownPhases, bucket.weekIds).map((s) => s.name))]);
 
   /** Sort key: a completed session by its date, a planned one by its week and weekday. */
   function orderOf(w: Workout): number {

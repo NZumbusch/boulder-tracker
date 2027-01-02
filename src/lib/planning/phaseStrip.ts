@@ -1,5 +1,6 @@
 import type { PhaseDef, TrainingBlock } from "../types";
 import { dayIndexToIso } from "../analytics/recoverySeries";
+import { ownPhaseColor } from "./phaseColors";
 import { phaseOnDay } from "./trainingBlocks";
 
 /** What the calendar draws for a day's phase. `key` tells whether two days are the same phase. */
@@ -17,7 +18,7 @@ export function phaseMarks(blocks: TrainingBlock[], phases: PhaseDef[], days: nu
     const block = phaseOnDay(blocks, dayIndexToIso(day));
     if (!block) continue;
     const phase = phases.find((p) => p.id === block.phaseId);
-    marks.set(day, { key: `${block.phaseId}|${block.color ?? ""}`, name: phase?.name ?? block.name, color: block.color ?? phase?.color });
+    marks.set(day, { key: `${block.phaseId}|${block.color ?? ""}`, name: phase?.name ?? block.name, color: ownPhaseColor(block.color) ?? phase?.color });
   }
   return marks;
 }

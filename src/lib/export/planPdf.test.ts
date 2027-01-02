@@ -8,7 +8,7 @@ const input = (over: Partial<PlanPdfInput> = {}): PlanPdfInput => ({
     {
       title: "Week 39",
       dates: "21–27 Sep 2026",
-      phase: { name: "Power", color: "bg-rose-500" },
+      phase: { name: "Power", color: "bg-phase-fuchsia" },
       note: "Deload after the comp",
       plannedLoad: 1062,
       progress: 0.5,
@@ -77,8 +77,7 @@ describe("the training plan PDF", () => {
   });
 
   it("turns phase colour classes into a colour, grey when unknown", () => {
-    expect(phaseHex("bg-rose-500")).toBe("#f43f5e");
-    expect(phaseHex("#123456")).toBe("#123456");
+    expect(phaseHex("bg-phase-fuchsia")).toBe("#c026d3");
     expect(phaseHex("bg-made-up")).toBe("#a1a1aa");
   });
 });

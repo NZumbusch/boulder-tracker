@@ -103,7 +103,7 @@
   function buildWeek(weekId: string): PlanPdfWeek {
     const workouts = sortWorkoutsBySchedule(trainingState.getWorkoutsForWeek(weekId));
     const block = getDominantBlockForWeek(trainingState.trainingBlocks, weekId);
-    const phase = block ? trainingState.phaseDefs.find((p) => p.id === block.phaseId) : undefined;
+    const phase = block ? trainingState.shownPhases.find((p) => p.id === block.phaseId) : undefined;
     let plannedLoad = 0;
     const sessions = workouts.map((w) => {
       const summary = summarizeSession(w, trainingState.exerciseTypes, trainingState.learnedDurations);

@@ -10,7 +10,7 @@
   import PhaseTemplateEditor from './PhaseTemplateEditor.svelte';
   import Icon from "@iconify/svelte";
   import ColorPicker from './ColorPicker.svelte';
-  import { DEFAULT_COLOR } from './colorChoices';
+  import { nextPhaseColor, PHASE_PALETTE, phaseColor, phaseColorKeys, withPhaseColors } from '../../lib/planning/phaseColors';
   import { showUndo } from '../../lib/toast.svelte';
 
   /**
@@ -29,28 +29,36 @@
     onResetAllTemplates: () => void | Promise<void>;
   } = $props();
 
+  /** The eight phase colours; what is saved is the class that always means the colour. */
+  const PHASE_CHOICES = PHASE_PALETTE.map((c) => ({ value: c.stored, name: c.name, className: c.className }));
+  /** The colour a phase shows, as the picker's value (the class it has stored may be an older one for it). */
+  function shownChoice(p: PhaseDef): string {
+    const key = phaseColorKeys(phaseDefs).get(p.id);
+    return key ? phaseColor(key).stored : '';
+  }
+
   let formError = $state('');
 
   let editingPhase = $state<PhaseDef | null>(null);
   let isAddingPhase = $state(false);
   let showStarterLibrary = $state(false);
 
-  const sortedPhaseDefs = $derived([...phaseDefs].sort((a, b) => (a.order ?? 0) - (b.order ?? 0)));
+  const sortedPhaseDefs = $derived(withPhaseColors(phaseDefs).sort((a, b) => (a.order ?? 0) - (b.order ?? 0)));
   const openPhase = $derived(phaseId ? phaseDefs.find((p) => p.id === phaseId) ?? null : null);
 
   // The open phase's name and colour are edited as a draft and written with Save.
   let draftName = $state('');
-  let draftColor = $state(DEFAULT_COLOR);
+  let draftColor = $state('');
   let detailError = $state('');
   $effect(() => {
     const p = openPhase;
     untrack(() => {
       draftName = p?.name ?? '';
-      draftColor = p?.color ?? DEFAULT_COLOR;
+      draftColor = p ? shownChoice(p) : '';
       detailError = '';
     });
   });
-  const detailDirty = $derived(!!openPhase && (draftName !== openPhase.name || draftColor !== (openPhase.color ?? DEFAULT_COLOR)));
+  const detailDirty = $derived(!!openPhase && (draftName !== openPhase.name || draftColor !== shownChoice(openPhase)));
 
   function saveDetail() {
     if (!openPhase) return;
@@ -58,7 +66,7 @@
     if (!name) { detailError = 'Give the phase a name.'; return; }
     if (phaseDefs.some((p) => p.id !== openPhase!.id && p.name.toLowerCase() === name.toLowerCase())) { detailError = 'A phase with this name already exists.'; return; }
     const index = phaseDefs.findIndex((p) => p.id === openPhase!.id);
-    phaseDefs[index] = { ...phaseDefs[index], name, color: draftColor };
+    phaseDefs[index] = { ...phaseDefs[index], name, ...(draftColor !== shownChoice(openPhase) ? { color: draftColor } : {}) };
     detailError = '';
   }
 
@@ -67,7 +75,7 @@
     editingPhase = {
       id: generateId(),
       name: 'New phase',
-      color: DEFAULT_COLOR,
+      color: nextPhaseColor(phaseDefs),
       order: maxOrder + 1,
     };
     formError = '';
@@ -159,12 +167,12 @@
         {#if detailError}<p id="phase-detail-error" class="text-caption text-danger ml-1" role="alert">{detailError}</p>{/if}
       </div>
       <div class="space-y-1"><p class="text-label text-content-subtle ml-1">Colour</p>
-        <ColorPicker value={draftColor} onChange={(c) => (draftColor = c)} label="Phase colour" />
+        <ColorPicker value={draftColor} onChange={(c) => (draftColor = c)} label="Phase colour" choices={PHASE_CHOICES} />
       </div>
       {#if detailDirty}
         <div class="flex gap-2 animate-in fade-in">
           <button onclick={saveDetail} class="btn btn-primary flex-1">Save</button>
-          <button onclick={() => { draftName = openPhase.name; draftColor = openPhase.color ?? DEFAULT_COLOR; detailError = ''; }} class="btn btn-secondary">Cancel</button>
+          <button onclick={() => { draftName = openPhase.name; draftColor = shownChoice(openPhase); detailError = ''; }} class="btn btn-secondary">Cancel</button>
         </div>
       {/if}
     </div>
@@ -195,7 +203,7 @@
           {#if formError}<p id="phase-name-error" class="text-caption text-danger ml-1" role="alert">{formError}</p>{/if}
         </div>
         <div class="space-y-1"><p class="text-label text-content-subtle ml-1">Colour</p>
-          <ColorPicker value={editingPhase.color ?? DEFAULT_COLOR} onChange={(c) => (editingPhase!.color = c)} label="Phase colour" />
+          <ColorPicker value={editingPhase.color ?? ''} onChange={(c) => (editingPhase!.color = c)} label="Phase colour" choices={PHASE_CHOICES} />
         </div>
       </div>
       <div class="flex gap-2 pt-2"><button onclick={savePhase} class="btn btn-primary flex-1">Save</button><button onclick={() => (isAddingPhase = false)} class="btn btn-secondary">Cancel</button></div>
