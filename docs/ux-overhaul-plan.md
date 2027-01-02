@@ -489,3 +489,71 @@ signing or `versionCode`.
   6. `weekFacts.planShare` credits a session done by an imported activity with its planned minutes, so a run that
      replaced a planned run counts toward "% of plan" (the same rule as done/missed).
   7. `hapticsConfig` is still set by an App effect the same way; it is not one of the four in 0.4 and was left.
+- 2027-01-02: **Stage 1 built** (same branch, not on `main`), nine commits, one per item. Checked: `npm test` (329
+  files, 3036 passed, 21 skipped; no expected failures or todos left; the same two unhandled sandbox errors as in
+  stage 0), svelte-check clean, `npm run build`. The real backup (re-uploaded) through `realBackup.private.test.ts`,
+  numbers per week printed and compared by hand (the figures stay out of the repo: private data): the Phase card's
+  load now equals This week's (it used the logged-values estimate); % of the plan moved to minutes (a week the old
+  way read well over 100% now reads under it); Progress and the finding give the same adherence (they did not);
+  Body Battery's usual range stays inside 0-100 (it went past 100); every done session gets its phase from the day
+  (about a third had no stored `blockId`; none of the stored ones disagreed). Headless at 400x860, light and dark, example data and the real backup: Home, Plan,
+  History, Analytics (all four tabs) show no NaN / undefined / "pts" for load and no page errors; This week, the Plan
+  list and the Phase card give the same load and done count on both; the PDF export's week picker opens, lists the
+  weeks with dates and phase week, and picking one closes it. **Not done**: anything on a phone; the AI Coach week
+  picker was only checked by svelte-check and the PDF one.
+
+  What each item came to, and where it differs from the table above:
+  - 1.1: `shownLoad` (rating when logged, planned load otherwise) for Plan rows and the viewer; the Phase card's bars
+    and readout, the Plan section total and the week recap read `weekFacts`. `ratingScale` is gone: the "rest of the
+    week" finding and the taper (which also used it) take planned load as it is. "pts" is gone for load (sleep score
+    keeps "pts": a score out of 100).
+  - 1.2: `planShare` in `lib/metrics` (minutes done / planned, over every session of the week) replaced
+    `planProgress` and `calculateWeeklyAdherence` everywhere: This week, the Phase card, the recap, Analytics' plan
+    line, the week sheet, the widget, "since your last plan", the session review ("% of the planned time"), the PDF.
+  - 1.3: `adherenceOf` / `recentAdherence` (`ADHERENCE_WEEKS = 4`): Progress reads "Last 4 weeks: X of Y planned
+    sessions done (n skipped)"; the streak is its own line, "N weeks in a row with a session" (`weekStreak`); the
+    finding says "X of Y (n skipped)."; Done vs Missed says "in this window" and counts skipped as not done; the AI's
+    missed-sessions list carries skipped ones, marked "(skipped)".
+  - 1.4: `trainingState.weekLabel` / `phaseWeek` (`lib/planning/phaseWeek`): dates and the phase week on This week,
+    the recap, the Phase card, the week sheet, the share image; the ISO week only small in Plan (`formatIsoWeek`,
+    "2026 · week 53" in the calendar's header). `WeekPicker.svelte` (a field plus a sheet of weeks) replaces the
+    native selects in the AI Coach and the PDF export. Findings and the block review name weeks by their dates.
+  - 1.5: `lastSeenReadings` gives the day of the last sleep/HRV reading ("no sleep or HRV since Mon"; "no ... yet"
+    when there never was one); advice clauses ordered by what they cost, with a new one for moderate fatigue (from 10
+    points); "load ratio" for "load (ACWR)"; "custom model" link on the Readiness card when a readiness, load-ratio or
+    fatigue tunable differs from its default (`changedReadinessModel`).
+  - 1.6: `usualRange` in `recoverySeries`: p10-p90 clamped to 0-100 for Body Battery high/low, sleep score and stress;
+    the Wellness panel and the Recovery trend lanes use it.
+  - 1.7: `SessionFacts.startTime` (`startTimeOf`: the first recorded stretch of a live session, otherwise the stored
+    time) and `shownMinutes`; Plan rows, the calendar blocks and the phone calendar events use them.
+  - 1.8: `SessionFacts.blockId` / `phaseId` from the day; History's label and filter, the block review (sessions by
+    the day they happened, counted by the one D4 rule) and the AI history read it. `blockId` is no longer read.
+  - 1.9: `isLegacyLoad` / `showsLegacyLoad` / `LEGACY_LOAD_NOTE` in `lib/metrics`; Rolling load, the Phase card's
+    bars and the block review's load per week say "Sessions before 2 Jan 2027 use the old load formula." when one such
+    load is in view; the load info says the same. No conversion.
+
+  Judgment calls (overrule any):
+  1. The taper lost `ratingScale` too (1.1 only named the finding): its planned load is on the rated scale already.
+  2. Home's header and the Phase card keep "Week 1 of 4" (the phase week is what they are about); the dates are in
+     the readout line.
+  3. Analytics' load and mix charts keep short "W49" labels on the axis, in the tapped readout and in the chart
+     table: dates do not fit under 13 columns on a phone. Dates in the readout and table would be a small stage 2
+     change (say if you want it).
+  4. The AI keeps ISO week names in prompts (`blockReviewLines` default, "since your last plan"): a model reads them.
+     Its weekly history does not get a % of plan line (1.2 named it; nothing there showed one before, so nothing
+     disagreed).
+  5. The real start comes only from recorded stretches; a session logged afterwards keeps the time typed or planned.
+  6. The PDF's done rows show only the rated load, no planned load beside it.
+  7. The block review counts a session in the phase of the day it was done, so a session planned in the last week
+     but done after the phase ended belongs to the next phase.
+  8. The moderate-fatigue clause starts at 10 points of fatigue cost (`MODERATE_FATIGUE_COST`).
+  9. "Custom model" ignores `readiness.bodyBatteryLow` (a display threshold, not part of the score).
+  10. The p10-p90 range applies to the sleep score in the Recovery lanes as well as on Wellness.
+  11. The calendar draws a done live session at its real start; the phone calendar write follows the same start.
+  12. The old-formula note shows whenever an old load is in view, also on a chart wholly before 2 Jan 2027 (its done
+      bars sit next to planned load worked out the new way), not only on charts that span the date.
+
+  Seen on the way, not changed (stage 2 material): on example data the alert "Load spiked 12% week-over-week" sits
+  above a recap that says "Down 72% vs the week before" (the alert is the load ratio's ramp for an earlier week and
+  does not say which); the recap can print "−0 on the week before" for weight; the real backup's doubled past week
+  (the one Nathan chose to keep, 2026-11-30) reads as mostly missed in the recap.

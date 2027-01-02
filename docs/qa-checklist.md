@@ -658,3 +658,16 @@ The Java was never compiled or run (no Android SDK in the cloud session); the re
 - 45.7 Live session: the changeover default, "Start the next exercise" (never / after the changeover / right away) and "End the warm-up by itself" take effect at once when changed in Settings, during a session too.
 - 45.8 Time estimates for exercises with counted reps follow what your live sessions measured (learned durations), in the session header, the Plan list, the calendar blocks and the phone calendar events.
 - 45.9 A run imported from Strava/Garmin on the day of a planned run: the planned one counts as done on Home (day strip, recap), in the Plan list ("Done (imported)") and in Analytics → Done vs Missed.
+
+## 46. UX overhaul stage 1: numbers agree (2027-01-02, branch `ccr-970a6c28-9ukft6`)
+
+- 46.1 Load: for this week, Home → This week, Plan → Sessions ("load X done · Y planned") and the Phase card's readout ("load X done of Y planned") give the same two numbers. A done row in Plan shows its rated load; a planned row its planned load. No "pts" anywhere for load.
+- 46.2 % of the plan: This week and the Phase card give the same percentage; it is training minutes done over planned (a week with one long session done of three reads well under 100%).
+- 46.3 Adherence: Home → Progress says "Last 4 weeks: X of Y planned sessions done" and the Analytics finding gives the same X of Y; a skipped session counts as not done and is named ("n skipped"); the streak is its own line ("N weeks in a row with a session").
+- 46.4 Week names: This week, Week recap, the Phase card readout and the week sheet name weeks by their dates and phase week; Plan shows the ISO week small ("W53"); the Plan calendar's header reads "2026 · week 53" in the last week of December.
+- 46.5 Week pickers: AI Coach (From / To) and Settings → Exports → Export PDF open a sheet of weeks with dates and phase week, scrolled to the chosen one; picking closes it; Back closes only the sheet.
+- 46.6 Readiness: with no sleep/HRV for a few days, "Why this score" says "no sleep or HRV since <day>"; on a fresh install "no ... yet". The first advice clause is the thing that cost most. "load ratio", not "ACWR". Change a Training model setting: "custom model" appears and opens that page.
+- 46.7 Usual range: Body Battery, sleep score and stress show a usual range inside 0-100 (never past 100).
+- 46.8 Done sessions: Plan rows and the calendar show the minutes a live session took and the time it really started (not the planned 18:30); the phone calendar event starts there too.
+- 46.9 Phase: History's phase label and filter follow the day a session was done (a session done the first day of a new phase shows the new phase).
+- 46.10 Old load: Analytics → Rolling load, the Phase card and the Block review show "Sessions before 2 Jan 2027 use the old load formula." while an older rated session is in view; the load info (?) says the same.

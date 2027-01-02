@@ -84,9 +84,13 @@ Everything below is on `main`, pushed to Testing, **not yet tried on a real devi
 7. The Goals card under the calendar is still a bordered card.
 8. Older plan/QA/audit docs (`pre-release-evaluation.md`, `android-backup-audit.md`) are historical; `qa-checklist.md` is the living one.
 
+### UX overhaul, stage 1 (2027-01-02; branch `ccr-970a6c28-9ukft6`, not on `main`, not on a phone)
+
+"Numbers agree" from `docs/ux-overhaul-plan.md` (§10 has the log, the real-backup numbers and 12 judgment calls): load is the rating when done and the planned load when planned (`shownLoad`), % of the plan is minutes (`planShare`), adherence has one rule and a stated window (`recentAdherence`, skipped = not done), weeks are named by their dates and phase week (`weekLabel`, `WeekPicker`), readiness says since when a reading is missing and leads with what cost most, usual ranges of scores out of 100 are p10-p90, done sessions show their minutes and real start, the phase comes from the day, and charts with old-formula load say so. All of it reads `lib/metrics`; `ratingScale`, `planProgress`, `calculateWeeklyAdherence` and `consistency` are gone. Checked with the real backup (private test and headless), not on a phone.
+
 ### UX overhaul, stage 0 (2027-01-02; branch `ccr-970a6c28-9ukft6`, not on `main`, not on a phone)
 
-Groundwork for `docs/ux-overhaul-plan.md` (its §10 has the log and the judgment calls): one formatting module, British spelling, one overlay primitive with a layer stack (fixes Escape on the session viewer also leaving Plan), the metrics layer with a consistency test, and the four hidden registries turned into arguments. Nothing on screen should look different except dates (device order, "Mar 7 – Mar 13"), minutes ("45m", "1h 52m" everywhere) and the spelling. The real backup was not run through `realBackup.private.test.ts` (the upload was gone); the Android back key and a hardware Escape were not tried.
+Groundwork for `docs/ux-overhaul-plan.md` (its §10 has the log and the judgment calls): one formatting module, British spelling, one overlay primitive with a layer stack (fixes Escape on the session viewer also leaving Plan), the metrics layer with a consistency test, and the four hidden registries turned into arguments. Nothing on screen should look different except dates (device order, "Mar 7 – Mar 13"), minutes ("45m", "1h 52m" everywhere) and the spelling. The real backup was run through `realBackup.private.test.ts` in stage 1; the Android back key and a hardware Escape were not tried.
 
 ### Session of 2026-10-15 (live-session fixes and a UI/UX pass)
 
