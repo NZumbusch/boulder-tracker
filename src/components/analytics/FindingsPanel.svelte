@@ -5,6 +5,8 @@
    * behind it. The rules and thresholds live in `lib/analytics/insights.ts`; this only shows a list it is given.
    */
   import Icon from '@iconify/svelte';
+  import ChoiceSheet from '../workout/ChoiceSheet.svelte';
+  import { longPress } from '../../lib/ui/longPress';
   import { askAboutInsights } from '../../lib/ai/askAbout.svelte';
   import type { Insight, InsightGroup, InsightLink, InsightTone } from '../../lib/analytics/insights';
 
@@ -26,7 +28,7 @@
     emptyText?: string;
     /** A small line under the list. */
     footnote?: string;
-    /** "Hide this finding": when given, each row gets a button for it. */
+    /** "Hide this finding": when given, a long-press (or right-click) on a row offers it, and a row that opens nothing gets a "…" for it. */
     onHide?: (insight: Insight) => void;
   } = $props();
 
@@ -55,6 +57,9 @@
     'section-heatmap': 'Training days',
     'section-exercises': 'Exercises',
   };
+  /** The finding whose menu is open (long-press, right-click or its "…"): one icon per row at most, hide lives here. */
+  let menuFor = $state<Insight | null>(null);
+
   function target(link: InsightLink): string {
     if (link.kind === 'panel') return CARD[link.section] ?? 'the chart';
     if (link.kind === 'acwr') return 'What the ratio is made of';
@@ -91,22 +96,36 @@
           <div class="flex items-start">
             {#if insight.link}
               {@const link = insight.link}
-              <button type="button" onclick={() => onOpen(link)} class="flex-1 min-w-0 flex items-start gap-3 py-3 min-h-11 text-left">
+              <button type="button" onclick={() => onOpen(link)} use:longPress={onHide ? () => (menuFor = insight) : null} class="flex-1 min-w-0 flex items-start gap-3 py-3 min-h-11 text-left">
                 {@render body()}
                 <Icon icon="ic:baseline-chevron-right" class="text-xl text-content-subtle shrink-0 mt-[0.5px]" />
               </button>
             {:else}
-              <div class="flex-1 min-w-0 flex items-start gap-3 py-3">{@render body()}<span class="w-5 shrink-0" aria-hidden="true"></span></div>
-            {/if}
-            {#if onHide}
-              <button type="button" onclick={() => onHide(insight)} class="btn-icon shrink-0 text-content-subtle" aria-label="Hide this finding: {insight.title}" title="Hide this finding">
-                <Icon icon="ic:baseline-visibility-off" class="text-lg" />
-              </button>
+              <div class="flex-1 min-w-0 flex items-start gap-3 py-3">{@render body()}</div>
+              {#if onHide}
+                <button type="button" onclick={() => (menuFor = insight)} class="btn-icon shrink-0 text-content-subtle" aria-label="More for: {insight.title}" title="More">
+                  <Icon icon="ic:baseline-more-horiz" class="text-lg" />
+                </button>
+              {:else}<span class="w-5 shrink-0" aria-hidden="true"></span>{/if}
             {/if}
           </div>
         {/each}
       </div>
       {#if footnote}<p class="px-1 pt-2 text-caption text-content-subtle leading-relaxed">{footnote}</p>{/if}
+      {#if onHide}<p class="px-1 pt-1 text-caption text-content-subtle">Hold a finding to hide it.</p>{/if}
     {/if}
   </div>
+{/if}
+
+{#if menuFor && onHide}
+  {@const f = menuFor}
+  <ChoiceSheet
+    title={f.title}
+    choices={[
+      ...(f.link ? [{ id: 'open', label: `Open ${target(f.link)}`, icon: 'ic:baseline-chevron-right' }] : []),
+      { id: 'hide', label: 'Hide this finding', description: 'Bring it back from Hidden findings in the top menu', icon: 'ic:baseline-visibility-off', tone: 'neutral' as const },
+    ]}
+    onChoose={(id) => { const it = menuFor!; menuFor = null; if (id === 'open' && it.link) onOpen(it.link); else if (id === 'hide') onHide(it); }}
+    onCancel={() => (menuFor = null)}
+  />
 {/if}
