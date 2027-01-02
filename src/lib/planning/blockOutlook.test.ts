@@ -59,4 +59,10 @@ describe("blockLoadTrend", () => {
     expect(bars.map((b) => b.planned)).toEqual([2 * one, 2 * one, one]);
     expect(bars.map((b) => b.actual)).toEqual([780, 360, 0]);
   });
+
+  it("marks a week whose done load is an old-formula number (1.9)", () => {
+    const old = { ...w("2026-W38", "completed", 500), sessionRpe: undefined } as Workout;
+    const bars = blockLoadTrend(["2026-W38", "2026-W39"], (id) => weekFacts(id, id === "2026-W38" ? [old] : [w(id, "completed", 360)], ctx));
+    expect(bars.map((b) => b.legacy)).toEqual([true, false]);
+  });
 });

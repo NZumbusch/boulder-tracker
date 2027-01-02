@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { ExerciseSlot, TrainingBlock, Workout } from '../types';
 import { toUtcDayIndex } from '../dateUtils';
-import { adherenceOf, countOutcomes, doneShare, planShare, recentAdherence, sessionFacts, sessionOutcome, shownLoad, shownMinutes, weekFacts, type MetricsContext } from './facts';
+import { adherenceOf, countOutcomes, doneShare, isLegacyLoad, showsLegacyLoad, planShare, recentAdherence, sessionFacts, sessionOutcome, shownLoad, shownMinutes, weekFacts, type MetricsContext } from './facts';
 
 // 2026-W46 runs Mon 9 Nov - Sun 15 Nov.
 const WEEK = '2026-W46';
@@ -186,5 +186,25 @@ describe('what a list shows for a done session (1.7)', () => {
     expect(shownMinutes(p)).toBe(90);
     expect(p.startTime).toBe('10:00');
     expect(sessionFacts(w({ startTime: '' }), ctx()).startTime).toBeUndefined();
+  });
+});
+
+describe('old-formula load (1.9)', () => {
+  it('a rated session without session RPE is old-formula; unrated, planned or with RPE is not', () => {
+    expect(isLegacyLoad(done({ sessionRpe: undefined }))).toBe(true);
+    expect(isLegacyLoad(done())).toBe(false);
+    expect(isLegacyLoad(done({ sessionRpe: undefined, loadFactor: 0 }))).toBe(false);
+    expect(isLegacyLoad(w({ loadFactor: 300 }))).toBe(false);
+  });
+
+  it('a chart needs the note once one old-formula load is in it', () => {
+    expect(showsLegacyLoad([done(), w()])).toBe(false);
+    expect(showsLegacyLoad([done(), done({ sessionRpe: undefined })])).toBe(true);
+    expect(showsLegacyLoad([])).toBe(false);
+  });
+
+  it('week facts mark it the same way', () => {
+    expect(weekFacts(WEEK, [done({ sessionRpe: undefined })], ctx()).load.legacy).toBe(true);
+    expect(weekFacts(WEEK, [done()], ctx()).load.legacy).toBe(false);
   });
 });

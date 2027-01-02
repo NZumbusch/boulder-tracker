@@ -38,7 +38,7 @@
   import { parseFontGrade } from '../../lib/analytics/grades';
   import AdherencePanel from './AdherencePanel.svelte';
   import { adherenceBreakdown, countOutcomes } from '../../lib/analytics/adherence';
-  import { planShare } from '../../lib/metrics';
+  import { planShare, showsLegacyLoad } from '../../lib/metrics';
   import { toUtcDayIndex } from '../../lib/dateUtils';
   import { buildBuckets, bucketOfDay, dayToX, ANALYTICS_RANGES, RANGE_LABELS } from '../../lib/analytics/range';
   import { windowStats, comparisonSpans } from '../../lib/analytics/windowSummary';
@@ -292,7 +292,10 @@
    * and minutes per category per column.
    */
   /** Done bouldering minutes per kind over the window (lib/analytics/boulderKindMinutes), for Training Mix. */
-  const boulderKinds = $derived(boulderKindMinutes(buckets.flatMap((b) => b.weekIds.flatMap((id) => trainingState.getWorkoutsForWeek(id))), trainingState.learnedDurations));
+  const windowWorkouts = $derived(buckets.flatMap((b) => b.weekIds.flatMap((id) => trainingState.getWorkoutsForWeek(id))));
+  const boulderKinds = $derived(boulderKindMinutes(windowWorkouts, trainingState.learnedDurations));
+  /** Old-formula loads in the window (before 2 Jan 2027): the load chart says so (§2.14, no conversion). */
+  const legacyLoad = $derived(showsLegacyLoad(windowWorkouts));
 
   const chartData = $derived.by((): ChartData => {
     const types = trainingState.exerciseTypes;
@@ -569,7 +572,7 @@
 
     <div class="space-y-5">
       {#snippet loadSection()}
-      <LoadPanel {chartData} {acwrResults} {axisStep} {tips} {timeline} xOfDay={(day) => dayToX(buckets, day)} onSelect={(i) => (selectedIndex = i)} planDone={planDone.perColumn} windowPlanDone={planDone.window} bind:chartWidth />
+      <LoadPanel {chartData} {acwrResults} {axisStep} {tips} {timeline} xOfDay={(day) => dayToX(buckets, day)} onSelect={(i) => (selectedIndex = i)} planDone={planDone.perColumn} windowPlanDone={planDone.window} {legacyLoad} bind:chartWidth />
       {/snippet}
 
       {#snippet strainSection()}

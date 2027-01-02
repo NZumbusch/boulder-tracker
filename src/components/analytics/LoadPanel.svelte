@@ -25,6 +25,7 @@
   import ChartEmpty from './ChartEmpty.svelte';
   import ChartTable from './ChartTable.svelte';
   import Icon from "@iconify/svelte";
+  import { LEGACY_LOAD_NOTE } from '../../lib/metrics';
 
   let {
     chartData,
@@ -35,6 +36,7 @@
     onSelect,
     planDone,
     windowPlanDone,
+    legacyLoad = false,
     chartWidth = $bindable(0),
   }: {
     chartData: ChartData;
@@ -57,6 +59,8 @@
     planDone: Record<string, number>;
     /** The same over the window so far. */
     windowPlanDone?: number;
+    /** Some loads in the window are old-formula numbers (rated before 2 Jan 2027). */
+    legacyLoad?: boolean;
     chartWidth?: number;
   } = $props();
 
@@ -344,6 +348,9 @@
   <p class="text-caption text-content-subtle relative z-10">
     Plan: <span class="text-content tabular-nums">{windowPlanDone !== undefined ? `${Math.round(windowPlanDone * 100)}%` : '–'}</span> of the planned minutes done so far
   </p>
+  {#if legacyLoad}
+    <p class="text-caption text-content-subtle relative z-10">{LEGACY_LOAD_NOTE}</p>
+  {/if}
 
   <ChartTable
     caption="Rolling load by {before}"

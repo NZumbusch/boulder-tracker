@@ -8,6 +8,7 @@
   import SectionHeader from './SectionHeader.svelte';
   import Icon from '@iconify/svelte';
   import { formatDay, formatDayRange, formatWeekRange } from '../../../lib/format';
+  import { LEGACY_LOAD_NOTE } from '../../../lib/metrics';
 
   let { data }: { data: HomeData } = $props();
 
@@ -73,6 +74,9 @@
         <span class="inline-flex items-center gap-1.5"><span class="w-3 h-2 rounded-sm bg-primary/60 inline-block" aria-hidden="true"></span>Load done</span>
         <span class="inline-flex items-center gap-1.5"><span class="w-3 h-2 rounded-sm border border-dashed border-border-strong inline-block" aria-hidden="true"></span>Planned load</span>
       </p>
+      {#if blockTrend.some((b) => b.legacy)}
+        <p class="text-caption text-content-subtle">{LEGACY_LOAD_NOTE}</p>
+      {/if}
     {/if}
   {:else}
     <p class="text-caption text-content-subtle italic">No training block covers this week.</p>

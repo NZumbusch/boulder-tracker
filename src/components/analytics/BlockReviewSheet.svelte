@@ -16,6 +16,7 @@
   import { weekMondayIso, weekSundayIso } from '../../lib/dateUtils';
   import { formatDay, formatDayRange } from '../../lib/format';
   import Dialog from '../ui/Dialog.svelte';
+  import { LEGACY_LOAD_NOTE } from '../../lib/metrics';
 
   const close = () => (blockReviewState.blockId = null);
 
@@ -68,6 +69,9 @@
             </div>
           {/each}
         </div>
+        {#if review.legacyLoad}
+          <p class="text-caption text-content-subtle px-1">{LEGACY_LOAD_NOTE}</p>
+        {/if}
       </div>
 
       {#if review.mix.length}

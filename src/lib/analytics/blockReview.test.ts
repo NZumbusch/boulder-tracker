@@ -105,3 +105,12 @@ describe("buildBlockReview by the day (1.8, D4)", () => {
   });
 });
 
+
+describe("buildBlockReview old-formula load (1.9)", () => {
+  it("says when a week's load is an old-formula number", () => {
+    expect(buildBlockReview(inputs())!.legacyLoad).toBe(true); // rated, no session RPE
+    const rpe = (w: Workout) => ({ ...w, sessionRpe: 7 }) as Workout;
+    const all = inputs().workouts.map((w) => (w.status === "completed" ? rpe(w) : w));
+    expect(buildBlockReview(inputs({ workouts: all, workoutsForWeek: (id) => all.filter((w) => w.weekId === id) }))!.legacyLoad).toBe(false);
+  });
+});

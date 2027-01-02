@@ -2,7 +2,7 @@ import type { Benchmark, BenchmarkTypeDef, ExerciseTypeDef, AnalyticsCategory, O
 import { decrementWeekId, getWeekId, localIsoDate, toUtcDayIndex, weekMondayIso, weekSundayIso } from "../dateUtils";
 import { blockFirstWeekId, blockLastWeekId, blockWeekIds } from "../planning/trainingBlocks";
 import { sessionDay } from "../planning/calendarEvents";
-import { adherenceOf, sessionOutcome } from "../metrics/facts";
+import { adherenceOf, sessionOutcome, showsLegacyLoad } from "../metrics/facts";
 import { dayIndexToIso } from "./recoverySeries";
 import { buildWeeklyHistory } from "./weekSummary";
 import { benchmarkChanges } from "./progress";
@@ -32,6 +32,8 @@ export interface BlockReview {
   sessions: { done: number; planned: number };
   /** Load per week, oldest first, for the weeks that have started. */
   weeklyLoad: { weekId: string; load: number }[];
+  /** Some of those loads are old-formula numbers (rated before 2 Jan 2027, lib/metrics `showsLegacyLoad`). */
+  legacyLoad: boolean;
   /** First week's load to the last full week's, in % - only with two weeks of training. */
   loadChange?: number;
   /** The biggest categories by time, as shares of the block's training time. */
@@ -71,6 +73,7 @@ export function buildBlockReview(input: BlockReviewInputs): BlockReview | undefi
 
   let done = 0;
   let planned = 0;
+  let legacyLoad = false;
   const weeklyLoad = weekIds.map((weekId) => {
     // A session belongs to the phase of the day it happened (done: its completion day; #8), so a block that starts or
     // ends mid-week takes only its days of that week; one with no day stays with the week.
@@ -84,6 +87,7 @@ export function buildBlockReview(input: BlockReviewInputs): BlockReview | undefi
     const counts = adherenceOf(sessions.map((w) => ({ outcome: sessionOutcome(w, ctx) })));
     done += counts.done;
     planned += counts.due;
+    legacyLoad ||= showsLegacyLoad(whole);
     return { weekId, load: whole.filter((w) => w.status === "completed").reduce((s, w) => s + (w.loadFactor || 0), 0) };
   });
 
@@ -128,6 +132,7 @@ export function buildBlockReview(input: BlockReviewInputs): BlockReview | undefi
     partial: block.startDate !== weekMondayIso(first) || block.endDate !== weekSundayIso(last),
     sessions: { done, planned },
     weeklyLoad,
+    legacyLoad,
     ...(loadChange !== undefined ? { loadChange } : {}),
     mix,
     tests,

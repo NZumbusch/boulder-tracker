@@ -36,7 +36,7 @@ export const GLOSSARY: Record<TermId, Term> = {
       "Load is one number for how hard a session was: how hard the whole session felt (0–10, asked after the session) times its training minutes. Breaks don't count. This is the session-RPE method (Foster), the most studied way to measure training load from how it feels, and it works for climbing and strength sessions as well as endurance.",
       "As a guide: 90 minutes that felt hard (5) is a load of 450, the same at very hard (7) 630. The number only means something next to your own other sessions and weeks.",
       "Planned load is each exercise's planned minutes times its planned intensity (1–10), so plan and done are on the same scale: a done session shows its rated load, a planned one its planned load. Imported activities use their watch rating or heart rate the same way.",
-      "The per-area ratings (fingers, arms, core, whole body) don't change the load: they say where the session went, and feed fatigue and readiness. Sessions rated before January 2027 keep the load they had (worked out differently, from those area ratings).",
+      "The per-area ratings (fingers, arms, core, whole body) don't change the load: they say where the session went, and feed fatigue and readiness. Sessions before 2 Jan 2027 use the old load formula: they keep the number they had (worked out from those area ratings) and are not converted, so charts that show them say so.",
     ],
   },
   acwr: {

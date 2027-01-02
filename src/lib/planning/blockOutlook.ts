@@ -37,6 +37,8 @@ export interface WeekLoadBar {
   planned: number;
   /** Rated load of the sessions done (0 for a week still to come): the same number This week and History show. */
   actual: number;
+  /** Some of the week's done load is an old-formula number (rated before 2 Jan 2027). */
+  legacy: boolean;
 }
 
 /**
@@ -47,6 +49,6 @@ export interface WeekLoadBar {
 export function blockLoadTrend(weekIds: string[], factsFor: (weekId: string) => Pick<WeekFacts, "load">): WeekLoadBar[] {
   return weekIds.map((weekId) => {
     const { load } = factsFor(weekId);
-    return { weekId, planned: Math.round(load.planned), actual: Math.round(load.done) };
+    return { weekId, planned: Math.round(load.planned), actual: Math.round(load.done), legacy: load.legacy };
   });
 }

@@ -116,7 +116,7 @@ export function sessionFacts(w: Workout, ctx: MetricsContext): SessionFacts {
     load: {
       ...(rated !== undefined ? { rated } : {}),
       planned: Math.round(workoutPlannedLoad(w.exercises, w.groups)),
-      legacy: rated !== undefined && typeof w.sessionRpe !== "number",
+      legacy: isLegacyLoad(w),
     },
     ...(phase ? { phaseId: phase.phaseId, blockId: phase.id } : {}),
   };
@@ -129,6 +129,27 @@ export function sessionFacts(w: Workout, ctx: MetricsContext): SessionFacts {
 export function shownLoad(f: Pick<SessionFacts, "minutes" | "load">): number | undefined {
   if (f.minutes.actual !== undefined) return f.load.rated;
   return f.load.planned > 0 ? f.load.planned : undefined;
+}
+
+/** When session RPE x minutes became the load (2 Jan 2027). Sessions rated before it keep their old-formula number. */
+export const LOAD_FORMULA_CHANGE = "2027-01-02";
+
+/** What a load chart or the load info says when old-formula numbers are in it (§2.14). There is no conversion. */
+export const LEGACY_LOAD_NOTE = "Sessions before 2 Jan 2027 use the old load formula.";
+
+/** A logged session whose load is an old-formula number: rated, but before session RPE existed. */
+export function isLegacyLoad(w: Pick<Workout, "status" | "loadFactor" | "sessionRpe">): boolean {
+  return w.status === "completed" && w.loadFactor > 0 && typeof w.sessionRpe !== "number";
+}
+
+/**
+ * Whether a load chart over these sessions needs `LEGACY_LOAD_NOTE`: it shows at least one old-formula load. That
+ * covers a chart that spans the change, and one wholly before it, whose done bars then sit beside planned load worked
+ * out the new way.
+ */
+export function showsLegacyLoad(workouts: Iterable<Pick<Workout, "status" | "loadFactor" | "sessionRpe">>): boolean {
+  for (const w of workouts) if (isLegacyLoad(w)) return true;
+  return false;
 }
 
 /** The one length a list shows for a session: what it took when logged, else what is planned (A2, A8). */
