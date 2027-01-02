@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import type { ExerciseSlot, Workout } from "../types";
 import { buildSessionReview, workAmount } from "./sessionReview";
+import { NO_LEARNED } from "../planning/sessionDuration";
 
 const types = [{ id: "hang", name: "Max Hangs", category: "Fingers", parameters: [] }, { id: "core", name: "Core", category: "Core", parameters: [] }] as never[];
 const cats = [{ id: "f", name: "Fingers", color: "x" }, { id: "c", name: "Core", color: "y" }] as never[];
@@ -19,7 +20,7 @@ describe("workAmount", () => {
 
 describe("buildSessionReview", () => {
   const review = (exercises: ExerciseSlot[], others: Workout[] = [], over: Partial<Workout> = {}) =>
-    buildSessionReview({ workout: w({ exercises, ...over }), workouts: others, exerciseTypes: types, analyticsCategories: cats });
+    buildSessionReview({ workout: w({ exercises, ...over }), workouts: others, exerciseTypes: types, analyticsCategories: cats, learned: NO_LEARNED });
 
   it("reads each exercise against its plan", () => {
     const r = review([

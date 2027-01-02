@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import type { ExerciseSlot, TrainingBlock, Workout } from '../types';
 import { toUtcDayIndex } from '../dateUtils';
-import { countOutcomes, doneShare, sessionFacts, sessionOutcome, shownLoad, weekFacts, type MetricsContext } from './facts';
+import { countOutcomes, doneShare, planShare, sessionFacts, sessionOutcome, shownLoad, weekFacts, type MetricsContext } from './facts';
 
 // 2026-W46 runs Mon 9 Nov - Sun 15 Nov.
 const WEEK = '2026-W46';
@@ -129,5 +129,21 @@ describe('a week', () => {
 
   it('has no % of the plan when nothing is planned', () => {
     expect(weekFacts(WEEK, [], ctx()).planShare).toBeUndefined();
+  });
+});
+
+describe('% of the plan (D3)', () => {
+  it('is training minutes done / minutes planned over the sessions given, whatever their load or rating', () => {
+    // 75 of 60 planned (the done one, its plannedDuration) + 90 planned: 75 / 150.
+    const sessions = [done({ plannedDuration: 60, loadFactor: 9999 }), w({ plannedDuration: 90 })];
+    expect(planShare(sessions, ctx())).toBeCloseTo(0.5);
+    expect(planShare(sessions, ctx())).toBeCloseTo(weekFacts(WEEK, sessions, ctx()).planShare!);
+  });
+
+  it('credits a session an import took the place of with its planned minutes, and is undefined with nothing planned', () => {
+    const run = w({ id: 'run', plannedDuration: 45 });
+    expect(planShare([run], ctx({ doneByImport: new Set(['run']) }))).toBe(1);
+    expect(planShare([run], ctx())).toBe(0);
+    expect(planShare([], ctx())).toBeUndefined();
   });
 });

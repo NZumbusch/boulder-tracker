@@ -15,7 +15,7 @@
   import { getDominantBlockForWeek } from '../../lib/planning/trainingBlocks';
   import { sortWorkoutsBySchedule } from '../../lib/planning/sortWorkouts';
   import { summarizeSession } from '../../lib/planning/sessionSummary';
-  import { planProgress } from '../../lib/planning/weekRecap';
+  import { planShare } from '../../lib/metrics';
   import { detailPairs } from '../../lib/session/slotDetails';
   import { groupSummary } from '../../lib/exercise/groups';
   import { buildPlanPdf, type PlanPdfWeek, type PlanPdfExercise } from '../../lib/export/planPdf';
@@ -128,7 +128,7 @@
       note: trainingState.getWeekNote(weekId) || undefined,
       sessions,
       plannedLoad,
-      progress: planProgress(workouts),
+      progress: planShare(workouts, trainingState.metricsContext),
     };
   }
 

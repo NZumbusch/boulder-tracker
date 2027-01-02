@@ -167,19 +167,46 @@ export interface WeekFacts {
   };
 }
 
+function shareOf(sessions: readonly Pick<SessionFacts, "minutes" | "byImport">[]): number | undefined {
+  const planned = sessions.reduce((t, s) => t + s.minutes.planned, 0);
+  if (planned <= 0) return undefined;
+  // A session an import took the place of counts its planned minutes as done.
+  const done = sessions.reduce((t, s) => t + (s.minutes.actual ?? (s.byImport ? s.minutes.planned : 0)), 0);
+  return done / planned;
+}
+
+/**
+ * % of the plan (D3) over any set of sessions - a week, a window of weeks, one session: training minutes done /
+ * minutes planned, 0-1+; undefined when nothing is planned. The same number `weekFacts(...).planShare` gives a week.
+ */
+export function planShare(workouts: readonly Workout[], ctx: Pick<MetricsContext, "learned" | "doneByImport">): number | undefined {
+  return shareOf(
+    workouts.map((w) => {
+      const logged = w.status === "completed";
+      return {
+        byImport: !logged && ctx.doneByImport.has(w.id),
+        minutes: {
+          ...(logged ? { actual: Math.round(sessionDuration(w, ctx.learned)) } : {}),
+          planned: Math.round(estimateSessionDuration(w, ctx.learned)),
+        },
+      };
+    }),
+  );
+}
+
 /** A week's facts from its sessions (`getWorkoutsForWeek(weekId)`). */
 export function weekFacts(weekId: string, workouts: readonly Workout[], ctx: MetricsContext): WeekFacts {
   const sessions = workouts.map((w) => sessionFacts(w, ctx));
   const counts = countOutcomes(sessions);
   const done = sessions.reduce((t, s) => t + (s.minutes.actual ?? 0), 0);
-  const credit = sessions.reduce((t, s) => t + (s.byImport ? s.minutes.planned : 0), 0);
   const planned = sessions.reduce((t, s) => t + s.minutes.planned, 0);
+  const share = shareOf(sessions);
   return {
     weekId,
     sessions,
     counts: { ...counts, total: sessions.length },
     minutes: { done, planned },
-    ...(planned > 0 ? { planShare: (done + credit) / planned } : {}),
+    ...(share !== undefined ? { planShare: share } : {}),
     load: {
       done: sessions.reduce((t, s) => t + (s.load.rated ?? 0), 0),
       planned: sessions.reduce((t, s) => t + s.load.planned, 0),

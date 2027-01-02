@@ -1,8 +1,8 @@
 import { describe, it, expect } from 'vitest';
 import type { ExerciseSlot, Workout } from '../types';
 import { toUtcDayIndex } from '../dateUtils';
-import { doneShare as metricsDoneShare, countOutcomes as metricsCounts, shownLoad, weekFacts, type MetricsContext } from './facts';
-import { buildWeekRecap, planProgress } from '../planning/weekRecap';
+import { doneShare as metricsDoneShare, countOutcomes as metricsCounts, planShare, shownLoad, weekFacts, type MetricsContext } from './facts';
+import { buildWeekRecap } from '../planning/weekRecap';
 import { blockLoadTrend } from '../planning/blockOutlook';
 import { buildWeeklyHistory } from '../analytics/weekSummary';
 import { calculateWeeklyLoad } from '../analytics/loadAnalytics';
@@ -78,8 +78,10 @@ describe('one week, the same numbers everywhere', () => {
     expect(facts.load.done).toBe(calculateWeeklyLoad(week, WEEK));
   });
 
-  it.fails('Home, This week: % of the plan is minutes done / planned (1.2, D3)', () => {
-    expect(planProgress(week)).toBeCloseTo(facts.planShare!);
+  it('Home, This week: % of the plan is minutes done / planned (1.2, D3)', () => {
+    // (95 + 80 done + 45 of the run an import replaced) / 6 sessions' planned minutes
+    expect(planShare(week, ctx)).toBeCloseTo(facts.planShare!);
+    expect(facts.planShare).toBeCloseTo((95 + 80 + 45) / (90 * 5 + 45));
   });
 
   it('Analytics: the week load and the summary strip', () => {

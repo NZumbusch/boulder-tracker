@@ -9,7 +9,8 @@
   import { weekDayStrip, type DayStatus } from '../../../lib/planning/weekStatus';
   import { WEEK_DAYS } from '../../../lib/constants';
   import NoteSheet from '../../common/NoteSheet.svelte';
-  import { buildWeekRecap, planProgress } from '../../../lib/planning/weekRecap';
+  import { buildWeekRecap } from '../../../lib/planning/weekRecap';
+  import { planShare } from '../../../lib/metrics';
   import { decrementWeekId } from '../../../lib/dateUtils';
   import InfoButton from '../../common/InfoButton.svelte';
   import { joinParts } from './format';
@@ -37,7 +38,8 @@
     doneByImport: trainingState.doneByImportIds,
     learned: trainingState.learnedDurations,
   }));
-  const progress = $derived(planProgress(data.weekWorkouts));
+  // % of the plan: training minutes done / planned (D3).
+  const progress = $derived(planShare(data.weekWorkouts, trainingState.metricsContext));
   // The running week against the weekly targets, when there are any.
   const targets = $derived(trainingState.athleteProfile?.targets);
   const targetProgress = $derived.by(() => {
@@ -94,7 +96,7 @@
   {/if}
   <!-- The week's load is the rated session load, the same number History,
        Analytics and ACWR use. How much of the plan is done is a separate
-       percentage, on the plan's own (exercise-based) scale. -->
+       percentage: training minutes done / planned (lib/metrics). -->
   <div class="flex items-center justify-between gap-2 flex-wrap">
     <p class="text-body text-content tabular-nums">
       <span class="text-metric">{Math.round(recap.load)}</span>

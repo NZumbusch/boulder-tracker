@@ -11,7 +11,8 @@ import { HomeData } from "../../components/dashboard/home/homeData.svelte";
 import { getWeekId } from "../dateUtils";
 import { acwrZoneOf, buildWidgetSnapshot, readinessFactorRows, type ReadinessDetailRows, localIsoDate, sessionName, WIDGET_DAYS, type WidgetSnapshot, type WidgetWeek } from "./widgetSnapshot";
 import { weekDayStrip } from "../planning/weekStatus";
-import { buildWeekRecap, planProgress } from "../planning/weekRecap";
+import { buildWeekRecap } from "../planning/weekRecap";
+import { planShare } from "../metrics";
 import { decrementWeekId } from "../dateUtils";
 import { loggedMetrics } from "../analytics/metricValues";
 import { BODYWEIGHT_METRIC_ID } from "../constants";
@@ -45,7 +46,7 @@ function currentWeek(now: Date, home: HomeData): WidgetWeek {
     learned: trainingState.learnedDurations,
   });
   const acwr = home.acwr;
-  const progress = planProgress(workouts);
+  const progress = planShare(workouts, trainingState.metricsContext);
   return {
     strip: weekDayStrip(workouts, DAY_NAMES[now.getDay()], trainingState.doneByImportIds).map((c) => ({ status: c.status, ...(c.isToday ? { today: true as const } : {}) })),
     load: Math.round(recap.load),

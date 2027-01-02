@@ -1,6 +1,7 @@
 import type { AnalyticsCategory, ExerciseSlot, ExerciseTypeDef, ExerciseValues, Workout } from "../types";
 import { slotActualLoads } from "./load";
-import { planProgress } from "../planning/weekRecap";
+import { planShare } from "../metrics";
+import type { LearnedDurations } from "../planning/sessionDuration";
 import { slotTypeName } from "../exerciseSlot";
 import { setRows } from "../exercise/setRows";
 
@@ -23,7 +24,7 @@ export interface ExerciseReview {
 }
 
 export interface SessionReview {
-  /** Done against planned, from the exercises (the same scale as "% of the plan"). */
+  /** % of the plan (D3): training minutes done / minutes planned, as everywhere else. */
   planProgress?: number;
   exercises: ExerciseReview[];
   /** Where the load came from, biggest first. */
@@ -68,6 +69,8 @@ export function buildSessionReview(opts: {
   workouts: readonly Workout[];
   exerciseTypes: readonly ExerciseTypeDef[];
   analyticsCategories: readonly AnalyticsCategory[];
+  /** How long each exercise type takes you (`trainingState.learnedDurations`), for the planned minutes. */
+  learned: LearnedDurations;
 }): SessionReview {
   const { workout, exerciseTypes, analyticsCategories } = opts;
   const exercises = workout.exercises.map((slot) => ({ ...outcomeOf(slot), name: slotTypeName(slot, exerciseTypes as ExerciseTypeDef[]) }));
@@ -94,8 +97,9 @@ export function buildSessionReview(opts: {
     : [];
   const avgLoad = similar.length ? similar.reduce((s, w) => s + (w.loadFactor || 0), 0) / similar.length : 0;
 
+  const progress = planShare([workout], { learned: opts.learned, doneByImport: new Set() });
   return {
-    ...(planProgress([workout]) !== undefined ? { planProgress: planProgress([workout]) } : {}),
+    ...(progress !== undefined ? { planProgress: progress } : {}),
     exercises,
     categories,
     ...(similar.length && avgLoad > 0 ? { similar: { count: similar.length, name: workout.notes!.trim(), avgLoad, loadChange: ((workout.loadFactor || 0) / avgLoad - 1) * 100 } } : {}),

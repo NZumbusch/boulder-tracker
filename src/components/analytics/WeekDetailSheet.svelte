@@ -1,7 +1,7 @@
 <script lang="ts">
   import { sheetDrag } from '../../lib/ui/sheetDrag';
   import { workoutPlannedLoad } from '../../lib/analytics/load';
-  import { planProgress } from '../../lib/planning/weekRecap';
+  import { planShare } from '../../lib/metrics';
   /**
    * Tap a column on the Load chart: everything about that week (or month,
    * in the year view) in one sheet - sessions planned and done, load against
@@ -66,8 +66,8 @@
     bucket.weekIds.flatMap((id) => trainingState.getWorkoutsForWeek(id)).slice().sort((a, b) => orderOf(a) - orderOf(b)),
   );
   const done = $derived(sessions.filter((w) => w.status === 'completed'));
-  /** Logged vs planned work (from the exercises) - like Home's This Week, not rated load against a plan estimate. */
-  const progress = $derived(planProgress(sessions));
+  /** % of the plan: training minutes done / planned (D3), like Home's This Week. */
+  const progress = $derived(planShare(sessions, trainingState.metricsContext));
 
   const stats = $derived(windowStats({ workouts: trainingState.workouts, dailyMetrics: trainingState.dailyMetrics, outdoorAscents: trainingState.outdoorAscents, learned: trainingState.learnedDurations }, span));
   const bodyweight = $derived.by(() => {

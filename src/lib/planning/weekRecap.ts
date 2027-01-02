@@ -3,7 +3,6 @@ import { decrementWeekId, getWeekDates, getWeekId } from "../dateUtils";
 import { buildWeeklyHistory } from "../analytics/weekSummary";
 import { isSkippedWorkout, missedWorkouts } from "./weekStatus";
 import { parseFontGrade } from "../analytics/grades";
-import { workoutPlannedLoad, workoutActualLoad } from "../analytics/load";
 import { type LearnedDurations } from "./sessionDuration";
 
 const DAY_NAMES: DayOfWeek[] = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
@@ -16,23 +15,6 @@ const DAY_NAMES: DayOfWeek[] = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thu
  */
 export function recapWeekId(asOf: Date): string {
   return decrementWeekId(getWeekId(asOf));
-}
-
-/**
- * How much of a week's planned work is done, 0-1+ (above 1 = more than
- * planned). Both sides use the exercise-based estimate (duration x planned
- * intensity): what the completed sessions logged, against what every
- * session of the week planned - so it's a fair comparison, unlike the
- * rated session load, which comes from after-session ratings. `undefined`
- * when nothing is planned.
- */
-export function planProgress(workouts: Workout[]): number | undefined {
-  const planned = workouts.reduce((sum, w) => sum + workoutPlannedLoad(w.exercises, w.groups), 0);
-  if (planned <= 0) return undefined;
-  const done = workouts
-    .filter((w) => w.status === "completed")
-    .reduce((sum, w) => sum + workoutActualLoad(w.exercises, w.groups), 0);
-  return done / planned;
 }
 
 export interface WeekRecap {

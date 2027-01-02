@@ -50,7 +50,7 @@ export interface PlanPdfWeek {
   note?: string;
   sessions: PlanPdfSession[];
   plannedLoad: number;
-  /** 0-1+, logged vs planned work (see `planProgress`), when anything is planned. */
+  /** 0-1+, % of the plan: training minutes done / planned (`planShare`), when anything is planned. */
   progress?: number;
 }
 

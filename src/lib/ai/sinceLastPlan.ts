@@ -1,7 +1,7 @@
 import type { Workout } from "../types";
 import { decrementWeekId, getWeekId } from "../dateUtils";
 import { isSkippedWorkout, workoutDay, isoDayIndex } from "../planning/weekStatus";
-import { planProgress } from "../planning/weekRecap";
+import { planShare } from "../metrics";
 import { WEEK_DAYS } from "../constants";
 import { blockInputsFrom, buildInsights, type InsightInputs } from "../analytics/insights";
 import { blockReviewLines, blockToReview, buildBlockReview } from "../analytics/blockReview";
@@ -30,7 +30,7 @@ export interface SinceLastPlanOptions {
   share?: { readinessMetrics?: boolean; outdoorAscents?: boolean };
 }
 
-function weekLine(weekId: string, sessions: Workout[], running: boolean, todayIndex: number, previousLoad?: number): string {
+function weekLine(weekId: string, sessions: Workout[], running: boolean, todayIndex: number, inputs: Pick<InsightInputs, "learned" | "doneByImport">, previousLoad?: number): string {
   const done = sessions.filter((w) => w.status === "completed");
   const left = sessions.filter((w) => w.status === "planned" && !isSkippedWorkout(w));
   const missed = left.filter((w) => {
@@ -39,13 +39,13 @@ function weekLine(weekId: string, sessions: Workout[], running: boolean, todayIn
     return d !== undefined && isoDayIndex(d) < todayIndex;
   });
   const load = done.reduce((s, w) => s + (w.loadFactor || 0), 0);
-  const progress = planProgress(sessions);
+  const progress = planShare(sessions, inputs);
   const parts = [
     `${done.length} of ${done.length + left.length} sessions done${running ? " so far" : ""}`,
     missed.length ? `${missed.length} missed (${missed.map((w) => w.notes || "Session").slice(0, 4).join(", ")})` : undefined,
     `load ${n0(load)}`,
     previousLoad && previousLoad > 0 && !running ? `${load >= previousLoad ? "+" : "-"}${Math.abs(Math.round((load / previousLoad - 1) * 100))}% vs the week before` : undefined,
-    progress !== undefined ? `${Math.round(progress * 100)}% of the planned work` : undefined,
+    progress !== undefined ? `${Math.round(progress * 100)}% of the planned training minutes` : undefined,
   ].filter(Boolean);
   return `- ${weekNo(weekId)}${running ? " (this week, running)" : ""}: ${parts.join(" · ")}`;
 }
@@ -74,7 +74,7 @@ export function buildSinceLastPlan({ inputs, changeLog, share }: SinceLastPlanOp
     .filter((w) => w.sessions.length > 0);
   if (weeks.length) {
     out.push("", "How the recent weeks went against their plans:");
-    for (const w of weeks) out.push(weekLine(w.id, w.sessions, w.id === thisWeek, todayIndex, loadOf(decrementWeekId(w.id))));
+    for (const w of weeks) out.push(weekLine(w.id, w.sessions, w.id === thisWeek, todayIndex, inputs, loadOf(decrementWeekId(w.id))));
   }
 
   const ended = inputs.blocks ? blockToReview(inputs.blocks, inputs.asOf) : undefined;

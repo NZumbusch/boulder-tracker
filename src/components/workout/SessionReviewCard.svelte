@@ -1,7 +1,7 @@
 <script lang="ts">
   /**
-   * A finished session against its plan: how much of the planned work was
-   * done, which exercises differed and how, where the load came from, and
+   * A finished session against its plan: how much of the planned time it
+   * took (training minutes done / planned), which exercises differed and how, where the load came from, and
    * how it compares with the last sessions of the same name. See
    * `lib/analytics/sessionReview.ts`.
    */
@@ -12,7 +12,7 @@
 
   let { workout }: { workout: Workout } = $props();
 
-  const review = $derived(buildSessionReview({ workout, workouts: trainingState.workouts, exerciseTypes: trainingState.exerciseTypes, analyticsCategories: trainingState.analyticsCategories }));
+  const review = $derived(buildSessionReview({ workout, workouts: trainingState.workouts, exerciseTypes: trainingState.exerciseTypes, analyticsCategories: trainingState.analyticsCategories, learned: trainingState.learnedDurations }));
   let open = $state(false);
   const differing = $derived(review.exercises.filter((e) => e.outcome !== 'asPlanned' && e.outcome !== 'unmeasured'));
   const n0 = (v: number) => Math.round(v).toLocaleString();
@@ -21,7 +21,7 @@
   const TONE: Record<ExerciseOutcome, string> = { asPlanned: '', less: 'text-status-caution', more: 'text-status-good', skipped: 'text-content-subtle', extra: 'text-primary', unmeasured: '' };
   const summary = $derived(
     [
-      review.planProgress !== undefined ? `${Math.round(review.planProgress * 100)}% of the planned work` : undefined,
+      review.planProgress !== undefined ? `${Math.round(review.planProgress * 100)}% of the planned time` : undefined,
       review.similar ? `load ${signed(review.similar.loadChange)} on your last ${review.similar.count} “${review.similar.name}”` : undefined,
     ].filter(Boolean).join(' · '),
   );

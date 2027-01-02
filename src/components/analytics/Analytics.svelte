@@ -38,7 +38,7 @@
   import { parseFontGrade } from '../../lib/analytics/grades';
   import AdherencePanel from './AdherencePanel.svelte';
   import { adherenceBreakdown, countOutcomes } from '../../lib/analytics/adherence';
-  import { planProgress } from '../../lib/planning/weekRecap';
+  import { planShare } from '../../lib/metrics';
   import { toUtcDayIndex } from '../../lib/dateUtils';
   import { buildBuckets, bucketOfDay, dayToX, ANALYTICS_RANGES, RANGE_LABELS } from '../../lib/analytics/range';
   import { windowStats, comparisonSpans } from '../../lib/analytics/windowSummary';
@@ -356,7 +356,7 @@
         id: bucket.id,
         label: bucket.label,
         totalLoad: columns[i].load,
-        planProgress: planProgress(columns[i].workouts),
+        planProgress: planShare(columns[i].workouts, trainingState.metricsContext),
         plannedLoad: columnPlannedLoad(columns[i].workouts),
         categories: columns[i].categories,
         completedCategories: columns[i].completedCategories,
@@ -373,14 +373,14 @@
   const weekLabels = $derived(Object.fromEntries(buckets.map((b) => [b.id, b.label])));
   const acwrResults = $derived(calculateAcwrForBuckets(trainingState.workoutsForLoad, buckets, today));
   // How much of the plan is done, per column and over the window so far -
-  // logged vs planned work, both from the exercises (see `planProgress`),
-  // the same measure as Home's This Week. Weeks still ahead are left out of
+  // training minutes done / planned (`planShare`, D3), the same measure as
+  // Home's This Week. Weeks still ahead are left out of
   // the window figure, or a plan running into the future would pull it down.
   const planDone = $derived.by(() => {
     const perColumn: Record<string, number> = {};
     for (const w of chartData.weeks) if (w.planProgress !== undefined) perColumn[w.id] = w.planProgress;
     const soFar = buckets.flatMap((b) => b.weekIds).filter((id) => id <= trainingState.currentWeekId);
-    return { perColumn, window: planProgress(soFar.flatMap((id) => trainingState.getWorkoutsForWeek(id))) };
+    return { perColumn, window: planShare(soFar.flatMap((id) => trainingState.getWorkoutsForWeek(id)), trainingState.metricsContext) };
   });
 
   // --- Done vs Missed: what became of the planned sessions, per column and over the window (`lib/analytics/adherence`).

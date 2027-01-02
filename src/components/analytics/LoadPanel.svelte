@@ -49,11 +49,10 @@
     /** The readout's "Details" was pressed - Analytics opens the column's sheet. */
     onSelect: (index: number) => void;
     /**
-     * How much of each column's plan is done, per column id - logged vs
-     * planned work from the exercises, like Home's This Week. There is no
-     * target line: the bars are rated load, a different scale from the
-     * plan's estimate, and drawing one against the other made a week done
-     * in full look ~25 % short.
+     * How much of each column's plan is done, per column id - training
+     * minutes done / planned (`planShare`, D3), like Home's This Week. The
+     * planned load is the bars' outline (same scale); this is a percentage
+     * of time, so it gets no line of its own against the bars.
      */
     planDone: Record<string, number>;
     /** The same over the window so far. */
@@ -343,7 +342,7 @@
 
   <!-- Always there ("–" with nothing completed) so the card keeps its height while paging. -->
   <p class="text-caption text-content-subtle relative z-10">
-    Plan: <span class="text-content tabular-nums">{windowPlanDone !== undefined ? `${Math.round(windowPlanDone * 100)}%` : '–'}</span> of the planned work done so far
+    Plan: <span class="text-content tabular-nums">{windowPlanDone !== undefined ? `${Math.round(windowPlanDone * 100)}%` : '–'}</span> of the planned minutes done so far
   </p>
 
   <ChartTable

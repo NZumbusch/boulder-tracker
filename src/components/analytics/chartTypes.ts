@@ -5,7 +5,7 @@ export interface ChartWeek {
   label: string;
   /** Rated session load - the load History, Home and ACWR use. */
   totalLoad: number;
-  /** How much of the column's planned work is logged (see `planProgress`); undefined with nothing planned. */
+  /** % of the plan: training minutes done / planned (`planShare`, D3); undefined with nothing planned. */
   planProgress?: number;
   /** Planned load (an estimate from the plan's exercises, its own scale): drawn as an outline, never compared with `totalLoad`. */
   plannedLoad?: number;

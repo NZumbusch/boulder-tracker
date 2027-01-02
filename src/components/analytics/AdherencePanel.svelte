@@ -2,7 +2,7 @@
   /**
    * Done vs Missed: what became of the planned sessions in the window. Per column a bar of done / skipped / missed
    * sessions (upcoming ones left out), and below it - in a pane of its own, not on a second axis - how much of the
-   * planned work was done ("% of the plan", the same measure Rolling Load and Home use). Then the window's totals and
+   * planned training minutes were done ("% of the plan", the same measure Rolling Load and Home use). Then the window's totals and
    * where the misses fall: by weekday and by session. The counting rules are in `lib/analytics/adherence.ts`.
    */
   import type { ChartData } from './chartTypes';
@@ -108,7 +108,7 @@
 
     <!-- % of the plan, a pane of its own (0-100%), so no second axis shares the bars. -->
     <div class="mt-2">
-      <p class="text-caption text-content-subtle">% of the planned work done</p>
+      <p class="text-caption text-content-subtle">% of the planned minutes done</p>
       <div class="relative h-12 mt-1">
         <div class="absolute inset-x-0 top-0 border-t border-dashed border-border" aria-hidden="true"></div>
         <span class="absolute right-0 -top-0.5 -translate-y-full text-caption text-content-subtle tabular-nums" aria-hidden="true">100%</span>
