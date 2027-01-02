@@ -557,3 +557,95 @@ signing or `versionCode`.
   above a recap that says "Down 72% vs the week before" (the alert is the load ratio's ramp for an earlier week and
   does not say which); the recap can print "−0 on the week before" for weight; the real backup's doubled past week
   (the one Nathan chose to keep, 2026-11-30) reads as mostly missed in the recap.
+- 2027-01-02: **Stage 2 built** (same branch, not on `main`, not pushed), one commit per item (2.1-2.23) plus four
+  from Nathan's answers and the notes seen in stage 1 (week recap, spike alert, Analytics week dates, a test pinning
+  the old-load note) and one for the scripts. Checked: `npm test` (336 files, 3074 passed, 21 skipped; the same two
+  unhandled sandbox errors, plus localforage in the private test), svelte-check clean, `npm run build`. The real
+  backup through `realBackup.private.test.ts`, with a stage 2 block that asserts without printing (no "−0" in twelve
+  weeks of recaps, spike alerts name their week, every week note reads as blocks, no "undefined"/"NaN" in the value
+  lines). Headless at 360 and 400 px, light and dark, example data: Home, Plan, Log, History, Analytics and Settings
+  show no NaN/undefined, no sideways overflow, none of the retired words and no page errors; each item looked at on
+  its screen (year grid, weather offline, metrics from Garmin, Alerts and Needs a look, findings menu, heatmap,
+  session viewer, week note, Settings root, AI Coach tabs, the tapped readout). Accessibility snapshots: Alerts
+  (the Housekeeping row is one button, no "Note:") and the pain check-in (a group "How is it today?" with four
+  buttons and their pressed state). e2e: `session-rows` 32/32, `breaks` 38/38, `logged` 19/19, `phases` 26/26,
+  `escape` 11/11, `autostart` 18/18, `habits` 69/69 (it failed four checks once while the test suite ran beside it,
+  then passed alone), `phase-timeline-touch` 6/6 after its script followed the "Phases" rename. **Not done**:
+  anything on a phone (long-press peeks and holds were only tried with emulated touch), Health Connect's Import, a
+  real offline state (the offline views were driven through the stores).
+
+  Nathan's answers, folded in:
+  - Analytics week labels: the axis keeps "W49"; the tapped readout and the chart tables name the week by its dates
+    (a month column by its name and year) - `columnName` in `lib/analytics/range`.
+  - The old-load-formula note stays whenever an old-formula load is in view, also on charts wholly before
+    2 Jan 2027 (it already did; now a test says so).
+  - The load-spike alert says which week it means ("Last week (dates): load spiked 12% on the week before ...";
+    "week-over-week" is gone from the text); the week recap says "the same as the week before" where it printed "−0".
+
+  Judgment calls (overrule any):
+  1. 2.3: the reusable kind (Strength, Deload) is a "phase type" / "kind of phase" where the two must be told apart; a
+     dated run is "a phase". Old migrations keep "Training Block" (a default name written into old data).
+  2. 2.4: cadence is minutes per problem everywhere the app uses it (timer, AI contract); the editor said "boulders or
+     routes / min". The label now says "Pace (minutes per problem)" and the viewer "a problem every 4m". No data
+     changed. "Difficulty/RPE" → "RPE".
+  3. 2.4: a hold's count and time read as one ("2 × 20 s": reps, or sets when there are no reps); with both sets and
+     reps, "3 sets · 2 × 20 s". Per-set lists stay as they are.
+  4. 2.5: History's letter for the whole-body rating is W (was S for systemic); the CSV export's column is "Whole Body
+     Fatigue". The rating sheet shows each area's colour as a dot (the letters stay where ratings are listed). The
+     stored key stays `systemic`.
+  5. 2.6: besides the words, the other marks of "not saved yet" went too (the dashed dot in Plan's day strip, the
+     cloud icon in the viewer and on the Log screen, the quieter look of such rows in Plan, Home's Today and the Log
+     screen). The calendar's softer fill for them stays: that is part of the calendar's look, a stage 3 question.
+  6. 2.9: where the clock did not run, the training time says where its first number came from instead: "45m saved"
+     (the session had a time, e.g. a live session older than the recorded stretches) or "1h 30m estimated" (from its
+     exercises), with "was …" / "estimate was … — reset".
+  7. 2.11: the year grid is split by year, each with its label above its cells; a cell's year is its ISO week-year
+     (week 53 of 2026 sat under 2027: the year came from a date in the week, not the week). The number shows on the
+     picked week, this week, on hover and while a finger holds a cell (the tooltip shows too, with the dates; a hold
+     does not select). The legend wraps (three rows at 400 px on the example data) instead of scrolling sideways.
+  8. Plan's week card: this week's dates go on their own line under "This week" (inline, they wrapped and left a "·"
+     leading the line at 400 px).
+  9. 2.12: when the home weather and every crag are offline, the Weather card is the one line and the Crags card stays
+     away; with only the crags offline (or the Weather card hidden), the Crags card is a line "Crag weather offline ·
+     Retry". A crag row that is offline while others load says "offline", with one Retry under the list.
+  10. 2.13: a metric "has a source" when its newest reading came from an import (typing one by hand makes it yours
+     again). Its row keeps a small pencil beside Import, so a value can still be typed. Import runs Health Connect
+     where it is switched on; otherwise it opens the page that imports (Import activities for a Garmin export, the
+     Health Connect page). The grouped alert gives the freshest of the source's quiet metrics ("Garmin data is 6 days
+     old") and opens the import for Garmin.
+  11. 2.15: housekeeping = a backup to make, data gone quiet (per metric or per source) and Garmin imports to refresh;
+     "rate this session" stays on Home (it is about training). Home shows them as one row ("Housekeeping: <the one
+     alert>" or "N things · in Settings") that opens Settings → Sync & backup, which lists them under "Needs a look"
+     with their actions. The Alerts count is the rows shown. An alert that opens the import page now has its chevron
+     and is tappable (it was not).
+  12. 2.16: a finding is hidden from a long-press (or right-click) menu that also offers to open its chart; a finding
+     that opens nothing gets a "…" (its one icon). A line under the list says "Hold a finding to hide it." so the
+     gesture can be found.
+  13. 2.17: the card's sentence gives the gap between the better and the worse third ("about 6% better after … than
+     after …"), not each third against your usual, and drops the typical values; the AI's version (`describeFinding`)
+     keeps the numbers, with "0 %" instead of "−0 %".
+  14. 2.18: the shades always compare a day with your training days over the past year (quarters), whatever the range,
+     so "hard" means the same at 4 weeks and at a year; the legend names the five shades (rest, light, moderate, hard,
+     very hard) instead of giving load numbers. At 1Y the cells are small again on a phone (the reason the card had
+     defaulted to 6 months); month labels thin out to every other month there.
+  15. 2.19: `PainIssue.shortName` is an optional field with no data bump (nothing validates issue fields; an older app
+     on another device keeps it unless it edits that issue). It is used only for the Pain timeline's row names (up to
+     16 characters); the full name stays in the readout, the tooltip and for screen readers. The name column grew from
+     80 to 96 px; names still wrap to at most two lines.
+  16. 2.20: the "?" next to Log as text is always there (not tied to the Help buttons preference, as "setting-free"
+     asks) and toggles the same line the first open shows. Every exercise reads as one line (no more grid for
+     long/many values); the line truncates and the chevron opens the labelled grid under it. Folded notes leave blank
+     lines out so three lines hold words; "more" only when the text is really cut (measured). Live-session notes are
+     not clamped (the viewer only). Re-rate became an icon button so "Whole body" fits at 360 px (folded into 2.5).
+  17. 2.21: the read mode reads a small, safe subset - blank-line paragraphs, "- / * / •" bullets, "1." items, "#"
+     headings, **bold** - as plain Svelte text (no HTML). It applies to every note that uses the shared sheet (week,
+     phase and goal notes). "Clear note" in the "…" menu is a sheet whose row says the text cannot be brought back, so
+     there is no second "are you sure?". Cancel while editing goes back to reading (asking first if there is typing to
+     lose); Save still closes the sheet. An empty note opens straight into the editor, without raising the keyboard.
+  18. 2.22: with the drawer or rail Settings was already the highlighted row; the one change is that, with the bottom
+     bar (no Settings tab), the Settings root no longer has an arrow back Home. Its title sits where the tabs' titles
+     sit; the bar's tabs lead away and phone Back still goes Home. No tab is lit while on Settings with the bottom bar
+     (there is none to light).
+  19. 2.23: AI Coach tabs are one short word each - Plan · Analyse · Context · Tidy · Food - sized to their words (no
+     truncating); the title under "AI Coach" keeps the full name ("Change your plan", "Tidy your data") and each tab
+     has it as a tooltip. Fits at 320 px too.

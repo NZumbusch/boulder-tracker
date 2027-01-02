@@ -671,3 +671,24 @@ The Java was never compiled or run (no Android SDK in the cloud session); the re
 - 46.8 Done sessions: Plan rows and the calendar show the minutes a live session took and the time it really started (not the planned 18:30); the phone calendar event starts there too.
 - 46.9 Phase: History's phase label and filter follow the day a session was done (a session done the first day of a new phase shows the new phase).
 - 46.10 Old load: Analytics → Rolling load, the Phase card and the Block review show "Sessions before 2 Jan 2027 use the old load formula." while an older rated session is in view; the load info (?) says the same.
+
+## 47. UX overhaul stage 2: words and small UI fixes (2027-01-02, branch `ccr-970a6c28-9ukft6`)
+
+- 47.1 Words: Home's pencil says "Log…" (its sheet too); the viewer's text log is "Log as text"; the nav says "Log"; Plan, Home, History and Settings say "phase", never "block"; tests are "Record a test" everywhere; a session's texts are "Name", "Plan" and "How it went".
+- 47.2 Planned values read as words in the viewer and PDF: "RPE 6", "2 × 20 s", "a problem every 4m" (not "cadence" / "difficulty/rpe").
+- 47.3 Areas: "Fingers · Arms · Core · Whole body" with the letters F A C W in History, the rating sheet (colour dots), Recent activity and the viewer; "Whole body" is not cut off at 360 px.
+- 47.4 Plan rows, Home's Today and the Log screen have no "not saved yet" and no cloud icon.
+- 47.5 Rating sheet: "How was it?", Save; RPE 9 is "Very, very hard"; "on the clock" only after a live clock, else "saved" or "estimated".
+- 47.6 Pain check-in: all four buttons look the same until one is chosen; a screen reader hears a group "How is it today?" with four buttons and their pressed state.
+- 47.7 Plan → Year: each year has its label above its weeks; week 53 of 2026 sits under 2026; numbers show on this week, the picked week, hover and a held finger (which does not select); the legend wraps.
+- 47.8 Offline (airplane mode): Home shows one line "Weather offline · Retry" and no Crags card; with only crags offline, one line for them.
+- 47.9 Metrics: a metric imported from Garmin/Health Connect shows "from Garmin · last …" with Import and a pencil; several quiet Garmin metrics make one "Garmin data is N days old" alert.
+- 47.10 Habits: with none set up there is no Habits card on Home; Get started offers habits (optional).
+- 47.11 Alerts: the count is the rows shown; a backup reminder or quiet data collapses into one Housekeeping row that opens Settings → Sync & backup → "Needs a look"; no "Note:" read out.
+- 47.12 Analytics: hold a finding for its menu (Open…, Hide this finding); a finding that opens nothing has "…". Best sessions are one sentence each, never "−0 %". Training days follows 4W/3M/6M/1Y, legend in words. Pain timeline names have room; a short name set on an issue is used there.
+- 47.13 Session viewer: the log hint shows the first time only, the "?" brings it back; each exercise is one line, a tap opens the labelled values; long Plan / How it went / exercise notes fold to three lines with "more".
+- 47.14 Week note (also phase and goal notes): opens to read with paragraphs and lists, Edit under it; editing uses the full height; Clear note is in the "…" menu; Cancel goes back to reading.
+- 47.15 Settings with the bottom bar: no back arrow at its top (its pages keep theirs); with drawer/rail Settings is the highlighted row.
+- 47.16 AI Coach: the tabs read Plan · Analyse · Context · Tidy · Food, none cut off at 360 px.
+- 47.17 The load-spike alert starts "This week (dates):" or "Last week (dates):"; the week recap never says "−0 on the week before".
+- 47.18 Analytics: tapping a week in a chart shows its dates in the readout; the table under the chart names weeks by dates; the axis keeps "W49".
