@@ -173,4 +173,14 @@ describe("clearWeekData", () => {
     await storage.clearWeekData(WEEK);
     expect((await storage.getWorkouts()).map((w) => w.id)).toEqual(["keep"]);
   });
+
+  it("clears what the week shows: a session done here but planned elsewhere goes, one done elsewhere stays", async () => {
+    const doneOn = (weekId: string, id: string, date: string): Workout => ({ ...stored(weekId, id, "completed"), date });
+    const fromBefore = provisionalWorkoutId("2026-W24", "tpl2");
+    seed({ workouts: [doneOn("2026-W24", fromBefore, weekMondayIso(WEEK)), doneOn(WEEK, "later", weekMondayIso("2026-W26"))] });
+    await storage.clearWeekData(WEEK);
+    expect((await storage.getWorkouts()).map((w) => w.id)).toEqual(["later"]);
+    // ...and it does not come back as a planned session in the week before.
+    expect(await storage.getDismissedSessions()).toEqual([dismissal(fromBefore, "2026-W24")]);
+  });
 });

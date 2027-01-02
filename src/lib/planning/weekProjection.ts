@@ -115,8 +115,9 @@ export function projectWeekWorkouts(ctx: WeekProjectionContext, weekId: string):
 }
 
 /**
- * What the app shows for a week: its stored sessions (planned and
- * completed) plus the ones its phases still project.
+ * A week as its plan has it: its stored sessions (planned and completed)
+ * plus the ones its phases still project. What the app shows also moves a
+ * done session to the week it was done (`applyPlanBsToWeek`).
  */
 export function effectiveWorkoutsForWeek(ctx: WeekProjectionContext, weekId: string): Workout[] {
   return [...ctx.workouts.filter((w) => w.weekId === weekId), ...projectWeekWorkouts(ctx, weekId)];

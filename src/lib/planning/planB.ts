@@ -1,3 +1,4 @@
+import { sessionWeek } from "./sessionDay";
 import type { DayOfWeek, PlanAlternative, PlanBChange, PlanBOccurrence, PlanBTag, PlanSide, Workout, WorkoutTemplate } from "../types";
 import { WEEK_DAYS } from "../constants";
 import { getWeekDates, getWeekId, incrementWeekId } from "../dateUtils";
@@ -128,6 +129,8 @@ export interface PlanBContext {
   alternatives: PlanAlternative[];
   /** A week's sessions before any Plan B: stored, or projected from its phase. */
   baseWeek: (weekId: string) => Workout[];
+  /** Done sessions of this week that the plan had in another one (`doneFromOtherWeeks`): they count here. */
+  doneElsewhere?: (weekId: string) => Workout[];
   /** The block a virtual Plan B session in `weekId` belongs to. */
   blockIdForWeek?: (weekId: string) => string | undefined;
 }
@@ -243,9 +246,20 @@ export interface PlanBWeek {
 
 /**
  * Applies every Plan B touching `weekId` to its sessions. With no Plan B
- * there, `shown` and `active` are just the week's own sessions.
+ * there, `shown` and `active` are just the week's own sessions. Done sessions
+ * are in the week they were done.
  */
 export function applyPlanBsToWeek(ctx: PlanBContext, weekId: string): PlanBWeek {
+  const plan = planOfWeek(ctx, weekId);
+  // A done session counts in the week it was done (D25): those done elsewhere leave, those of another week's plan come in.
+  const arrived = ctx.doneElsewhere?.(weekId) ?? [];
+  if (arrived.length === 0 && plan.shown.every((w) => sessionWeek(w) === weekId)) return plan;
+  const rehome = (list: Workout[]) => [...list.filter((w) => sessionWeek(w) === weekId), ...arrived];
+  return { shown: rehome(plan.shown), active: rehome(plan.active), occurrences: plan.occurrences };
+}
+
+/** A week as its plan has it: every session planned for it, whenever it was done - what "copy week" copies. */
+export function planOfWeek(ctx: PlanBContext, weekId: string): PlanBWeek {
   const base = ctx.baseWeek(weekId);
   const touching = occurrencesTouchingWeek(ctx.alternatives, weekId);
   if (touching.length === 0) return { shown: base, active: base, occurrences: [] };

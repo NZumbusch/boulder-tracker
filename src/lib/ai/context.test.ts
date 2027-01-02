@@ -1,3 +1,4 @@
+import { weekDayIsos } from "../dateUtils";
 import { describe, it, expect } from "vitest";
 import type {
   AnalyticsCategory,
@@ -146,7 +147,7 @@ describe("buildRecentWorkouts", () => {
 
 describe("buildWeeklyHistory", () => {
   const w = (weekId: string, over: Partial<Workout> = {}) =>
-    makeWorkout({ status: "completed", date: "2026-08-01", weekId, loadFactor: 100, ...over });
+    makeWorkout({ status: "completed", date: weekDayIsos(weekId)[2], weekId, loadFactor: 100, ...over });
 
   it("gives one line per week, including weeks with nothing logged, oldest first", () => {
     const result = buildWeeklyHistory([w("2026-W35"), w("2026-W35"), w("2026-W37")], exerciseTypes, analyticsCategories, ["2026-W35", "2026-W36", "2026-W37"], undefined, { learned: NO_LEARNED });
@@ -368,7 +369,7 @@ describe("buildAIContextProfile", () => {
     exerciseTypes,
     analyticsCategories,
     phaseDefs,
-    workouts: [makeWorkout({ status: "completed", date: "2026-09-01", weekId: "2026-W25" })],
+    workouts: [makeWorkout({ status: "completed", date: "2026-06-16", weekId: "2026-W25" })],
     benchmarks: [{ id: "b1", typeId: "t1", type: "Max Hang", value: 10, unit: "kg", date: "2026-06-20", weekId: "2026-W25" }],
     trainingBlocks: [{ id: "tb1", name: "Block", phaseId: "phase-1", startDate: "2026-06-15", endDate: "2026-06-21" }],
     goals: [{ id: "e1", kind: "competition", name: "Comp", date: "2026-12-01" }],

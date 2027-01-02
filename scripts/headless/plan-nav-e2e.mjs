@@ -113,6 +113,36 @@ ok(await inView('e2e-comp'), 'and it opens the goal too'); await app.click('Back
 await app.go('home', 1200);
 ok(await ev(`/next goal · (today|tomorrow|in \\d+ days|day \\d+ of \\d+)/i.test(document.body.innerText)`), 'Home counts down in the card title');
 
+// --- 3.4 done on another day: on the day it happened, with a faint line where it was planned ---
+// Board: planned Monday, done Wednesday. Hangs: planned for last week's Friday, done this Tuesday.
+await S(`const { weekDayIsos, decrementWeekId } = await import('/src/lib/dateUtils.ts'); const w = s.currentWeekId, prev = decrementWeekId(w), d = weekDayIsos(w);
+  const base = { status: 'completed', exercises: [], loadFactor: 111, actualDuration: 60, plannedDuration: 60, startTime: '18:00' };
+  await s.saveWorkoutQuiet({ ...base, id: 'e2e-board', weekId: w, dayOfWeek: 'Monday', notes: 'Moved board', date: d[2] + 'T18:00:00' });
+  await s.saveWorkoutQuiet({ ...base, id: 'e2e-hangs', weekId: prev, dayOfWeek: 'Friday', notes: 'Late hangs', date: d[1] + 'T18:00:00' });
+  s.selectedWeekId = w`);
+const dayOf = (id) => ev(`document.querySelector('[data-session-id="${id}"]')?.closest('[id^=plan-day-]')?.id`);
+for (const width of [360, 400]) {
+  await app.resize(width, 860); await app.go('home'); await app.go('plan', 1300); await app.click('Weeks'); await S('s.selectedWeekId = s.currentWeekId'); await sleep(500);
+  ok((await dayOf('e2e-board')) === 'plan-day-Wednesday', `${width}: the done session is on the day it happened`);
+  ok(await ev(`(()=>{const b=document.querySelector('#plan-day-Monday [data-moved="e2e-board"]'); return !!b&&/Moved board\\s*· moved to Wed$/.test(b.textContent.trim())&&b.lastElementChild.getBoundingClientRect().right<=b.getBoundingClientRect().right+1})()`), `${width}: its planned day says "moved to Wed"`);
+  ok(!(await overflow()), `${width}: no sideways scroll`);
+}
+ok((await dayOf('e2e-hangs')) === 'plan-day-Tuesday', 'a session of last week done this week counts here');
+ok(await S(`const { decrementWeekId } = await import('/src/lib/dateUtils.ts'); return !s.getWorkoutsForWeek(decrementWeekId(s.currentWeekId)).some(w=>w.id==='e2e-hangs')`), 'and no longer in the week it was planned for');
+await S(`const { decrementWeekId } = await import('/src/lib/dateUtils.ts'); s.selectedWeekId = decrementWeekId(s.currentWeekId)`); await sleep(600);
+ok(await ev(`/moved to Tue/.test(document.querySelector('#plan-day-Friday [data-moved="e2e-hangs"]')?.textContent??'')`), "last week's Friday says where it went");
+await ev(`document.querySelector('[data-moved="e2e-hangs"]').click()`); await sleep(700);
+ok(await S('return s.selectedWeekId === s.currentWeekId') && await ev(`(()=>{const r=document.querySelector('[data-session-id="e2e-hangs"]')?.getBoundingClientRect(); return !!r&&r.top>0&&r.bottom<innerHeight})()`), 'a tap goes to the session in its own week');
+await app.click('Calendar');
+for (const grid of [false, true]) {
+  await S(`s.setTunable('plan.weekListOnPhone', ${!grid}); s.setTunable('plan.weekAgenda', false)`); await sleep(900);
+  const what = grid ? 'hour grid' : 'list';
+  ok(await ev(`document.querySelectorAll('[data-moved="e2e-board"]').length`) === 1 && await ev(`document.querySelectorAll('[data-session-id="e2e-board"]').length`) === 1, `calendar ${what}: one session, one outline where it was planned`);
+  await ev(`document.querySelector('[data-moved="e2e-board"]').click()`); await sleep(500);
+  ok(await ev(`document.querySelector('[data-session-id="e2e-board"]')?.classList.contains('plan-flash')`), `calendar ${what}: a tap flashes the real one`);
+}
+await S(`s.setTunable('plan.weekListOnPhone', true)`); await app.click('Weeks');
+
 ok(app.errors.filter((e) => e.startsWith('EXC')).length === 0, `no page errors ${app.errors.filter((e) => e.startsWith('EXC')).join(' | ')}`);
 console.log(`${passes} passed, ${fails.length} failed`);
 app.close();

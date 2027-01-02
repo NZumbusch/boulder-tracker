@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { doneDay } from '../../lib/planning/sessionDay';
   import { sheetDrag } from '../../lib/ui/sheetDrag';
   import { workoutPlannedLoad } from '../../lib/analytics/load';
   import { planShare } from '../../lib/metrics';
@@ -63,7 +64,8 @@
 
   /** Sort key: a completed session by its date, a planned one by its week and weekday. */
   function orderOf(w: Workout): number {
-    if (w.date) return toUtcDayIndex(w.date) * 10;
+    const done = doneDay(w);
+    if (done !== null) return done * 10;
     const weekIndex = bucket.weekIds.indexOf(w.weekId);
     const dayIndex = w.dayOfWeek ? DAY_ORDER.indexOf(w.dayOfWeek) : 6;
     return (bucket.startDay + weekIndex * 7 + dayIndex) * 10 + 1;
@@ -91,9 +93,8 @@
   const pain = $derived(trainingState.painLogs.filter((p) => inSpan(p.date)));
 
   function sessionDay(w: Workout): string {
-    if (w.date) {
-      return formatDay(w.date, { weekday: 'short' });
-    }
+    const done = doneDay(w);
+    if (done !== null) return formatDay(dayIndexToIso(done), { weekday: 'short' });
     return w.dayOfWeek ? w.dayOfWeek.slice(0, 3) : '–';
   }
   function open(w: Workout) {

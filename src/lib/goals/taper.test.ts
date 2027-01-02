@@ -1,9 +1,10 @@
+import { weekDayIsos } from "../dateUtils";
 import { describe, it, expect } from "vitest";
 import type { ExerciseSlot, GoalEvent, Workout } from "../types";
 import { baseLoad, plannedWeekLoad, taperPlan, TAPER_SHARES } from "./taper";
 
 const asOf = new Date(2026, 9, 11, 12); // Sunday of W41
-const done = (weekId: string, load: number): Workout => ({ id: `d${weekId}`, status: "completed", date: "2026-09-01", weekId, loadFactor: load, exercises: [] }) as Workout;
+const done = (weekId: string, load: number): Workout => ({ id: `d${weekId}`, status: "completed", date: weekDayIsos(weekId)[1], weekId, loadFactor: load, exercises: [] }) as Workout;
 const planned = (weekId: string, minutes: number, intensity = 8): Workout => ({ id: `p${weekId}${minutes}`, status: "planned", date: null, weekId, dayOfWeek: "Tuesday", loadFactor: 0, exercises: [{ id: "x", typeId: "t", prescribed: { duration: minutes, plannedLoad: intensity } } as ExerciseSlot] }) as Workout;
 const goal: GoalEvent = { id: "g", kind: "competition", name: "Boulder cup", date: "2026-11-01" }; // a Sunday in W44
 

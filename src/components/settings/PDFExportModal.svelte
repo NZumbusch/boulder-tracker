@@ -4,6 +4,8 @@
    * document is laid out by `lib/export/planPdf.ts` (pdfmake - real text,
    * no screenshots) and saved or shared like every other export.
    */
+  import { sessionDay } from '../../lib/planning/sessionDay';
+  import { dayIndexToIso } from '../../lib/analytics/recoverySeries';
   import { formatClockText } from '../../lib/timeFormat';
   import { saveFile } from '../../lib/share/saveFile';
   import Sheet from '../ui/Sheet.svelte';
@@ -62,9 +64,8 @@
   const weekDates = (weekId: string) => formatWeekRange(weekId, { year: true }) || weekId;
 
   function dayLabel(w: Workout): string | undefined {
-    const monday = weekMondayIso(w.weekId);
-    if (!w.dayOfWeek || !monday) return undefined;
-    return formatDay(addDaysIso(monday, DAYS.indexOf(w.dayOfWeek)), { weekday: 'short', year: false });
+    const day = sessionDay(w);
+    return day === null ? undefined : formatDay(dayIndexToIso(day), { weekday: 'short', year: false });
   }
 
   /** A session's rows in order: the warm-up, then its exercises with the breaks in their places, as the app shows them. */

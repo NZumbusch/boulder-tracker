@@ -1,3 +1,4 @@
+import { sessionWeek } from "../planning/sessionDay";
 import type { GoalEvent, Workout } from "../types";
 import { decrementWeekId, getWeekId, toUtcDayIndex } from "../dateUtils";
 import { workoutPlannedLoad } from "../analytics/load";
@@ -45,7 +46,7 @@ export function baseLoad(workouts: readonly Workout[], asOf: Date, weeks = 4): n
   const loads: number[] = [];
   let id = decrementWeekId(getWeekId(asOf));
   for (let k = 0; k < weeks; k++, id = decrementWeekId(id)) {
-    const load = workouts.filter((w) => w.status === "completed" && w.weekId === id).reduce((s, w) => s + (w.loadFactor || 0), 0);
+    const load = workouts.filter((w) => w.status === "completed" && sessionWeek(w) === id).reduce((s, w) => s + (w.loadFactor || 0), 0);
     if (load > 0) loads.push(load);
   }
   return loads.length ? loads.reduce((a, b) => a + b, 0) / loads.length : 0;

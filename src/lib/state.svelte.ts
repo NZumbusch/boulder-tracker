@@ -1,3 +1,4 @@
+import { doneFromOtherWeeks, movedSessions, type MovedSession } from './planning/sessionDay';
 import { fingerCategoryIds } from "./analytics/proMetrics";
 import type { InsightInputs } from "./analytics/insights";
 import { attachOrphanLogs, checkIn as checkInPainIssue, TREND_LABELS } from './pain/issues';
@@ -44,6 +45,7 @@ import {
 } from './planning/weekProjection';
 import {
   applyPlanBsToWeek,
+  planOfWeek,
   occurrenceFirstDay,
   isoOfDay,
   sideDates,
@@ -836,6 +838,7 @@ class TrainingState {
     return {
       alternatives: this.planningStore.planAlternatives,
       baseWeek: (weekId) => effectiveWorkoutsForWeek(projection, weekId),
+      doneElsewhere: (weekId) => doneFromOtherWeeks(projection.workouts, weekId),
       blockIdForWeek: (weekId) => getDominantBlockForWeek(blocks, weekId)?.id,
     };
   }
@@ -846,10 +849,21 @@ class TrainingState {
    * only the side that counts (chosen, else likely). Every screen that
    * lists or adds up a week's sessions reads through this, so a provisional
    * week and an undecided Plan B look and behave like a plain plan
-   * everywhere.
+   * everywhere. A done session is in the week it was done (D25), not the
+   * one it was planned for.
    */
   getWorkoutsForWeek(weekId: string) {
     return applyPlanBsToWeek(this.planBContext, weekId).active;
+  }
+
+  /** A week's sessions as the plan has them, whenever they were done: what copying a week copies. */
+  getPlanOfWeek(weekId: string) {
+    return planOfWeek(this.planBContext, weekId).active;
+  }
+
+  /** Sessions planned for a day from `from` to `to` (day indexes) that were done on another day. */
+  movedSessions(from: number, to: number): MovedSession[] {
+    return movedSessions(this.workoutStore.workouts, from, to);
   }
 
   /**
@@ -1734,7 +1748,7 @@ class TrainingState {
    * Undo afterwards (the same one-step undo as an AI change).
    */
   async copyWeek(fromWeekId: string, toWeekIds: string[]) {
-    const sessions = this.getWorkoutsForWeek(fromWeekId);
+    const sessions = this.getPlanOfWeek(fromWeekId);
     if (sessions.length === 0 || toWeekIds.length === 0) return;
     const replaced = toWeekIds.reduce((n, id) => n + this.getWorkoutsForWeek(id).filter((w) => w.status === 'planned').length, 0);
     const range = toWeekIds.length === 1 ? toWeekIds[0] : `${toWeekIds[0]} – ${toWeekIds[toWeekIds.length - 1]}`;

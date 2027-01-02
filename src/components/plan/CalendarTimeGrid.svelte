@@ -8,6 +8,9 @@
   import { trainingState } from '../../lib/state.svelte';
   import { formatClock, formatHourLabel } from '../../lib/timeFormat';
   import { layoutDay, visibleHours, exerciseLines, dayNameOf, weekIdOfDayIndex, DEFAULT_EVENT_COLOR, type CalendarSession } from '../../lib/planning/calendarEvents';
+  import type { MovedSession } from '../../lib/planning/sessionDay';
+  import { parseStartTime } from '../../lib/planning/calendarEvents';
+  import { estimateSessionDuration } from '../../lib/planning/sessionDuration';
   import { GOAL_STYLE } from '../../lib/planning/goalStyle';
   import type { DeviceEvent } from '../../lib/calendar/deviceEvents';
   import type { AnalyticsCategory, ExerciseTypeDef, GoalEvent } from '../../lib/types';
@@ -37,6 +40,8 @@
     onOpen,
     onOpenEvent,
     onOpenGoal,
+    moved = new Map(),
+    onPickMoved,
     onPickDay,
     onAdd,
     phases = new Map(),
@@ -62,6 +67,9 @@
     onOpenEvent?: (e: DeviceEvent) => void;
     /** A trip's or competition's bar was tapped. */
     onOpenGoal?: (g: GoalEvent) => void;
+    /** Sessions planned for a day but done on another one, by the planned day. */
+    moved?: Map<number, MovedSession[]>;
+    onPickMoved?: (m: MovedSession) => void;
     onPickDay?: (day: number) => void;
     /** A tap on an empty stretch of a day: the day and the time (minutes after midnight, to the half hour). */
     onAdd?: (day: number, startMin: number) => void;
@@ -121,6 +129,7 @@
         day,
         all,
         untimed: all.filter((s) => s.startMin === undefined),
+        moved: (moved.get(day) ?? []).map((m) => ({ m, startMin: parseStartTime(m.workout.startTime), minutes: estimateSessionDuration(m.workout, trainingState.learnedDurations) })),
         blocks: layoutDay(items),
       };
     }),
@@ -133,7 +142,7 @@
   const barKey = (b: HeaderBar) => (b.kind === 'goal' ? `g${b.goal.id}` : `e${b.event.id}:${b.event.begin}`);
 
   /** Day with nothing timed leaves the hours out (the + adds one); the Week keeps them so a slot can be tapped. */
-  const hasTimed = $derived(compact || columns.some((c) => c.blocks.length > 0));
+  const hasTimed = $derived(compact || columns.some((c) => c.blocks.length > 0 || c.moved.some((g) => g.startMin !== undefined)));
   /**
    * Sessions decide the hours shown; a phone-calendar event only widens them
    * within 06-23, so one that runs through the night doesn't stretch the day
@@ -143,12 +152,13 @@
   const EVENT_TO = 23 * 60;
   const hours = $derived(
     visibleHours(
-      columns.flatMap((c) =>
-        c.blocks.flatMap((b) => {
+      columns.flatMap((c) => [
+        ...c.moved.flatMap((g) => (g.startMin === undefined ? [] : [{ top: g.startMin, bottom: Math.min(1440, g.startMin + g.minutes) }])),
+        ...c.blocks.flatMap((b) => {
           if (b.item.kind === 'session') return [b];
           return b.bottom > EVENT_FROM && b.top < EVENT_TO ? [{ top: Math.max(b.top, EVENT_FROM), bottom: Math.min(b.bottom, EVENT_TO) }] : [];
         }),
-      ),
+      ]),
     ),
   );
   const hourList = $derived(Array.from({ length: hours.to - hours.from }, (_, i) => hours.from + i));
@@ -348,6 +358,19 @@
   const weekLabel = $derived(formatWeek(weekIdOfDayIndex(days[0]), 'short'));
 </script>
 
+{#snippet movedMark(m: MovedSession, place: string)}
+  <button
+    onclick={(e) => { e.stopPropagation(); onPickMoved?.(m); }}
+    class="block w-full min-w-0 overflow-hidden rounded-control border border-dashed border-border-strong px-1 py-0.5 text-left align-top text-content-subtle hover:text-content"
+    style={place}
+    data-moved={m.workout.id}
+    aria-label="{m.workout.notes || 'Session'}, moved to {dayNameOf(m.to)}"
+  >
+    <span class="block truncate {showMeta ? 'text-label' : 'text-caption leading-tight'}">{m.workout.notes || 'Session'}</span>
+    <span class="block {showMeta ? 'text-caption' : 'text-caption leading-tight'}">{showMeta ? 'moved to' : '→'} {dayNameOf(m.to).slice(0, 3)}</span>
+  </button>
+{/snippet}
+
 <!-- Wider days: the whole grid (header, strips, bars, hours) is 1.5 times the screen and scrolls sideways together; the hour labels stay put. -->
 <div class={wide ? 'overflow-x-auto no-scrollbar -mx-4 px-4' : ''} data-no-swipe={wide ? true : undefined}>
 <div class="space-y-1.5 short:space-y-1" style="{wide ? 'min-width: 150%; ' : ''}--grid-tx: {textExtra}px">
@@ -407,10 +430,11 @@
   {/if}
 
   <!-- Sessions with no time of day. -->
-  {#if columns.some((c) => c.untimed.length)}
+  {#if columns.some((c) => c.untimed.length || c.moved.some((g) => g.startMin === undefined))}
     <div class="flex {padL} gap-px">
       {#each columns as col (col.day)}
         <div class="flex-1 min-w-0 space-y-px px-px">
+          {#each col.moved.filter((g) => g.startMin === undefined) as g (g.m.workout.id)}{@render movedMark(g.m, '')}{/each}
           {#each col.untimed as s (s.workout.id)}
             <button
               data-session-id={s.workout.id}
@@ -461,6 +485,10 @@
         >
           {#if col.day === today}<span class="absolute inset-0 pointer-events-none bg-content/[0.05]" aria-hidden="true"></span>{/if}
           {#if phaseTint && phases.get(col.day)?.color}<span class="absolute inset-0 pointer-events-none opacity-[0.05] {phases.get(col.day)?.color}" aria-hidden="true"></span>{/if}
+          <!-- Done on another day: a faint outline where it was planned, under whatever else is there. -->
+          {#each col.moved as g (g.m.workout.id)}
+            {#if g.startMin !== undefined}{@render movedMark(g.m, `position: absolute; top: ${px(g.startMin) + 0.5}px; height: ${Math.max(px(Math.min(1440, g.startMin + g.minutes)) - px(g.startMin) - 1.5, 22)}px; left: 1px; width: calc(100% - 2px)`)}{/if}
+          {/each}
           {#each col.blocks as b (b.item.kind === 'session' ? b.item.s.workout.id : `e${b.item.e.id}:${b.item.key}`)}
             {@const it = b.item}
             <!-- The part of a block outside the hours shown is cut off (an event that runs through the night starts above the grid). -->

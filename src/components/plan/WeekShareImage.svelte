@@ -1,4 +1,5 @@
 <script lang="ts">
+  import { workoutDay } from '../../lib/planning/weekStatus';
   import { formatClockText } from '../../lib/timeFormat';
   import { workoutPlannedLoad } from '../../lib/analytics/load';
   /**
@@ -36,8 +37,8 @@
   // The week for people is its dates (D22); the ISO week is the small label.
   const weekDates = $derived(formatWeekRange(weekId));
   const days = $derived(
-    [...WEEK_DAYS.map((day) => ({ label: day.slice(0, 3), sessions: workouts.filter((w) => w.dayOfWeek === day) })),
-     { label: '—', sessions: workouts.filter((w) => !w.dayOfWeek) }]
+    [...WEEK_DAYS.map((day) => ({ label: day.slice(0, 3), sessions: workouts.filter((w) => workoutDay(w) === day) })),
+     { label: '—', sessions: workouts.filter((w) => !workoutDay(w)) }]
       .filter((d, i) => i < 7 || d.sessions.length > 0),
   );
   const doneCount = $derived(workouts.filter((w) => w.status === 'completed').length);

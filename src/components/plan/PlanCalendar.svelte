@@ -7,10 +7,11 @@
    * (`getWeekPlanView`), so a finished live session shows up here with the
    * time it actually took.
    */
+  import { type MovedSession } from '../../lib/planning/sessionDay';
   import { sessionOutcome } from '../../lib/analytics/adherence';
   import { layout } from '../../lib/navigation/layoutMode.svelte';
   import Icon from '@iconify/svelte';
-  import { onDestroy, onMount } from 'svelte';
+  import { onDestroy, onMount, tick } from 'svelte';
   import { planFocus } from '../../lib/plan/planFocus';
   import { flashSession } from '../../lib/plan/flash';
   import { toUtcDayIndex, weekIdOfIso } from '../../lib/dateUtils';
@@ -160,6 +161,20 @@
     }
     return [...seen.values(), ...imported.sessions];
   });
+  /** Sessions done on another day than planned, by the day they were planned for (Day and Week draw them as a faint outline). */
+  const movedByDay = $derived.by(() => {
+    const map = new Map<number, MovedSession[]>();
+    if (mode !== 'day' && mode !== 'week') return map;
+    for (const m of trainingState.movedSessions(range[0], range[1])) map.set(m.from, [...(map.get(m.from) ?? []), m]);
+    return map;
+  });
+  let root = $state<HTMLElement>();
+  /** Goes to the day a moved session was done and flashes it there. */
+  async function goToMoved(m: MovedSession) {
+    focus = m.to;
+    await tick();
+    flashSession(root, m.workout.id);
+  }
   const faded = (s: CalendarSession) => !!s.workout.planB && !s.workout.planB.active;
   const byDay = $derived(sessionsByDay(sessions));
   /** Overviews count only the sessions that count - the Plan B side not chosen stays out of them. */
@@ -273,7 +288,7 @@
 <svelte:window bind:innerWidth={viewportW} />
 
 <!-- The header keeps its height in every view, so the box below never moves when you switch Day / Week / Month / Year. -->
-<div class="space-y-3 short:space-y-2 touch-pan-y {trainingState.tunableOn('plan.highContrast') ? 'cal-hc' : ''} {trainingState.tunableOn('plan.eventEdges') ? 'cal-edges' : ''}" use:swipePaging={step}>
+<div bind:this={root} class="space-y-3 short:space-y-2 touch-pan-y {trainingState.tunableOn('plan.highContrast') ? 'cal-hc' : ''} {trainingState.tunableOn('plan.eventEdges') ? 'cal-edges' : ''}" use:swipePaging={step}>
   <!-- On a landscape phone (little height) the two header rows become one, so the calendar gets the screen. -->
   <div class="flex flex-col gap-3 short:flex-row short:items-center short:gap-3">
   <div class="flex items-start justify-between gap-2 min-h-[3rem] short:contents">
@@ -328,6 +343,8 @@
       onOpen={open}
       onOpenEvent={(e) => (eventOpen = e)}
       onOpenGoal={(g) => openPhases({ goal: g.id })}
+      moved={movedByDay}
+      onPickMoved={goToMoved}
       {phases}
       {phaseNames}
       goals={goalsOnDays}
@@ -351,6 +368,8 @@
       onOpen={open}
       onOpenEvent={(e) => (eventOpen = e)}
       onOpenGoal={(g) => openPhases({ goal: g.id })}
+      moved={movedByDay}
+      onPickMoved={goToMoved}
       onPickDay={openDay}
       onAdd={addAt}
       {phases}
@@ -362,7 +381,7 @@
       {phaseTint}
       onMove={moveSession}
     />
-    {#if sessions.length === 0}
+    {#if sessions.length === 0 && movedByDay.size === 0}
       <div class="flex flex-col items-center gap-2 py-3">
         <p class="text-caption text-content-subtle">{mode === 'day' ? 'Nothing planned on this day.' : 'Nothing planned this week.'}</p>
       </div>

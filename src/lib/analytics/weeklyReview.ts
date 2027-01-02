@@ -1,3 +1,4 @@
+import { sessionWeek } from "../planning/sessionDay";
 import type { DailyMetricEntry, ExternalActivity, Workout } from "../types";
 import { getWeekId, decrementWeekId, weekDayIsos, addDaysIso } from "../dateUtils";
 import { loggedMetrics } from "./metricValues";
@@ -54,7 +55,7 @@ export interface WeeklyReviewInput {
 }
 
 function totals(i: WeeklyReviewInput, weekId: string, maxHr: number, config: ExternalLoadConfig) {
-  const done = i.workouts.filter((w) => w.status === "completed" && w.weekId === weekId);
+  const done = i.workouts.filter((w) => w.status === "completed" && sessionWeek(w) === weekId);
   const climbing: WeekTotals = { sessions: done.length, hours: round(done.reduce((s, w) => s + (w.actualDuration ?? 0), 0) / 60), load: done.reduce((s, w) => s + (w.loadFactor || 0), 0) };
   const dates = new Set(weekDayIsos(weekId));
   const mine = i.activities.filter((a) => dates.has(a.date));

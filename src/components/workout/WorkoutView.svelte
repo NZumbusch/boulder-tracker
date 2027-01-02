@@ -1,4 +1,6 @@
 <script lang="ts">
+  import { doneDay } from '../../lib/planning/sessionDay';
+  import { dayIndexToIso } from '../../lib/analytics/recoverySeries';
   import { formatClockText } from '../../lib/timeFormat';
   import { askAboutSession } from '../../lib/ai/askAbout.svelte';
   import SessionReviewCard from './SessionReviewCard.svelte';
@@ -43,7 +45,8 @@
   const subtitle = $derived.by(() => {
     const parts: string[] = [];
     if (isCompleted) {
-      if (workout.date) parts.push(formatDay(workout.date, { weekday: 'short' }));
+      const day = doneDay(workout);
+      if (day !== null) parts.push(formatDay(dayIndexToIso(day), { weekday: 'short' }));
       const mins = sessionDuration(workout, trainingState.learnedDurations);
       if (mins > 0) parts.push(formatMinutes(mins));
       if (workout.loadFactor) parts.push(`load ${Math.round(workout.loadFactor)}`);

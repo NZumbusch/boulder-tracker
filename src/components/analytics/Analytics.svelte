@@ -6,6 +6,7 @@
 </script>
 
 <script lang="ts">
+  import { sessionWeek } from '../../lib/planning/sessionDay';
   import AppBar from '../nav/AppBar.svelte';
   import { tick } from 'svelte';
   import FindingsPanel from './FindingsPanel.svelte';
@@ -420,7 +421,7 @@
   }));
   const fatigueCoverage = $derived.by(() => {
     // Only your own sessions: imported activities are never rated by hand, so they'd read as sessions left unrated.
-    const inWindow = trainingState.completedWorkouts.filter((w) => w.weekId && allWeekIds.includes(w.weekId));
+    const inWindow = trainingState.completedWorkouts.filter((w) => allWeekIds.includes(sessionWeek(w)));
     const c = { total: inWindow.length, fingers: 0, arms: 0, core: 0, systemic: 0 };
     inWindow.forEach((w) => {
       if (w.fingers !== undefined) c.fingers++;

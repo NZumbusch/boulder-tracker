@@ -1,3 +1,5 @@
+import { weekDayIsos } from "../dateUtils";
+import { WEEK_DAYS } from "../constants";
 import { describe, it, expect } from "vitest";
 import type { AnalyticsCategory, ExerciseTypeDef, OutdoorAscent, PainLog, Workout } from "../types";
 import { recapWeekId, buildWeekRecap } from "./weekRecap";
@@ -9,7 +11,7 @@ const types: ExerciseTypeDef[] = [
 ];
 const cats: AnalyticsCategory[] = [{ id: "cat-f", name: "Fingers", color: "" }, { id: "cat-b", name: "Bouldering", color: "" }];
 const done = (id: string, weekId: string, day: Workout["dayOfWeek"], load: number, mins: [string, number][]): Workout => ({
-  id, status: "completed", date: "2026-09-15T10:00:00.000Z", weekId, dayOfWeek: day, loadFactor: load,
+  id, status: "completed", date: weekDayIsos(weekId)[WEEK_DAYS.indexOf(day!)], weekId, dayOfWeek: day, loadFactor: load,
   exercises: mins.map(([typeId, duration], i) => ({ id: `${id}-${i}`, typeId, logged: { duration } })),
 });
 const planned = (id: string, weekId: string, day: Workout["dayOfWeek"], skipped = false): Workout => ({

@@ -1,3 +1,4 @@
+import { sessionWeek } from "../planning/sessionDay";
 import type { Workout, DailyMetricEntry, PainLog } from "../types";
 import { workoutPlannedLoad, workoutActualLoad } from "./load";
 import { getWeekId, getWeekDates, toUtcDayIndex } from "../dateUtils";
@@ -44,7 +45,7 @@ export const CONSECUTIVE_TRAINING_DAY_THRESHOLD = 6;
 /** Total `loadFactor` of completed workouts in a given week. */
 export function calculateWeeklyLoad(workouts: Workout[], weekId: string): number {
   return workouts
-    .filter((w) => w.status === "completed" && w.weekId === weekId)
+    .filter((w) => w.status === "completed" && sessionWeek(w) === weekId)
     .reduce((sum, w) => sum + (w.loadFactor || 0), 0);
 }
 
@@ -293,7 +294,7 @@ export function calculateWorkoutAdherence(workout: Workout): AdherenceResult {
 
   return {
     workoutId: workout.id,
-    weekId: workout.weekId,
+    weekId: sessionWeek(workout),
     totalSlots,
     loggedSlots,
     completionRate: totalSlots > 0 ? loggedSlots / totalSlots : 0,

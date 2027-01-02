@@ -1,3 +1,4 @@
+import { sessionWeek } from "../planning/sessionDay";
 import { segmentTotals } from "../session/phases";
 import type {
   SessionBreak,
@@ -239,7 +240,7 @@ export function summarizeWorkout(w: Workout, exerciseTypes: ExerciseTypeDef[], n
     date: w.date ? w.date.slice(0, 10) : null,
     ...(workoutDay(w) ? { day: workoutDay(w)!.slice(0, 3) } : {}),
     ...(w.status === "completed" ? {} : { status: w.status }),
-    weekId: w.weekId,
+    weekId: sessionWeek(w),
     name: w.notes || undefined,
     startTime: w.startTime,
     place: w.location || undefined,
@@ -340,7 +341,7 @@ export function buildRecentWorkouts(
 ): RecentWorkoutSummary[] {
   const weeks = new Set(historyWeekIds(asOf, { fullWeeks, summaryWeeks: 0 }).full);
   return workouts
-    .filter((w) => w.status === "completed" && weeks.has(w.weekId))
+    .filter((w) => w.status === "completed" && weeks.has(sessionWeek(w)))
     .sort((a, b) => (a.date ?? "").localeCompare(b.date ?? ""))
     .map((w) => summarizeWorkout(w, exerciseTypes, notes));
 }
@@ -360,7 +361,7 @@ export function buildMissedSessions(workouts: Workout[], weekIds: string[], asOf
     .map(({ w, outcome }) => `${w.weekId}${w.dayOfWeek ? ` ${w.dayOfWeek.slice(0, 3)}` : ""}: ${w.notes?.trim() || "Session"}${outcome === "skipped" ? " (skipped)" : ""}`);
 }
 
-/** Completed workouts whose `weekId` falls in `weekIds` - "Analyze Past"'s own scoped window, full detail (not just names). */
+/** Completed workouts done in one of `weekIds` - "Analyze Past"'s own scoped window, full detail (not just names). */
 export function buildWorkoutsInWeeks(
   workouts: Workout[],
   exerciseTypes: ExerciseTypeDef[],
@@ -369,7 +370,7 @@ export function buildWorkoutsInWeeks(
 ): RecentWorkoutSummary[] {
   const targetSet = new Set(weekIds);
   return workouts
-    .filter((w) => w.status === "completed" && w.weekId && targetSet.has(w.weekId))
+    .filter((w) => w.status === "completed" && targetSet.has(sessionWeek(w)))
     .map((w) => summarizeWorkout(w, exerciseTypes, notes));
 }
 

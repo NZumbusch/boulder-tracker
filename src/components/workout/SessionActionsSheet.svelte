@@ -4,6 +4,7 @@
    * start, log as planned, move to another day, duplicate, Plan B, delete
    * - without opening it first. The same actions as the viewer's.
    */
+  import { workoutDay } from '../../lib/planning/weekStatus';
   import Sheet from '../ui/Sheet.svelte';
   import { trainingState } from '../../lib/state.svelte';
   import { sessionActions, closeSessionActions } from '../../lib/sessionActions.svelte';
@@ -57,7 +58,7 @@
 {/snippet}
 
 {#if workout}
-  <Sheet title={workout.notes || 'Session'} subtitle="{isCompleted ? 'Completed' : 'Planned'}{workout.dayOfWeek ? ` · ${workout.dayOfWeek}` : ''}" onClose={closeSessionActions}>
+  <Sheet title={workout.notes || 'Session'} subtitle="{isCompleted ? 'Completed' : 'Planned'}{workoutDay(workout) ? ` · ${workoutDay(workout)}` : ''}" onClose={closeSessionActions}>
     <div class="divide-y divide-border/60 -mt-2">
       {@render action('ic:baseline-open-in-new', 'Open', open)}
       {#if !isCompleted && !blocked}

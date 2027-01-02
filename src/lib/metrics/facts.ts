@@ -14,6 +14,7 @@
  *   A session rated before session RPE (2 Jan 2027) keeps its old-formula number and is marked `legacy`.
  * - **% of the plan** (D3): training minutes done / minutes planned, over every session of the week.
  * - **Day**: a done session happened on its completion day, which can differ from the day it was planned for (D25).
+ *   It counts in the week it was done; its planned week then has one session fewer (`sessionWeek`).
  * - **Phase**: read from the day (`phaseOnDay`), never from a stored `blockId`.
  *
  * Everything the rules depend on comes in through `MetricsContext`, explicitly: no module-level registry is read.
@@ -21,7 +22,7 @@
  */
 import type { TrainingBlock, Workout } from "../types";
 import { decrementWeekId, toUtcDayIndex } from "../dateUtils";
-import { sessionDay } from "../planning/calendarEvents";
+import { plannedDay, sessionDay } from "../planning/sessionDay";
 import { startTimeOf } from "../planning/sessionStart";
 export { startTimeOf } from "../planning/sessionStart";
 import { isSkippedWorkout } from "../planning/weekStatus";
@@ -77,13 +78,9 @@ export interface SessionFacts {
   blockId?: string;
 }
 
-const DAY_ORDER = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] as const;
-
 function plannedDayOf(w: Workout): string | null {
-  if (!w.dayOfWeek) return null;
-  const start = weekStartDay(w.weekId);
-  const offset = DAY_ORDER.indexOf(w.dayOfWeek as (typeof DAY_ORDER)[number]);
-  return start === undefined || offset < 0 ? null : dayIndexToIso(start + offset);
+  const day = plannedDay(w);
+  return day === null ? null : dayIndexToIso(day);
 }
 
 /** What became of a session, as of `ctx.today`. */

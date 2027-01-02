@@ -1,3 +1,4 @@
+import { sessionWeek } from "../planning/sessionDay";
 import type {
   AnalyticsCategory, Benchmark, BenchmarkTypeDef, DailyMetricEntry, ExerciseSlot, ExerciseTypeDef, OutdoorAscent, ValueDef, Workout,
   GoalEvent,
@@ -606,7 +607,7 @@ function lastWeekIds(asOf: Date, n: number): string[] {
 /** Whether HRV tends to fall in the week after a heavy week - from the athlete's own weeks, once there are enough of them. */
 function hrvPatternInsight(i: InsightInputs): Insight | undefined {
   const weeks = lastWeekIds(i.asOf, PATTERN_WEEKS);
-  const load = weeks.map((id) => i.workouts.filter((w) => w.status === "completed" && w.weekId === id).reduce((s, w) => s + (w.loadFactor || 0), 0));
+  const load = weeks.map((id) => i.workouts.filter((w) => w.status === "completed" && sessionWeek(w) === id).reduce((s, w) => s + (w.loadFactor || 0), 0));
   const sums = new Map<string, { sum: number; n: number }>();
   for (const m of loggedMetrics(i.dailyMetrics)) {
     if (m.metricId !== "hrv") continue;

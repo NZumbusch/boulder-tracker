@@ -9,6 +9,8 @@
  * exercises[{exerciseTypeName, values}]) so the AI can copy what it sees
  * into an edit. One compact JSON object per line keeps the prompt short.
  */
+import { sessionWeek } from "../planning/sessionDay";
+import { workoutDay } from "../planning/weekStatus";
 import type { BenchmarkTypeDef, ValueDef, Circuit, DayOfWeek, ExerciseGroup, ExerciseSlot, ExerciseTypeDef, PhaseDef, PlanAlternative, TrainingBlock, WeekNote, DismissedSession, Workout, WorkoutTemplate, PlannedBreak } from "../types";
 import { plannedBreaksOf } from "../session/breaks";
 import { allOccurrenceKeys, describeChanges, occurrenceFirstDay, weekAndDayOf } from "../planning/planB";
@@ -170,7 +172,8 @@ export function buildPlanContext(input: PlanContextInput): string {
     // What the week shows: the sessions saved in it plus the ones its phases still give it.
     const still = projectWeekWorkouts({ workouts, trainingBlocks, templates, dismissed: dismissedSessions }, weekId);
     const planned = sortWorkoutsBySchedule([...stored.filter((w) => w.status === "planned"), ...still]);
-    const completed = stored.filter((w) => w.status === "completed");
+    // Done ones on the day and in the week they happened (D25).
+    const completed = workouts.filter((w) => w.status === "completed" && sessionWeek(w) === weekId);
     const note = weekNoteText(weekNotes, weekId) || undefined;
     const edited = dismissedSessions.some((d) => d.weekId === weekId) || stored.some((w) => w.status === "planned");
     if (!edited && completed.length === 0) {
@@ -183,7 +186,7 @@ export function buildPlanContext(input: PlanContextInput): string {
       phase: phase ?? "none",
       state: edited ? "custom (edited by hand)" : "follows its phase",
       sessions: planned.map((w) => workoutSession(w, types, tests)),
-      completed: completed.map((w) => `${w.dayOfWeek ?? w.date?.slice(0, 10) ?? ""} ${w.notes ?? "Session"}`.trim()),
+      completed: completed.map((w) => `${workoutDay(w) ?? ""} ${w.notes ?? "Session"}`.trim()),
       note,
     })));
   }

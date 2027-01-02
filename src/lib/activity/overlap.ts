@@ -1,3 +1,5 @@
+import { sessionDay } from "../planning/sessionDay";
+import { dayIndexToIso } from "../analytics/recoverySeries";
 import type { ExternalActivity, Workout } from "../types";
 import { addDaysIso, localIsoDate, weekMondayIso } from "../dateUtils";
 import { WEEK_DAYS } from "../constants";
@@ -61,9 +63,8 @@ function activitySpan(a: ExternalActivity): Span | null {
 
 /** The local day a session sits on: a done one on its date, a planned one on its week and day (its `date` is only when it was created). */
 export function sessionIsoDay(w: Workout): string | null {
-  if (w.status === "completed" && w.date) return w.date.slice(0, 10);
-  if (!w.dayOfWeek || !w.weekId) return null;
-  return addDaysIso(weekMondayIso(w.weekId), WEEK_DAYS.indexOf(w.dayOfWeek));
+  const day = sessionDay(w);
+  return day === null ? null : dayIndexToIso(day);
 }
 
 function workoutSpan(w: Workout): Span | null {

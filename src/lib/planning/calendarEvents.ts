@@ -6,13 +6,13 @@ import { estimateSessionDuration, sessionDuration, NO_LEARNED, type LearnedDurat
 import { DAY_ORDER } from "./sortWorkouts";
 import { summarizeSession } from "./sessionSummary";
 import { startTimeOf } from "./sessionStart";
+import { sessionDay } from "./sessionDay";
+export { dayNameOf, sessionDay, weekIdOfDayIndex } from "./sessionDay";
 
 export const DAY_MS = 86_400_000;
 
 /** The colour of a phone-calendar event that has none of its own (one place, so the views never differ). */
 export const DEFAULT_EVENT_COLOR = "#71717a";
-
-const DAY_NAMES: DayOfWeek[] = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"];
 
 /** A session as the calendar draws it. */
 export interface CalendarSession {
@@ -30,18 +30,6 @@ export interface CalendarSession {
   activity?: ExternalActivity;
 }
 
-/** The day name of a day index. */
-export function dayNameOf(day: number): DayOfWeek {
-  return DAY_NAMES[(((day + 3) % 7) + 7) % 7];
-}
-
-/** The ISO week a day index falls in. */
-export function weekIdOfDayIndex(day: number): string {
-  const d = new Date(day * DAY_MS);
-  // `getWeekId` reads local date parts; local noon of the same calendar day.
-  return getWeekId(new Date(d.getUTCFullYear(), d.getUTCMonth(), d.getUTCDate(), 12));
-}
-
 /** "HH:mm" to minutes after midnight; anything else is no time. */
 export function parseStartTime(time: string | undefined): number | undefined {
   const m = /^(\d{1,2}):(\d{2})$/.exec(time ?? "");
@@ -49,18 +37,6 @@ export function parseStartTime(time: string | undefined): number | undefined {
   const h = Number(m[1]);
   const min = Number(m[2]);
   return h < 24 && min < 60 ? h * 60 + min : undefined;
-}
-
-/**
- * Where a session sits. A completed one is on the day it happened (its
- * `date`, local), a planned one on its week and day - its `date` is only
- * when it was created. Null for a planned session with no day.
- */
-export function sessionDay(workout: Workout): number | null {
-  if (workout.status === "completed" && workout.date) return toUtcDayIndex(workout.date);
-  if (!workout.dayOfWeek) return null;
-  const start = weekStartDay(workout.weekId);
-  return start === undefined ? null : start + DAY_ORDER[workout.dayOfWeek];
 }
 
 /**

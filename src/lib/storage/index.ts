@@ -1,3 +1,4 @@
+import { sessionWeek } from "../planning/sessionDay";
 import type {
   Workout,
   WorkoutTemplate,
@@ -37,7 +38,7 @@ import { generateWorkoutsFromTemplate } from "../planning/generateWorkoutsFromTe
 import { coalesceBlocks, getDominantBlockForWeek, blockTouchesWeek, normalizeBlocks } from "../planning/trainingBlocks";
 import { upsertWeekNote } from "../planning/notes";
 import { renamedPlace, samePlaceName, type Place } from "../places/places";
-import { toStoredWorkout, provisionalIdWeek, weekDismissalId } from "../planning/weekProjection";
+import { isProvisionalId, toStoredWorkout, provisionalIdWeek, weekDismissalId } from "../planning/weekProjection";
 import type { PlanWrites } from "../ai/changePlanner";
 import type { SettingsRecord } from "../preferences/portable";
 import { scrubValueDef } from "../exercise/valueDefs";
@@ -968,14 +969,16 @@ const storageFunctions = {
     // dismissed whole instead, which is exactly "deliberately empty, don't fill it". Assigning a
     // phase to the week later takes that back (see `assignPhaseToWeek`).
     const dismissed = await this._getDismissedSessions();
-    const withoutThisWeek = dismissed.filter((d) => d.weekId !== weekId);
+    // A session planned for another week but done in this one goes too, and must not come back there as planned.
+    const doneHere = (await this._getWorkouts()).filter((w) => w.weekId !== weekId && sessionWeek(w) === weekId && isProvisionalId(w.id));
+    const withoutThisWeek = [...dismissed.filter((d) => d.weekId !== weekId), ...doneHere.map((w) => ({ id: w.id, weekId: provisionalIdWeek(w.id) ?? w.weekId }))];
     const stillCovered = filteredBlocks.some((b) => blockTouchesWeek(b, weekId));
     await this._saveDismissedSessions(stillCovered ? [...withoutThisWeek, { id: weekDismissalId(weekId), weekId }] : withoutThisWeek);
 
-    // 3. Remove all workouts for this week (logged ones too - the data from before is kept first)
+    // 3. Remove all workouts the week shows (one done here but planned for another week goes, one done elsewhere stays; logged ones too - the data from before is kept first)
     const workouts = await this._getWorkouts();
-    if (workouts.some((w) => w.weekId === weekId && w.status === "completed")) await writeSafetyBackup("before clearing a week with logged sessions");
-    const filteredWorkouts = workouts.filter((w) => w.weekId !== weekId);
+    if (workouts.some((w) => sessionWeek(w) === weekId && w.status === "completed")) await writeSafetyBackup("before clearing a week with logged sessions");
+    const filteredWorkouts = workouts.filter((w) => sessionWeek(w) !== weekId);
     await this._saveWorkouts(filteredWorkouts);
 
     // 4. Remove all benchmarks for this week

@@ -1,3 +1,4 @@
+import { dayNameOf, doneDay } from "./sessionDay";
 import type { DayOfWeek, Workout } from "../types";
 
 /** ISO week order - Monday first, matching how week ids are counted. */
@@ -9,12 +10,10 @@ export function isoDayIndex(day: DayOfWeek): number {
   return WEEK_DAYS.indexOf(day);
 }
 
-/** The day a workout belongs to: its `dayOfWeek`, or - for a logged one without it - the weekday of its date. */
+/** The weekday a workout belongs to: a logged one the day it happened (D25), a planned one its `dayOfWeek`. */
 export function workoutDay(workout: Workout): DayOfWeek | undefined {
-  if (workout.dayOfWeek) return workout.dayOfWeek;
-  if (!workout.date) return undefined;
-  const d = new Date(workout.date);
-  return WEEK_DAYS[(d.getUTCDay() + 6) % 7];
+  const done = doneDay(workout);
+  return done === null ? workout.dayOfWeek : dayNameOf(done);
 }
 
 /** A planned session the user explicitly skipped: every slot marked `skipped`. It stays planned (and in the plan's load), but it isn't "missed". */

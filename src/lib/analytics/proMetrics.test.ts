@@ -57,7 +57,7 @@ describe("finger load", () => {
     const workouts = [
       w([slot("hang", 10), slot("plank", 10), slot("plank", 10, { categoryId: "fing" })]),
       w([slot("hang", 10)], { status: "planned" }),
-      w([slot("hang", 10)], { weekId: "2026-W30" }),
+      w([slot("hang", 10)], { weekId: "2026-W30", date: "2026-07-21" }),
     ];
     const one = fingerLoad([w([slot("hang", 10)])], ["2026-W38"], { types, categories, fingerIds }).finger;
     expect(one).toBeGreaterThan(0);

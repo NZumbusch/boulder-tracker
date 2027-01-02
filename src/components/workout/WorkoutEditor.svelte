@@ -261,7 +261,7 @@
   /** Set when Save went through: the stored session an Undo may still have to put an exercise back into. */
   let saved: Workout | null = null;
   async function putBackInSaved(slot: ExerciseSlot, index: number, groups?: ExerciseGroup[], breaks?: { plannedBreaks?: PlannedBreak[]; breaks?: SessionBreak[] }) {
-    const stored = saved && trainingState.getWorkoutsForWeek(saved.weekId).find((w) => w.id === saved!.id);
+    const stored = saved && (trainingState.getWorkoutById(saved.id) ?? trainingState.getWorkoutsForWeek(saved.weekId).find((w) => w.id === saved!.id));
     if (!stored) throw new Error('session is gone');
     await trainingState.saveWorkout({ ...reinsertSlot($state.snapshot(stored) as Workout, slot, index, groups), ...(breaks ?? {}) });
   }

@@ -15,11 +15,11 @@
   import { getWeekId, getWeekDates, incrementWeekId, decrementWeekId, weekMondayIso, weekDayIsos, weekIdOfIso } from '../../lib/dateUtils';
   import { generateId } from '../../lib/utils';
   import { blankPlannedSession } from '../../lib/planning/newSession';
-  import { dayNameOf } from '../../lib/planning/calendarEvents';
+  import { dayNameOf, weekIdOfDayIndex, type MovedSession } from '../../lib/planning/sessionDay';
   import { getBlocksForWeek, getDominantBlockForWeek, phasesInWeek, weekRuns, describeRuns, dayRangeText } from '../../lib/planning/trainingBlocks';
   import { sortWorkoutsBySchedule } from '../../lib/planning/sortWorkouts';
   import type { Workout, Benchmark, DayOfWeek } from '../../lib/types';
-  import { isMissedSession } from '../../lib/planning/weekStatus';
+  import { isMissedSession, workoutDay } from '../../lib/planning/weekStatus';
   import { dragHandleZone, dragHandle, type DndEvent } from 'svelte-dnd-action';
   import Icon from "@iconify/svelte";
   import BenchmarkForm from '../common/BenchmarkForm.svelte';
@@ -37,18 +37,18 @@
   import Segmented from '../ui/Segmented.svelte';
   import { summarizeSession } from '../../lib/planning/sessionSummary';
   import { weekStartDay } from '../../lib/analytics/range';
-  import { localDayIndex } from '../../lib/analytics/recoverySeries';
+  import { dayIndexToIso, localDayIndex } from '../../lib/analytics/recoverySeries';
   import PlanBStretch from './PlanBStretch.svelte';
   import PlanBSheet from './PlanBSheet.svelte';
   import PlanCalendar from './PlanCalendar.svelte';
   import { occurrencesTouchingWeek, dayIndexOf, occurrenceDaysLabel } from '../../lib/planning/planB';
   import type { PlanAlternative } from '../../lib/types';
   import { backWhile } from '../../lib/navigation/backStack.svelte';
-  import { onDestroy, untrack } from 'svelte';
+  import { onDestroy, tick, untrack } from 'svelte';
   import { planFocus } from '../../lib/plan/planFocus';
   import { tour } from '../../lib/tour/tour.svelte';
   import { flashSession } from '../../lib/plan/flash';
-  import { formatMinutes, formatWeek, formatWeekRange, formatWeekWithDates } from '../../lib/format';
+  import { formatDay, formatMinutes, formatWeek, formatWeekRange, formatWeekWithDates } from '../../lib/format';
   import { shownLoad, shownMinutes, weekFacts } from '../../lib/metrics';
 
   // --- Theme ---
@@ -307,7 +307,8 @@
   function groupByDay(list: Workout[]): Record<DayKey, Workout[]> {
     const groups = Object.fromEntries(DAY_GROUP_KEYS.map((k) => [k, [] as Workout[]])) as Record<DayKey, Workout[]>;
     for (const w of list) {
-      groups[w.dayOfWeek ?? 'Unassigned'].push(w);
+      // A done session is on the day it happened (D25).
+      groups[workoutDay(w) ?? 'Unassigned'].push(w);
     }
     return groups;
   }
@@ -435,6 +436,27 @@
   const loadTotal = $derived(listFacts && listFacts.load.planned + listFacts.load.done > 0 ? listFacts.load : undefined);
   /** The date of a weekday of the selected week. */
   const dateOfDay = (day: DayOfWeek) => weekDayIsos(trainingState.selectedWeekId!)[WEEK_DAYS.indexOf(day)];
+  /** Sessions planned for this week but done on another day, by the day they were planned for: a faint line there says where they went. */
+  const movedByDay = $derived.by(() => {
+    const monday = trainingState.selectedWeekId ? weekStartDay(trainingState.selectedWeekId) : undefined;
+    const map = new Map<DayKey, MovedSession[]>();
+    if (monday === undefined) return map;
+    for (const m of trainingState.movedSessions(monday, monday + 6)) map.set(dayNameOf(m.from), [...(map.get(dayNameOf(m.from)) ?? []), m]);
+    return map;
+  });
+  /** "moved to Sat", with the date when that is in another week. */
+  const movedText = (m: MovedSession) =>
+    `moved to ${weekIdOfDayIndex(m.to) === weekIdOfDayIndex(m.from) ? dayNameOf(m.to).slice(0, 3) : formatDay(dayIndexToIso(m.to), { weekday: 'short', year: false })}`;
+  /** Goes to where a moved session is: its day in this list, or its own week. */
+  async function goToMoved(m: MovedSession) {
+    const weekId = weekIdOfDayIndex(m.to);
+    if (weekId !== trainingState.selectedWeekId) {
+      trainingState.selectedWeekId = weekId;
+      await tick();
+      await tick();
+    }
+    flashSession(document.getElementById(`plan-day-${dayNameOf(m.to)}`), m.workout.id);
+  }
   /** Remember the day (and session) you touched, for the calendar to open on when you switch to it. */
   function noteFocus(day: DayOfWeek | undefined, sessionId?: string) {
     if (day && trainingState.selectedWeekId) planFocus.set('weeks', dateOfDay(day), sessionId);
@@ -469,7 +491,7 @@
     else handleAddWorkout(trainingState.selectedWeekId!, day);
   }
   /** Normally only days with sessions are listed; arranging shows them all, as drop targets. */
-  const listedDays = $derived(DAY_GROUP_KEYS.filter((k) => arranging || dayGroups[k].length > 0));
+  const listedDays = $derived(DAY_GROUP_KEYS.filter((k) => arranging || dayGroups[k].length > 0 || movedByDay.has(k)));
   function dayHeading(day: DayKey): string {
     if (day === 'Unassigned') return 'No day';
     const cell = weekStrip.find((c) => c.day === day);
@@ -787,7 +809,7 @@
           </div>
         </div>
 
-        {#if weekWorkouts.length === 0}
+        {#if weekWorkouts.length === 0 && movedByDay.size === 0}
           <p class="text-caption text-content-subtle italic py-3">Nothing planned - tap a day above, or + to add a session.</p>
         {:else}
           {#each listedDays as dayKey (dayKey)}
@@ -814,7 +836,7 @@
                       rowLoad !== undefined ? `load ${rowLoad}` : `${workout.exercises.length} exercise${workout.exercises.length === 1 ? '' : 's'}`,
                     ].filter(Boolean).join(' · ')}
                     muted={!counts(workout)}
-                    onclick={arranging ? undefined : () => { noteFocus(workout.dayOfWeek, workout.id); openWorkout(workout, 'view', false, listedDays.flatMap((k) => dayGroups[k])); }}
+                    onclick={arranging ? undefined : () => { noteFocus(workoutDay(workout), workout.id); openWorkout(workout, 'view', false, listedDays.flatMap((k) => dayGroups[k])); }}
                     onlongpress={arranging ? null : () => openSessionActions(workout, listedDays.flatMap((k) => dayGroups[k]))}
                   >
                     {#snippet titleExtra()}
@@ -828,14 +850,14 @@
                       {/if}
                     {/snippet}
                     {#snippet leading()}
-                      {#if arranging}
+                      {#if arranging && workout.status !== 'completed'}
                         <div use:dragHandle class="cursor-grab active:cursor-grabbing text-content-subtle hover:text-content shrink-0 touch-none p-1 -ml-1" aria-label="Drag to another day">
                           <Icon icon="ic:baseline-drag-indicator" class="text-lg" />
                         </div>
                       {/if}
                     {/snippet}
                     {#snippet trailing()}
-                      {#if arranging}
+                      {#if arranging && workout.status !== 'completed'}
                         <!-- The keyboard/precise alternative to dragging. -->
                         <select
                           value={workout.dayOfWeek ?? ''}
@@ -862,9 +884,14 @@
                     {/snippet}
                   </ListRow>
                 {:else}
-                  <p class="text-caption text-content-subtle italic py-2">Drop here</p>
+                  {#if arranging}<p class="text-caption text-content-subtle italic py-2">Drop here</p>{/if}
                 {/each}
               </div>
+              {#each movedByDay.get(dayKey) ?? [] as m (m.workout.id)}
+                <button onclick={() => goToMoved(m)} class="tap w-full min-h-9 flex items-center gap-1.5 text-left text-label text-content-subtle hover:text-content transition-colors" data-moved={m.workout.id}>
+                  <span class="truncate">{m.workout.notes || 'Session'}</span><span class="shrink-0">· {movedText(m)}</span>
+                </button>
+              {/each}
             </div>
           {/each}
         {/if}

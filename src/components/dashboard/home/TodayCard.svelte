@@ -9,7 +9,7 @@
   import type { Workout } from '../../../lib/types';
   import { openWorkout } from '../../../lib/workoutModal.svelte';
   import { summarizeSession } from '../../../lib/planning/sessionSummary';
-  import { missedWorkouts } from '../../../lib/planning/weekStatus';
+  import { missedWorkouts, workoutDay } from '../../../lib/planning/weekStatus';
   import { sortWorkoutsBySchedule } from '../../../lib/planning/sortWorkouts';
   import { joinParts } from './format';
   import { nextPlannedSession } from '../../../lib/home/nextSession';
@@ -35,7 +35,7 @@
   const missed = $derived(missedWorkouts(data.weekWorkouts, data.todayName, trainingState.doneByImportIds));
   let showMissed = $state(false);
   // Nothing left to do today: say whether that is a rest day or a finished one, and what comes next.
-  const doneToday = $derived(data.weekWorkouts.some((w) => w.status === 'completed' && w.dayOfWeek === data.todayName));
+  const doneToday = $derived(data.weekWorkouts.some((w) => w.status === 'completed' && workoutDay(w) === data.todayName));
   const next = $derived(nextPlannedSession(data.asOf, (id) => trainingState.getPlannedWorkoutsForWeek(id)));
   const nextWhen = $derived(next ? (next.daysAhead === 1 ? 'Tomorrow' : formatDay(next.date, { weekday: 'short' })) : '');
   /** "Skip": keeps the session in the plan (and its planned load) but marks every slot skipped, so it stops counting as missed. */

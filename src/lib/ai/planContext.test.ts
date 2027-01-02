@@ -25,7 +25,7 @@ describe("buildPlanContext", () => {
   });
 
   it("spells out only weeks with their own sessions; the rest are one line", () => {
-    expect(text).toContain('"week":"2026-W40","dates":"28 Sep – 4 Oct 2026","phase":"Capacity","state":"custom (edited by hand)","sessions":[{"name":"Extra","dayOfWeek":"Tuesday"}],"completed":["Monday Board"]');
+    expect(text).toContain('"week":"2026-W40","dates":"28 Sep – 4 Oct 2026","phase":"Capacity","state":"custom (edited by hand)","sessions":[{"name":"Extra","dayOfWeek":"Tuesday"}],"completed":["Tuesday Board"]');
     expect(lines).toContain('{"week":"2026-W41","dates":"5 – 11 Oct 2026","phase":"Capacity","state":"follows its phase - no changes","note":"Travel"}');
   });
 

@@ -1,3 +1,4 @@
+import { sessionWeek } from "../planning/sessionDay";
 import type { AnalyticsCategory, ExerciseTypeDef, Workout } from "../types";
 import { sessionDuration, type LearnedDurations } from "../planning/sessionDuration";
 import { slotMinutes } from "./slotMinutes";
@@ -59,7 +60,7 @@ export function buildWeeklyHistory(
   const categoryName = (idOrName: string | undefined) =>
     analyticsCategories.find((c) => c.id === idOrName)?.name ?? idOrName ?? "Other";
   return weekIds.map((week) => {
-    const done = workouts.filter((w) => w.status === "completed" && w.weekId === week);
+    const done = workouts.filter((w) => w.status === "completed" && sessionWeek(w) === week);
     const minutesByCategory: Record<string, number> = {};
     for (const w of done) {
       // Each exercise's share of the session's real length (lib/analytics/slotMinutes), only what was logged.

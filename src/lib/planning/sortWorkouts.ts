@@ -1,3 +1,4 @@
+import { dayNameOf, doneDay } from "./sessionDay";
 import type { DayOfWeek, Workout } from "../types";
 
 /**
@@ -19,6 +20,12 @@ const UNASSIGNED_DAY_ORDER = 99;
 /** Same idea for time-of-day: a session with no `startTime` sorts after one that has it, within the same day. */
 const UNASSIGNED_TIME = "99:99";
 
+/** A done session sorts on the day it happened, a planned one on its weekday. */
+function dayOf(w: Workout): DayOfWeek | undefined {
+  const done = doneDay(w);
+  return done === null ? w.dayOfWeek : dayNameOf(done);
+}
+
 /**
  * The one ordering for a week's sessions: day of week, then planned start
  * time, then id as a stable tiebreaker. Sessions with no day (or no time)
@@ -31,8 +38,8 @@ const UNASSIGNED_TIME = "99:99";
  * order.
  */
 export function compareWorkoutsBySchedule(a: Workout, b: Workout): number {
-  const dayA = a.dayOfWeek ? DAY_ORDER[a.dayOfWeek] : UNASSIGNED_DAY_ORDER;
-  const dayB = b.dayOfWeek ? DAY_ORDER[b.dayOfWeek] : UNASSIGNED_DAY_ORDER;
+  const dayA = dayOf(a) ? DAY_ORDER[dayOf(a)!] : UNASSIGNED_DAY_ORDER;
+  const dayB = dayOf(b) ? DAY_ORDER[dayOf(b)!] : UNASSIGNED_DAY_ORDER;
   if (dayA !== dayB) return dayA - dayB;
 
   const timeA = a.startTime || UNASSIGNED_TIME;

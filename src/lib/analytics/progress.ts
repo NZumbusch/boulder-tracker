@@ -1,3 +1,4 @@
+import { sessionWeek } from "../planning/sessionDay";
 import type { Benchmark, BenchmarkTypeDef, OutdoorAscent, ValueDef, Workout } from "../types";
 import type { WeightUnit } from "../units";
 import { buildSeries, defaultMetric, isImprovement, metricPoints, primaryText, type Bodyweight } from "../benchmarks/series";
@@ -116,7 +117,7 @@ export function sendsSummary(ascents: OutdoorAscent[], asOf: Date): SendsSummary
  */
 export function weekStreak(workouts: readonly Workout[], asOf: Date): number {
   const currentWeekId = getWeekId(asOf);
-  const weeksWithSessions = new Set(workouts.filter((w) => w.status === "completed").map((w) => w.weekId));
+  const weeksWithSessions = new Set(workouts.filter((w) => w.status === "completed").map(sessionWeek));
   let week = weeksWithSessions.has(currentWeekId) ? currentWeekId : decrementWeekId(currentWeekId);
   let streak = 0;
   while (weeksWithSessions.has(week)) {

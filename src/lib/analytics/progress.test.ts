@@ -1,3 +1,4 @@
+import { weekDayIsos } from "../dateUtils";
 import { describe, it, expect } from "vitest";
 import type { Benchmark, BenchmarkView, OutdoorAscent, ValueDef, Workout } from "../types";
 import { benchmarkChanges, latestBenchmarks, retestDue, sendsSummary, weekStreak } from "./progress";
@@ -42,7 +43,7 @@ describe("sendsSummary", () => {
 
 describe("weekStreak", () => {
   const w = (weekId: string, dayOfWeek: string, status: "planned" | "completed") =>
-    ({ id: weekId + dayOfWeek + status, weekId, dayOfWeek, status, date: status === "completed" ? "2026-09-01" : null, loadFactor: 0, exercises: [] }) as unknown as Workout;
+    ({ id: weekId + dayOfWeek + status, weekId, dayOfWeek, status, date: status === "completed" ? weekDayIsos(weekId)[1] : null, loadFactor: 0, exercises: [] }) as unknown as Workout;
 
   it("counts the weeks in a row with a session, back from this week", () => {
     expect(weekStreak([w("2026-W37", "Monday", "completed"), w("2026-W38", "Monday", "completed"), w("2026-W39", "Monday", "completed")], asOf)).toBe(3);

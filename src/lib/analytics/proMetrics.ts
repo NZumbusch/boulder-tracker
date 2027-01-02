@@ -3,6 +3,7 @@
  * finger load, strength relative to bodyweight, and the training-day
  * heatmap. Pure functions over day indices (see `recoverySeries.ts`).
  */
+import { sessionWeek } from "../planning/sessionDay";
 import type { AnalyticsCategory, Benchmark, DailyMetricEntry, ExerciseSlot, ExerciseTypeDef, Workout } from "../types";
 import { toUtcDayIndex } from "../dateUtils";
 import { slotActualLoads } from "./load";
@@ -91,7 +92,7 @@ export function fingerLoad(
   let finger = 0;
   let total = 0;
   for (const w of workouts) {
-    if (w.status !== "completed" || !weeks.has(w.weekId)) continue;
+    if (w.status !== "completed" || !weeks.has(sessionWeek(w))) continue;
     const loads = slotActualLoads(w.exercises ?? [], w.groups);
     for (const slot of w.exercises ?? []) {
       const load = loads.get(slot.id) ?? 0;

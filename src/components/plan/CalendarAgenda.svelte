@@ -11,6 +11,7 @@
   import Icon from '@iconify/svelte';
   import { dayNameOf, dayAgenda, DEFAULT_EVENT_COLOR, type CalendarSession } from '../../lib/planning/calendarEvents';
   import { groupChips } from '../../lib/planning/exerciseChips';
+  import type { MovedSession } from '../../lib/planning/sessionDay';
   import { GOAL_STYLE } from '../../lib/planning/goalStyle';
   import type { DeviceEvent } from '../../lib/calendar/deviceEvents';
   import type { ExerciseTypeDef } from '../../lib/types';
@@ -31,6 +32,8 @@
     onOpen,
     onOpenEvent,
     onOpenGoal,
+    moved = new Map(),
+    onPickMoved,
     phases = new Map(),
     phaseNames = false,
     goals = new Map(),
@@ -51,6 +54,9 @@
     onOpenEvent?: (e: DeviceEvent) => void;
     /** A trip or competition was tapped. */
     onOpenGoal?: (g: GoalEvent) => void;
+    /** Sessions planned for a day but done on another one, by the planned day. */
+    moved?: Map<number, MovedSession[]>;
+    onPickMoved?: (m: MovedSession) => void;
     /** The phase on each day, drawn as a bar down the row's edge (empty = off). */
     phases?: Map<number, PhaseMark>;
     phaseNames?: boolean;
@@ -141,7 +147,12 @@
             </button>
           {/if}
         {/each}
-        {#if agenda.length === 0 && !goals.get(day)}
+        {#each moved.get(day) ?? [] as m (m.workout.id)}
+          <button onclick={() => onPickMoved?.(m)} class="tap w-full min-h-9 flex items-center gap-1.5 rounded-control border border-dashed border-border-strong px-3 text-left text-label text-content-subtle hover:text-content" data-moved={m.workout.id}>
+            <span class="truncate">{m.workout.notes || 'Session'}</span><span class="shrink-0">· moved to {dayNameOf(m.to).slice(0, 3)}</span>
+          </button>
+        {/each}
+        {#if agenda.length === 0 && !goals.get(day) && !moved.get(day)}
           <p class="text-caption text-content-subtle pt-1.5">Rest</p>
         {/if}
       </div>
