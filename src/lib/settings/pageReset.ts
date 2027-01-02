@@ -60,7 +60,7 @@ export const PAGES_WITHOUT_RESET: PageId[] = [
 const PAGE_WHAT: Partial<Record<PageId, string>> = {
   general: "theme, text size, motion, navigation, help buttons and panels",
   units: "the units",
-  home: "which cards show and their order, their details, the quick log actions, the fatigue chart style and the list lengths",
+  home: "which cards show and their order, their details, the Log… actions, the fatigue chart style and the list lengths",
   planCalendar: "the calendar views and when a new day starts",
   history: "the Analytics cards, the recovery chart, the sends chart and the planned load outlines",
   live: "the live session options and the circuit skip question",

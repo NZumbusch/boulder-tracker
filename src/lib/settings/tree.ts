@@ -71,7 +71,7 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
     pages: [
       { id: "general", label: "Look & feel", hint: "Theme, text size, cards, navigation, help buttons, motion", icon: "ic:baseline-palette" },
       { id: "units", label: "Units", hint: "Weight, temperature, grades, speed", icon: "ic:baseline-straighten" },
-      { id: "home", label: "Home", hint: "Which cards show and in what order, quick log, list lengths", icon: "ic:baseline-home" },
+      { id: "home", label: "Home", hint: "Which cards show and in what order, Log…, list lengths", icon: "ic:baseline-home" },
       { id: "planCalendar", label: "Plan calendar & day", hint: "Week grid look, week as a list, phase strip, when a new day starts", icon: "ic:baseline-calendar-month" },
       { id: "history", label: "History & Analytics", hint: "Analytics cards, recovery chart, sends chart", icon: "ic:baseline-bar-chart" },
     ],
@@ -138,7 +138,7 @@ export const SETTINGS_SECTIONS: SettingsSection[] = [
       { id: "healthConnect", label: "Health Connect", hint: "Resting heart rate, weight and sleep from your watch", icon: "ic:baseline-monitor-heart", needs: "healthConnect" },
       { id: "deviceCalendar", label: "Phone calendar", hint: "Your sessions in a calendar of your own, and your calendar's events beside the plan", icon: "ic:baseline-edit-calendar", needs: "deviceCalendar" },
       { id: "exports", label: "Calendar & PDF", hint: "Your plan in your calendar, a printable PDF", icon: "ic:baseline-swap-horiz" },
-      { id: "widgets", label: "Widgets", hint: "Today, readiness, this week and quick log for the home screen", icon: "ic:baseline-widgets", needs: "widgets" },
+      { id: "widgets", label: "Widgets", hint: "Today, readiness, this week and Log… for the home screen", icon: "ic:baseline-widgets", needs: "widgets" },
     ],
   },
   {
@@ -228,7 +228,7 @@ const SEARCH_ENTRIES: SearchEntry[] = [
   { label: "Habit targets per phase", page: "bodyGoals", words: "protein water goal phase override" },
   { label: "Meal plans", page: "mealPlans", words: "food diet nutrition breakfast lunch dinner eating" },
   { label: "Weekly targets", page: "targets", words: "sessions load finger days split category share goal aim" },
-  { label: "Quick log (+) actions", page: "home", words: "pain bodyweight send benchmark test result" },
+  { label: "Log… (Home) actions", page: "home", words: "quick log pain bodyweight send benchmark test result" },
   { label: "Recent activity and test list lengths", page: "home" },
   { label: "Week grid: soft tiles or numbered", page: "planCalendar", words: "weeks view dots rounded numbers clear outline contrast" },
   { label: "Week as a list", page: "planCalendar", words: "calendar week view columns agenda phone narrow" },

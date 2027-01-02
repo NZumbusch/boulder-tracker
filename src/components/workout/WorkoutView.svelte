@@ -85,7 +85,7 @@
     } catch { /* no storage: no hint */ }
   });
 
-  // What Log as planned / Quick log do is said the first few times a planned session is opened, then the buttons speak for themselves.
+  // What Log as planned / Log as text do is said the first few times a planned session is opened, then the buttons speak for themselves.
   const LOG_HINT_KEY = 'bt.hint.logButtons';
   let logHint = $state(false);
   let logHintCounted = false;
@@ -316,7 +316,7 @@
     {#if blocked && !isCompleted}
       <p class="text-caption text-content-subtle" role="status">Another session is running. Finish or discard it to start this one.</p>
     {:else if logHint && !isCompleted && !isThisRunning && workout.exercises.length > 0}
-      <p class="text-caption text-content-subtle">Log as planned marks every exercise done as planned; Quick log lets you change the numbers first, as text. Both then ask how it went.</p>
+      <p class="text-caption text-content-subtle">Log as planned marks every exercise done as planned; Log as text lets you change the numbers first. Both then ask how it went.</p>
     {/if}
     <div class="flex flex-wrap items-center gap-2">
       <button onclick={onEdit} class="btn btn-ghost px-3">
@@ -327,7 +327,7 @@
           <Icon icon="ic:baseline-done-all" class="text-base" /> Log as planned
         </button>
         <button onclick={() => openQuickLog(workout)} class="btn btn-ghost px-3">
-          <Icon icon="ic:baseline-subject" class="text-base" /> Quick log
+          <Icon icon="ic:baseline-subject" class="text-base" /> Log as text
         </button>
       {/if}
       <div class="flex-1"></div>

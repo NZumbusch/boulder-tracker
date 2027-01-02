@@ -6,7 +6,7 @@
   import CheckinCard from './home/CheckinCard.svelte';
   import { updater } from '../../lib/update/updater.svelte';
   /**
-   * Home: a header (date, phase and block week, quick log) and
+   * Home: a header (date, phase and phase week, Log…) and
    * the cards, in the order and with the visibility set in Settings. Each
    * card is its own component under `home/`; the values more than one card
    * reads live in `HomeData`, computed once here and passed down.
@@ -123,9 +123,9 @@
         <button
           onclick={() => showQuickLog = true}
           class="btn-icon text-primary"
-          aria-label="Quick log: pain, bodyweight, send or test result"
+          aria-label="Log…: pain, bodyweight, a send or a test result"
           data-tour="home-quicklog"
-          title="Quick log"
+          title="Log…"
         >
           <Icon icon="ic:baseline-edit" class="text-xl" />
         </button>

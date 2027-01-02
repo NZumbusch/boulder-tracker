@@ -53,7 +53,7 @@ export const TOUR_STEPS: TourStep[] = ([
   {
     view: "home",
     target: "home-quicklog",
-    title: "Quick log",
+    title: "Log…",
     body: "Log pain, bodyweight, an outdoor send or a test result from anywhere on Home. Every Home card can be hidden or reordered in Settings.",
   },
   {

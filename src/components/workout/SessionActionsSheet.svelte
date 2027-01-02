@@ -65,7 +65,7 @@
       {/if}
       {#if !isCompleted && !isThisRunning}
         {@render action('ic:baseline-done-all', 'Log as planned', logAsPlanned)}
-        {@render action('ic:baseline-subject', 'Quick log (as text)', quickLogIt)}
+        {@render action('ic:baseline-subject', 'Log as text', quickLogIt)}
       {/if}
       {#if !isCompleted && !isThisRunning}
         <div class="px-2 py-3 space-y-2">

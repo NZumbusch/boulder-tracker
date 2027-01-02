@@ -41,13 +41,13 @@
     trainingState.goals.find((g) => g.kind === 'trip' && g.location && isOngoing(g, todayIso())),
   );
 
-  const title = $derived(kind ? ALL_ACTIONS.find((a) => a.kind === kind)!.label : 'Quick log');
+  const title = $derived(kind ? ALL_ACTIONS.find((a) => a.kind === kind)!.label : 'Log…');
 </script>
 
 <Sheet {title} {onClose}>
   {#snippet headerExtra()}
     {#if kind}
-      <button onclick={() => kind = null} class="btn-icon" aria-label="Back to quick log">
+      <button onclick={() => kind = null} class="btn-icon" aria-label="Back to Log…">
         <Icon icon="ic:baseline-arrow-back" class="text-xl" />
       </button>
     {/if}

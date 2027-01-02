@@ -85,13 +85,13 @@
     w.status = 'completed';
     // A missed session is recorded on its planned day, not today.
     w.date = loggedDateFor(w);
-    log.info('session', `Quick log of ${w.id} "${w.notes ?? ''}": ${result.slots.filter((s) => s.logged).length} logged, ${result.slots.filter((s) => s.skipped).length} skipped - on to the rating`);
+    log.info('session', `Log as text of ${w.id} "${w.notes ?? ''}": ${result.slots.filter((s) => s.logged).length} logged, ${result.slots.filter((s) => s.skipped).length} skipped - on to the rating`);
     onClose();
     trainingState.openFatigueModal(w);
   }
 </script>
 
-<Sheet title="Quick log" subtitle={workout.notes || 'Session'} icon="ic:baseline-subject" {onClose} dirty={text !== start} discardMessage="What you typed here will be lost." wide>
+<Sheet title="Log as text" subtitle={workout.notes || 'Session'} icon="ic:baseline-subject" {onClose} dirty={text !== start} discardMessage="What you typed here will be lost." wide>
   <div class="space-y-3">
     <p class="text-caption text-content-subtle">
       Filled in from the plan: change what was different, set each RPE (1-10), <span class="font-mono">skip</span> what you didn't do. Type <span class="font-mono">@</span> to add an exercise.
