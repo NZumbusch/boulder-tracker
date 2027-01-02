@@ -8,20 +8,24 @@
   import { T, FRICTION_STYLE, currentFriction, dayFriction, frictionText, joinParts, formatRelativeAge } from './format';
   import SectionHeader from './SectionHeader.svelte';
   import FrictionMark from './FrictionMark.svelte';
+  import { isOffline } from '../../../lib/weather/offline';
   import Icon from '@iconify/svelte';
 
   let showFrictionReason = $state(false);
 </script>
 
+{#if trainingState.homeLocation && isOffline(trainingState.homeWeather)}
+  <!-- Offline: one line for the weather and the crags (the Crags card stays away, see lib/weather/offline). -->
+  <div class="card flex items-center gap-2 py-2">
+    <Icon icon="ic:baseline-cloud-off" class="text-lg text-content-subtle shrink-0" />
+    <p class="text-caption text-content-subtle flex-1">Weather offline</p>
+    <button onclick={() => void trainingState.refreshWeather()} class="btn-quiet px-2 text-caption text-primary">Retry</button>
+  </div>
+{:else}
 <div class="card space-y-3">
   <SectionHeader label="Weather" />
   {#if !trainingState.homeLocation}
     <p class="text-caption text-content-subtle italic">Set a home location in Settings to see conditions here.</p>
-  {:else if trainingState.homeWeather.unavailable}
-    <div class="flex items-center justify-between gap-3">
-      <p class="text-caption text-content-subtle">Weather is currently unavailable.</p>
-      <button onclick={() => void trainingState.refreshWeather()} class="btn btn-secondary shrink-0">Retry</button>
-    </div>
   {:else if trainingState.homeWeather.snapshot}
     {@const w = trainingState.homeWeather.snapshot}
     {@const code = describeWeatherCode(w.currentWeatherCode)}
@@ -148,3 +152,4 @@
     <p class="text-caption text-content-subtle italic">Loading conditions…</p>
   {/if}
 </div>
+{/if}

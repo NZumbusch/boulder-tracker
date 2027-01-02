@@ -10,11 +10,15 @@
   import { T, FRICTION_STYLE, currentFriction, dayFriction, frictionText, formatRelativeAge } from './format';
   import SectionHeader from './SectionHeader.svelte';
   import FrictionMark from './FrictionMark.svelte';
+  import { cragsView, isOffline } from '../../../lib/weather/offline';
   import Icon from '@iconify/svelte';
 
   let { data }: { data: HomeData } = $props();
 
   const todayIso = $derived(data.todayIso);
+  // Every crag offline: one line, or nothing when the Weather card on Home says it already.
+  const weatherCardShown = $derived(!!trainingState.homeLocation && trainingState.homeSections.some((s) => s.id === 'weather' && s.visible));
+  const view = $derived(cragsView(trainingState.crags.map((_, i) => trainingState.cragWeather[i]), trainingState.homeWeather, weatherCardShown));
   let openCrag = $state<number | null>(null);
   const DAY_NAME_OF: DayOfWeek[] = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
   const cragSuggestion = $derived.by(() => {
@@ -30,7 +34,13 @@
   });
 </script>
 
-{#if trainingState.crags.length > 0}
+{#if trainingState.crags.length > 0 && view === 'line'}
+  <div class="card flex items-center gap-2 py-2">
+    <Icon icon="ic:baseline-cloud-off" class="text-lg text-content-subtle shrink-0" />
+    <p class="text-caption text-content-subtle flex-1">Crag weather offline</p>
+    <button onclick={() => void trainingState.refreshWeather()} class="btn-quiet px-2 text-caption text-primary">Retry</button>
+  </div>
+{:else if trainingState.crags.length > 0 && view === 'rows'}
   <div class="card space-y-1">
     <SectionHeader label="Crags" />
     <div class="divide-y divide-border">
@@ -50,13 +60,12 @@
               </span>
             {/if}
           {:else if state?.unavailable}
-            <span class="text-caption text-content-subtle">unavailable</span>
+            <span class="text-caption text-content-subtle">offline</span>
           {:else}
             <span class="text-caption text-content-subtle italic">loading…</span>
           {/if}
           <Icon icon="ic:baseline-chevron-right" class="text-content-subtle transition-transform {openCrag === i ? 'rotate-90' : ''}" />
         </button>
-        {#if state?.unavailable}<button onclick={() => void trainingState.refreshWeather()} class="btn btn-secondary shrink-0">Retry</button>{/if}
         </div>
         {#if openCrag === i && snap}
           <div class="pb-2.5 space-y-2">
@@ -83,6 +92,10 @@
       </div>
     {/each}
     </div>
+    {#if trainingState.cragWeather.some(isOffline)}
+      <!-- One Retry for the rows that are offline, not one per row. -->
+      <p class="flex items-center gap-2 pt-1 text-caption text-content-subtle"><span class="flex-1">Some forecasts are offline</span><button onclick={() => void trainingState.refreshWeather()} class="btn-quiet px-2 text-caption text-primary">Retry</button></p>
+    {/if}
     {#if cragSuggestion && trainingState.homeDetails['crags.suggestion']}
       {@const when = cragSuggestion.date === todayIso ? 'Today' : weekdayName(cragSuggestion.date, undefined, 'long')}
       <p class="text-caption text-content-muted flex items-start gap-1.5 pt-1">
