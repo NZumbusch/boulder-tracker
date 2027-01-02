@@ -635,3 +635,14 @@ The Java was never compiled or run (no Android SDK in the cloud session); the re
 - 43.43 ⋯ → Edit exercises: breaks are rows with handles; drag one between other exercises - it lands there; into a circuit - it lands after the circuit. Tap one to change it, delete one (Undo). Done exercises carry a ✓. The add row: Exercise · Circuit · Break · Test.
 - 43.44 Session editor → Reorder: the breaks are in the list and drag like exercises; Save keeps where you dropped them.
 - 43.45 Phone at 320 px wide: the rows, the break under way and the footer's "Back to it" fit on one line each.
+
+## 44. Load model, bouldering kind, place chips (2027-01-02)
+
+- 44.1 Finish a session: the rating sheet asks "How hard was the session, overall?" (0-10, two rows, the word beside the number). Save without picking: it scrolls up and says to pick one. Pick 6 on a 60-minute session: Load reads 6 × 60 min, 360.
+- 44.2 Re-rate an old session (rated before this update): its load is the same as before until you pick an overall rating; picking one changes it to rating × minutes.
+- 44.3 Analytics → Rolling load: the ratio pane is "Load ratio: this week vs usual", zones below / about / above / well above usual, nothing red. Home → the ratio card says the same; "What is this?" explains the weighted average.
+- 44.4 Settings → Training model: Fatigue → "Finger half-life" (4 days) is there; set 2 and the readiness after a fingers-heavy day recovers faster.
+- 44.5 Free Bouldering exercise: "Kind of session · optional" with Limit / Flash / Volume / Social; tap again to clear. Log a session with Limit: the exercise details show Kind: Limit; Analytics → Training → Training Mix shows "Bouldering by kind". Without any kind set the line is not there.
+- 44.6 Rating sheet on a session without a place: "Where · optional" lists your saved places, the last used first; pick one, save: the session shows it. A session that has a place: no Where row.
+- 44.7 With Garmin activities ending more than two weeks before your sleep/HRV data: Home's alerts say so, tapping opens the import page. Switch off "Garmin data age" in the Alerts card options: it goes.
+- 44.8 Phone at 320 px: the 0-10 buttons, the kind buttons and the place chips fit without overflow.

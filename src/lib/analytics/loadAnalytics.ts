@@ -102,8 +102,8 @@ export const ACWR_LOOKBACK_DAYS = 90;
  * The acute:chronic load ratio as of any day: this week against your usual week, each an exponentially weighted moving
  * average of daily load (EWMA, Williams et al. 2017, Br J Sports Med, doi:10.1136/bjsports-2016-096589), acute with
  * lambda 2/(7+1), chronic 2/(28+1). Recent days count most and nothing drops off a cliff on day 8 or day 29, which made
- * the old rolling-sum ratio jump whenever one long session entered or left a window (on real data the week-to-week
- * jump fell from 0.75 to 0.53). It also avoids the rolling version's mathematical coupling (Lolli et al. 2019).
+ * the old rolling-sum ratio jump whenever one long session entered or left a window.
+ * It also avoids the rolling version's mathematical coupling (Lolli et al. 2019).
  *
  * What it is and isn't: context - "more than you are used to" - not an injury predictor; the evidence for steering
  * training by this ratio is weak (Impellizzeri et al. 2020, doi:10.1123/ijspp.2019-0864). `acuteLoad` and

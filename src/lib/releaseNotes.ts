@@ -20,6 +20,17 @@ export interface ReleaseNote {
 
 export const RELEASE_NOTES: ReleaseNote[] = [
   {
+    id: "2027-01-02-load",
+    title: "Load you can explain",
+    points: [
+      "After a session, one question sets its load: how hard was it overall, 0-10. Load is that times your training minutes (breaks don't count) - the method sports science uses. The four areas still feed fatigue. Past sessions keep their load.",
+      "Planned load and imported activities are on the same scale, so plan and done compare directly.",
+      "The load ratio reads as this week vs your usual (below, about, above, well above) and moves smoothly instead of jumping when a long session drops out. It counts for less in readiness. Finger fatigue fades a little slower than the rest (a setting).",
+      "Free Bouldering can carry a kind - Limit, Flash, Volume or Social - and Training Mix shows your bouldering by kind.",
+      "The rating sheet offers your places in one tap when a session has none. Home says when your Garmin activities stop weeks before the rest of your Garmin data.",
+    ],
+  },
+  {
     id: "2026-12-31-session-rows",
     title: "A clearer live session",
     points: [
