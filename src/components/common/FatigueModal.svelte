@@ -39,6 +39,23 @@ import { sessionLoad, retimedLoad, cr10Label } from '../../lib/analytics/load';
   /** "How it went" - separate from the session's name and from its plan note; AI Sharing treats it on its own. */
   let logNotes = $state('');
 
+  /**
+   * Where - asked only when the session has no place yet (most logged sessions had none): one tap on a saved place,
+   * the ones used most recently first. Not guessed from the weekday or the last session: a wrong place would be
+   * worse than none. Changing a place that's set stays in the session editor.
+   */
+  let location = $state<string | undefined>(undefined);
+  const askPlace = $derived(!initialData?.location && trainingState.places.length > 0);
+  const placeChoices = $derived.by(() => {
+    if (!askPlace) return [];
+    const lastUsed = new Map<string, string>();
+    for (const w of trainingState.workouts) {
+      if (w.status !== 'completed' || !w.location || !w.date) continue;
+      if ((lastUsed.get(w.location) ?? '') < w.date) lastUsed.set(w.location, w.date);
+    }
+    return trainingState.places.map((p) => p.name).sort((a, b) => (lastUsed.get(b) ?? '').localeCompare(lastUsed.get(a) ?? ''));
+  });
+
   // --- Pain check-ins: right after a session is when the user
   // know how the open issues took it. Answers are collected here and saved
   // with the session; they never affect loadFactor/fatigue. A new issue
@@ -81,6 +98,7 @@ import { sessionLoad, retimedLoad, cr10Label } from '../../lib/analytics/load';
 
       const genericNames = ['New Session', 'New Default Workout'];
       logNotes = initialData.logNotes ?? '';
+      location = undefined;
       notes = genericNames.includes(initialData.notes || '') ? '' : (initialData.notes ?? '');
     }
   });
@@ -124,6 +142,7 @@ import { sessionLoad, retimedLoad, cr10Label } from '../../lib/analytics/load';
       core,
       systemic,
       ...(sessionRpe !== undefined ? { sessionRpe } : {}),
+      ...(askPlace && location ? { location } : {}),
       notes,
       logNotes: logNotes.trim() || undefined,
       loadFactor,
@@ -256,6 +275,22 @@ import { sessionLoad, retimedLoad, cr10Label } from '../../lib/analytics/load';
           <label for="fatigue-log-notes" class="text-label text-content-subtle ml-1">How it went</label>
           <textarea id="fatigue-log-notes" bind:value={logNotes} placeholder="What worked, what didn't, how it felt…" class="field" rows="2"></textarea>
         </div>
+
+        {#if askPlace}
+          <div class="space-y-2">
+            <p id="fatigue-place" class="text-label text-content-subtle ml-1">Where <span class="text-caption">· optional</span></p>
+            <div class="flex flex-wrap gap-1.5" role="group" aria-labelledby="fatigue-place">
+              {#each placeChoices as name (name)}
+                <button
+                  type="button"
+                  aria-pressed={location === name}
+                  onclick={() => (location = location === name ? undefined : name)}
+                  class="px-3 min-h-11 rounded-control text-label border transition-colors {location === name ? 'bg-primary border-primary text-on-primary' : 'bg-surface-elevated/50 border-border-strong text-content-subtle hover:text-content'}"
+                >{name}</button>
+              {/each}
+            </div>
+          </div>
+        {/if}
 
         <div class="space-y-2">
           <!-- `notes` is the session's name (see Workout.notes), which is what this field has always edited. -->
