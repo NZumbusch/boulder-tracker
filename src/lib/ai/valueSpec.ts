@@ -1,5 +1,6 @@
 import type { ExerciseValues, ValueDef } from "../types";
 import { REP_LABELS } from "../exercise/repLabel";
+import { BOULDER_KINDS, BOULDER_KIND_HINT } from "../exercise/boulderKind";
 
 /**
  * The single source of truth for what every `ExerciseValues` field means:
@@ -74,6 +75,7 @@ export const EXERCISE_VALUE_SPEC: Record<BuiltInValueField, ValueFieldSpec> = {
   maxGrade: { type: "string", enum: BOULDER_GRADES, description: "Hardest grade in the working range." },
   cadence: { type: "number", unit: "minutes per boulder", description: "Pacing as a NUMBER, e.g. 3 means one problem every 3 minutes. With `duration` (and no reps or timeOn) the app runs it as a pacer: a cue every cadence minutes. Describe pacing in words in `notes`, never here." },
   climbingStyle: { type: "string[]", enum: CLIMBING_STYLES, description: "Wall/movement emphasis. Anything outside this list (e.g. steepness, 'Mixed', 'Performance') belongs in `notes`." },
+  boulderKind: { type: "string", enum: BOULDER_KINDS, description: `How hard the bouldering is meant to be (with climbingStyle): ${BOULDER_KINDS.map((k) => `"${k}" = ${BOULDER_KIND_HINT[k]}`).join("; ")}. How hard climbers climb, more than how much, goes with finger overuse injuries.` },
   boardType: { type: "string", enum: BOARD_TYPES, description: 'Systematic board. Note the exact spelling "Kilterboard", not "Kilter".' },
   boardAngle: { type: "number", unit: `degrees, one of ${BOARD_ANGLES.join("/")}`, description: "Board overhang angle." },
 
@@ -134,6 +136,7 @@ export const VALUE_FIELD_ALIASES: Record<string, keyof ExerciseValues> = {
   angle: "boardAngle",
   board: "boardType",
   style: "climbingStyle",
+  kind: "boulderKind",
   minutes: "duration",
   note: "notes",
   comment: "notes",

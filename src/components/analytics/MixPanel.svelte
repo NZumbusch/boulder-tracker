@@ -18,9 +18,15 @@
   import ChartTable from './ChartTable.svelte';
   import Segmented from '../ui/Segmented.svelte';
   import { formatMinutes } from '../../lib/session/formatSession';
+  import { BOULDER_KINDS, BOULDER_KIND_LABEL } from '../../lib/exercise/boulderKind';
+  import type { BoulderKindMinutes } from '../../lib/analytics/boulderKindMinutes';
 
   // `tips` is accepted for a uniform panel API; this chart reads out through its column picker instead.
-  let { chartData, axisStep }: { chartData: ChartData; axisStep: number; tips?: ChartTips } = $props();
+  let { chartData, axisStep, boulderKinds }: { chartData: ChartData; axisStep: number; tips?: ChartTips; boulderKinds?: BoulderKindMinutes } = $props();
+
+  /** Bouldering by kind over the window (done only) - shown once any block carries a kind. */
+  const KIND_TONE: Record<string, string> = { limit: 'bg-series-1', flash: 'bg-series-2', volume: 'bg-series-3', social: 'bg-series-4' };
+  const kindTotal = $derived(boulderKinds ? BOULDER_KINDS.reduce((a, k) => a + boulderKinds.minutes[k], 0) : 0);
 
   const categories = $derived(trainingState.analyticsCategories.filter((c) => !c.archived));
   let showRelative = $state(true);
@@ -160,6 +166,23 @@
       {/each}
     </div>
   </div>
+
+  {#if boulderKinds && kindTotal > 0}
+    <div class="space-y-1.5 pt-2 border-t border-border/60">
+      <p class="text-label text-content-muted">Bouldering by kind <span class="text-caption text-content-subtle font-normal">· done, this window</span></p>
+      <div class="flex h-2 rounded-full overflow-hidden gap-[2px] bg-surface-elevated/60" aria-hidden="true">
+        {#each BOULDER_KINDS as k}
+          {#if boulderKinds.minutes[k] > 0}<div class="{KIND_TONE[k]} h-full" style="width: {(boulderKinds.minutes[k] / kindTotal) * 100}%"></div>{/if}
+        {/each}
+      </div>
+      <p class="text-caption text-content-muted tabular-nums flex flex-wrap gap-x-3 gap-y-0.5">
+        {#each BOULDER_KINDS as k}
+          {#if boulderKinds.minutes[k] > 0}<span class="inline-flex items-center gap-1"><span class="w-1.5 h-1.5 rounded-full {KIND_TONE[k]}"></span>{BOULDER_KIND_LABEL[k]} {hours(boulderKinds.minutes[k])}</span>{/if}
+        {/each}
+        {#if boulderKinds.unset > 0}<span class="text-content-subtle">no kind set {hours(boulderKinds.unset)}</span>{/if}
+      </p>
+    </div>
+  {/if}
 
   <ChartTable
     caption="Training mix, minutes per category"

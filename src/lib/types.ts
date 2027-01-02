@@ -139,6 +139,8 @@ export interface ExerciseValues {
   maxGrade?: string;
   cadence?: number; // min/boulder (or routes/hour)
   climbingStyle?: ("Slab" | "Coordination" | "Power" | "Board")[];
+  /** What kind of bouldering it was - limit, flash, volume or social (`lib/exercise/boulderKind.ts`); offered with `climbingStyle`. */
+  boulderKind?: "limit" | "flash" | "volume" | "social";
   boardType?: "Kilterboard" | "Moonboard" | "Tension Board" | "Spraywall";
   boardAngle?: number; // 20-70
 

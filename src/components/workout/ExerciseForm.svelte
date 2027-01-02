@@ -22,6 +22,7 @@
   import { loggedMetrics } from '../../lib/analytics/metricValues';
   import { isCustomParam, customIdOf, paramLabel } from '../../lib/exercise/valueDefs';
   import Icon from '@iconify/svelte';
+  import { BOULDER_KINDS, BOULDER_KIND_LABEL, BOULDER_KIND_HINT, isBoulderKind, offersBoulderKind, type BoulderKind } from '../../lib/exercise/boulderKind';
 
   // --- Props ---
   let {
@@ -49,6 +50,8 @@
   let maxGrade = $state('6B');
   let cadence = $state(5);
   let climbingStyle = $state<NonNullable<ExerciseValues['climbingStyle']>>(['Power']);
+  /** Limit / flash / volume / social - optional, one tap (lib/exercise/boulderKind). */
+  let boulderKind = $state<BoulderKind | undefined>(undefined);
   let boardType = $state<ExerciseValues['boardType']>('Kilterboard');
   let boardAngle = $state(40);
   let sets = $state<number | undefined>(4);
@@ -176,6 +179,7 @@
     maxGrade = v.maxGrade || '6B';
     cadence = v.cadence ?? 5;
     climbingStyle = Array.isArray(v.climbingStyle) ? v.climbingStyle : ['Power'];
+    boulderKind = isBoulderKind(v.boulderKind) ? v.boulderKind : undefined;
     boardType = v.boardType || 'Kilterboard';
     boardAngle = v.boardAngle ?? 40;
     sets = v.sets ?? 4;
@@ -301,6 +305,7 @@
     }
     if (params.includes('cadence')) values.cadence = n(cadence);
     if (params.includes('climbingStyle')) values.climbingStyle = climbingStyle;
+    if (offersBoulderKind(params) && boulderKind) values.boulderKind = boulderKind;
     if (params.includes('boardType')) values.boardType = boardType;
     if (params.includes('boardAngle')) values.boardAngle = boardAngle;
     if (params.includes('sets')) values.sets = n(sets);
@@ -436,6 +441,23 @@
             </button>
           {/each}
         </div>
+      </div>
+    {/if}
+    {#if offersBoulderKind(activeParams)}
+      <div class="space-y-1.5" role="group" aria-labelledby="ex-boulder-kind">
+        <p id="ex-boulder-kind" class="text-label text-content-subtle ml-1">Kind of session <span class="font-normal">· optional</span></p>
+        <div class="grid grid-cols-4 gap-1.5">
+          {#each BOULDER_KINDS as kind}
+            <button
+              type="button"
+              aria-pressed={boulderKind === kind}
+              title={BOULDER_KIND_HINT[kind]}
+              onclick={() => (boulderKind = boulderKind === kind ? undefined : kind)}
+              class="min-h-10 rounded-control border text-label transition-all {boulderKind === kind ? 'bg-primary border-primary text-on-primary' : 'bg-surface-elevated border-border-strong text-content-muted hover:text-content'}"
+            >{BOULDER_KIND_LABEL[kind]}</button>
+          {/each}
+        </div>
+        {#if boulderKind}<p class="text-caption text-content-subtle ml-1">{BOULDER_KIND_LABEL[boulderKind]}: {BOULDER_KIND_HINT[boulderKind]}</p>{/if}
       </div>
     {/if}
     {#if activeParams.includes('boardType')}<div class="space-y-1.5"><label for="ex-board-type" class="text-label text-content-subtle ml-1">Board type</label><select id="ex-board-type" bind:value={boardType} class="field">{#each boardTypes as type} <option value={type}>{type}</option> {/each}</select></div>{/if}

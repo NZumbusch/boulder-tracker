@@ -52,6 +52,7 @@
   import Segmented from '../ui/Segmented.svelte';
   import LoadPanel from './LoadPanel.svelte';
   import MixPanel from './MixPanel.svelte';
+  import { boulderKindMinutes } from '../../lib/analytics/boulderKindMinutes';
   import BenchmarkPanel from './BenchmarkPanel.svelte';
   import type { ChartData } from './chartTypes';
   import FatiguePanel from './FatiguePanel.svelte';
@@ -299,6 +300,9 @@
    * over the window, aggregating total actual load, total planned load,
    * and minutes per category per column.
    */
+  /** Done bouldering minutes per kind over the window (lib/analytics/boulderKindMinutes), for Training Mix. */
+  const boulderKinds = $derived(boulderKindMinutes(buckets.flatMap((b) => b.weekIds.flatMap((id) => trainingState.getWorkoutsForWeek(id)))));
+
   const chartData = $derived.by((): ChartData => {
     const types = trainingState.exerciseTypes;
 
@@ -593,7 +597,7 @@
       {/snippet}
 
       {#snippet mixSection()}
-      <MixPanel {chartData} {axisStep} {tips} />
+      <MixPanel {chartData} {axisStep} {tips} {boulderKinds} />
       {/snippet}
 
       {#snippet fatigueSection()}

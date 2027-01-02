@@ -1,3 +1,4 @@
+import { isBoulderKind, BOULDER_KIND_LABEL } from "../exercise/boulderKind";
 import { formatWeight, displayWeight } from '../units';
 import { trainingState } from '../state.svelte';
 import type { ExerciseSlot, ExerciseValues, ParameterBlock } from '../types';
@@ -97,6 +98,7 @@ export function detailPairs(
   push('boardType', v.boardType);
   push('boardAngle', v.boardAngle, '°');
   push('climbingStyle', v.climbingStyle);
+  if (isBoulderKind(v.boulderKind)) pairs.push({ label: 'Kind', value: BOULDER_KIND_LABEL[v.boulderKind] });
   push('leadStyle', v.leadStyle);
   push('mobilityType', v.mobilityType);
   push('movesPerRoute', v.movesPerRoute);

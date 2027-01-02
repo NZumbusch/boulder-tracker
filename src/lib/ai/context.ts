@@ -287,7 +287,7 @@ export function summarizeWorkout(w: Workout, exerciseTypes: ExerciseTypeDef[], n
  */
 const DETAIL_KEYS = [
   "timeOn", "timeOff", "timeBetweenSets", "holdType", "holdSize", "bodyweightPercent", "maxWeightPercent",
-  "minGrade", "maxGrade", "cadence", "movesPerRoute", "climbingStyle", "boardType", "boardAngle", "leadStyle", "campusType",
+  "minGrade", "maxGrade", "cadence", "movesPerRoute", "climbingStyle", "boulderKind", "boardType", "boardAngle", "leadStyle", "campusType",
   "routeDifficulty", "difficulty", "mobilityType", "distance",
 ] as const satisfies readonly (keyof ExerciseValues)[];
 
