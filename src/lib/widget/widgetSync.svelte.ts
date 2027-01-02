@@ -41,11 +41,12 @@ function currentWeek(now: Date, home: HomeData): WidgetWeek {
     exerciseTypes: trainingState.exerciseTypes,
     analyticsCategories: trainingState.analyticsCategories,
     asOf: now,
+    doneByImport: trainingState.doneByImportIds,
   });
   const acwr = home.acwr;
   const progress = planProgress(workouts);
   return {
-    strip: weekDayStrip(workouts, DAY_NAMES[now.getDay()]).map((c) => ({ status: c.status, ...(c.isToday ? { today: true as const } : {}) })),
+    strip: weekDayStrip(workouts, DAY_NAMES[now.getDay()], trainingState.doneByImportIds).map((c) => ({ status: c.status, ...(c.isToday ? { today: true as const } : {}) })),
     load: Math.round(recap.load),
     done: recap.done,
     planned: recap.planned,

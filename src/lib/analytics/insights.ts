@@ -105,6 +105,8 @@ export interface InsightInputs {
   goals?: GoalEvent[];
   /** Pain check-ins, for how pain follows load. */
   painLogs?: PainLog[];
+  /** Planned sessions an imported activity took the place of (`trainingState.doneByImportIds`): done, not missed. */
+  doneByImport: ReadonlySet<string>;
   config: InsightConfig;
 }
 
@@ -332,7 +334,7 @@ function benchmarkInsights(i: InsightInputs): Insight[] {
 
 function retestInsight(i: InsightInputs): Insight | undefined {
   const today = toUtcDayIndex(localIsoDate(i.asOf));
-  const planned = plannedTestsByType(i.workouts, i.benchmarks, (w) => sessionOutcome(w, today) === "missed");
+  const planned = plannedTestsByType(i.workouts, i.benchmarks, (w) => sessionOutcome(w, { today, doneByImport: i.doneByImport }) === "missed");
   const status = testStatuses(i.benchmarkTypes, i.benchmarks, i.asOf, new Set(planned.keys()), i.config.retestWeeks);
   const due = status.filter((s) => s.due).sort((a, b) => (b.weeksSince ?? 0) - (a.weeksSince ?? 0));
   const link: InsightLink = { kind: "panel", tab: "progress", section: "section-benchmarks" };

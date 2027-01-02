@@ -15,6 +15,7 @@ const session = (day: number, exercises: ExerciseSlot[], over: Partial<Workout> 
 function inputs(workouts: Workout[], over: Partial<InsightInputs> = {}): InsightInputs {
   return {
     asOf,
+    doneByImport: new Set(),
     workouts,
     workoutsForWeek: (weekId) => workouts.filter((w) => w.weekId === weekId),
     exerciseTypes: [],

@@ -39,7 +39,7 @@ describe("buildCoachPromptFor", () => {
   const source = {
     exerciseTypes: [{ id: "et", name: "Hangboard", category: "Fingers", parameters: [] }],
     analyticsCategories: [{ id: "c", name: "Fingers", color: "red" }],
-    phaseDefs: [], templates: {}, trainingBlocks: [], dismissedSessions: [], weekNotes: [],
+    phaseDefs: [], templates: {}, trainingBlocks: [], dismissedSessions: [], weekNotes: [], doneByImportIds: new Set<string>(),
     benchmarks: [], goals: [], dailyMetrics: [], painLogs: [], outdoorAscents: [],
     aiSharing: { trainingBlocks: true, competitions: true, readinessMetrics: false, painLogs: false, outdoorAscents: true, notes: true },
     workouts: [
@@ -68,6 +68,7 @@ describe("buildCoachPromptFor", () => {
       get exerciseTypes() { return source.exerciseTypes; }
       get analyticsCategories() { return source.analyticsCategories; }
       get phaseDefs() { return source.phaseDefs; }
+      get doneByImportIds() { return source.doneByImportIds; }
       get templates() { return source.templates; }
       get trainingBlocks() { return source.trainingBlocks; }
       get dismissedSessions() { return source.dismissedSessions; }

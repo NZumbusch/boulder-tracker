@@ -27,6 +27,7 @@
     exerciseTypes: trainingState.exerciseTypes,
     analyticsCategories: trainingState.analyticsCategories,
     asOf: data.asOf,
+    doneByImport: trainingState.doneByImportIds,
   }));
   const loadChange = $derived(recap.prevLoad > 0 ? (recap.load - recap.prevLoad) / recap.prevLoad : undefined);
   // Beyond climbing: other training and recovery for the same week (the lines about climbing are above already).

@@ -512,6 +512,7 @@ class TrainingState {
       blocks: this.trainingBlocks,
       goals: this.goals,
       fingerIds: fingerCategoryIds(this.analyticsCategories, this.fingerCategoryIds),
+      doneByImport: this.doneByImportIds,
       config: {
         acwrZones: this.acwrZones,
         fatigueModel: this.fatigueModel,
@@ -855,10 +856,11 @@ class TrainingState {
 
   /**
    * Planned sessions an imported activity took the place of, up to today (the Plan calendar's matching, over all
-   * activities) - counted as done everywhere through `lib/planning/doneByImport` (App sets it from this).
+   * activities). They count as done wherever sessions are counted: every function that counts takes this set as an
+   * input (`sessionOutcome`, `missedWorkouts`, `weekDayStrip`, the week recap, the Plan list, `lib/metrics`).
    */
-  get doneByImportIds(): Set<string> {
-    if (this.externalActivities.length === 0) return new Set();
+  doneByImportIds: ReadonlySet<string> = $derived.by(() => {
+    if (this.externalActivities.length === 0) return new Set<string>();
     return importedOnCalendar({
       activities: this.externalActivities,
       from: -Infinity,
@@ -867,7 +869,7 @@ class TrainingState {
       label: (w) => w.notes || 'Session',
       text: (w) => this.sessionText(w),
     }).replaced;
-  }
+  });
 
   getPlannedWorkoutsForWeek(weekId: string) {
     return sortWorkoutsBySchedule(
@@ -1207,7 +1209,7 @@ class TrainingState {
 
     // A catch-up: did it also cover a session of its week that was missed? Asked once, when it is first logged.
     if (saved && firstTime && completedWorkout.weekId) {
-      const candidates = coverCandidates(this.getWorkoutsForWeek(completedWorkout.weekId), completedWorkout, toUtcDayIndex(this.todayIso));
+      const candidates = coverCandidates(this.getWorkoutsForWeek(completedWorkout.weekId), completedWorkout, toUtcDayIndex(this.todayIso), this.doneByImportIds);
       if (candidates.length > 0) this.uiStore.coverAsk = { by: completedWorkout, candidates };
     }
   }

@@ -32,7 +32,7 @@ describe("exercise details in completed sessions", () => {
 
 describe("Analyze Past", () => {
   const asOf = new Date(2026, 9, 24, 12);
-  const d = buildDemoData(asOf) as unknown as AIContextSource;
+  const d = { ...buildDemoData(asOf), doneByImportIds: new Set<string>() } as unknown as AIContextSource;
   const sharing = { trainingBlocks: true, competitions: true, readinessMetrics: true, painLogs: false, outdoorAscents: true, notes: true } as never;
 
   it("looks from the end of the last target week, or now when it isn't over", () => {
@@ -59,7 +59,7 @@ describe("Analyze Past", () => {
 
 describe("one home for each reading", () => {
   const asOf = new Date(2026, 9, 24, 12);
-  const d = buildDemoData(asOf) as unknown as AIContextSource;
+  const d = { ...buildDemoData(asOf), doneByImportIds: new Set<string>() } as unknown as AIContextSource;
   const sharing = { trainingBlocks: true, competitions: true, readinessMetrics: true, painLogs: false, outdoorAscents: true, notes: true } as never;
 
   it("rounds the readiness score and drops its trends when Recovery carries them", () => {

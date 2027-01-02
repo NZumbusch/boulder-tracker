@@ -60,7 +60,7 @@ describe("buildWeekRecap", () => {
   const pain: PainLog[] = [{ id: "x", date: "2026-09-16", weekId: "2026-W38", bodyPart: "A2", severity: 3 }];
 
   it("counts sessions, load against the week before, time and mix", () => {
-    const r = buildWeekRecap({ weekId: "2026-W38", workouts: week, prevWorkouts: prev, ascents, painLogs: pain, exerciseTypes: types, analyticsCategories: cats, asOf: new Date(2026, 8, 21, 12) });
+    const r = buildWeekRecap({ weekId: "2026-W38", workouts: week, prevWorkouts: prev, ascents, painLogs: pain, exerciseTypes: types, analyticsCategories: cats, asOf: new Date(2026, 8, 21, 12), doneByImport: new Set() });
     expect(r).toMatchObject({ weekId: "2026-W38", done: 2, planned: 4, missed: 1, skipped: 1, load: 1000, prevLoad: 800, painEntries: 1 });
     expect(r.mix).toEqual([{ name: "Bouldering", minutes: 150 }, { name: "Fingers", minutes: 30 }]);
     expect(r.sends.map((s) => s.id)).toEqual(["s1", "s2"]);
@@ -68,7 +68,7 @@ describe("buildWeekRecap", () => {
   });
 
   it("on the weekend, only counts this week's past days as missed", () => {
-    const r = buildWeekRecap({ weekId: "2026-W38", workouts: [planned("sun", "2026-W38", "Sunday"), planned("mon", "2026-W38", "Monday")], prevWorkouts: [], ascents: [], painLogs: [], exerciseTypes: types, analyticsCategories: cats, asOf: new Date(2026, 8, 19, 12) });
+    const r = buildWeekRecap({ weekId: "2026-W38", workouts: [planned("sun", "2026-W38", "Sunday"), planned("mon", "2026-W38", "Monday")], prevWorkouts: [], ascents: [], painLogs: [], exerciseTypes: types, analyticsCategories: cats, asOf: new Date(2026, 8, 19, 12), doneByImport: new Set() });
     expect(r.missed).toBe(1);
     expect(r.isCurrentWeek).toBe(true);
   });

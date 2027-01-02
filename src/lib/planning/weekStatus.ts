@@ -2,7 +2,6 @@ import type { DayOfWeek, Workout } from "../types";
 
 /** ISO week order - Monday first, matching how week ids are counted. */
 import { WEEK_DAYS } from "../constants";
-import { isDoneByImport } from "./doneByImport.svelte";
 export { WEEK_DAYS };
 
 /** 0 (Monday) - 6 (Sunday). */
@@ -23,11 +22,14 @@ export function isSkippedWorkout(workout: Workout): boolean {
   return workout.exercises.length > 0 && workout.exercises.every((slot) => slot.skipped);
 }
 
-/** Planned sessions on days before `today` in the same week that were neither logged nor skipped. */
-export function missedWorkouts(weekWorkouts: Workout[], today: DayOfWeek): Workout[] {
+/**
+ * Planned sessions on days before `today` in the same week that were neither logged nor skipped. `doneByImport`:
+ * the sessions an imported activity took the place of (`trainingState.doneByImportIds`), which are done.
+ */
+export function missedWorkouts(weekWorkouts: Workout[], today: DayOfWeek, doneByImport: ReadonlySet<string>): Workout[] {
   const todayIndex = isoDayIndex(today);
   return weekWorkouts.filter((w) => {
-    if (w.status !== "planned" || isSkippedWorkout(w) || isDoneByImport(w.id)) return false;
+    if (w.status !== "planned" || isSkippedWorkout(w) || doneByImport.has(w.id)) return false;
     const day = workoutDay(w);
     return day !== undefined && isoDayIndex(day) < todayIndex;
   });
@@ -49,12 +51,12 @@ export interface WeekDayCell {
  * (in the past, not skipped), "skipped" (every session skipped), or
  * "planned" (today or later); a day with nothing is "rest".
  */
-export function weekDayStrip(weekWorkouts: Workout[], today: DayOfWeek): WeekDayCell[] {
+export function weekDayStrip(weekWorkouts: Workout[], today: DayOfWeek, doneByImport: ReadonlySet<string>): WeekDayCell[] {
   const todayIndex = isoDayIndex(today);
   return WEEK_DAYS.map((day, index) => {
     const onDay = weekWorkouts.filter((w) => workoutDay(w) === day);
-    const done = onDay.filter((w) => w.status === "completed" || isDoneByImport(w.id));
-    const planned = onDay.filter((w) => w.status === "planned" && !isDoneByImport(w.id));
+    const done = onDay.filter((w) => w.status === "completed" || doneByImport.has(w.id));
+    const planned = onDay.filter((w) => w.status === "planned" && !doneByImport.has(w.id));
     let status: DayStatus = "rest";
     if (done.length > 0) status = "done";
     else if (planned.length > 0) {
@@ -75,8 +77,8 @@ export function weekDayStrip(weekWorkouts: Workout[], today: DayOfWeek): WeekDay
  * skipped: any day of an earlier week, or an earlier day of this one. The
  * Plan list marks these instead of offering a plain "Start".
  */
-export function isMissedSession(workout: Workout, currentWeekId: string, today: DayOfWeek): boolean {
-  if (workout.status !== "planned" || isSkippedWorkout(workout) || isDoneByImport(workout.id)) return false;
+export function isMissedSession(workout: Workout, currentWeekId: string, today: DayOfWeek, doneByImport: ReadonlySet<string>): boolean {
+  if (workout.status !== "planned" || isSkippedWorkout(workout) || doneByImport.has(workout.id)) return false;
   if (workout.weekId < currentWeekId) return true;
   if (workout.weekId > currentWeekId) return false;
   const day = workoutDay(workout);

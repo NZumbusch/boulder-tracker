@@ -3,7 +3,6 @@ import { sessionDuration } from "../planning/sessionDuration";
 import { slotMinutes } from "./slotMinutes";
 import { RATING_AXES } from "../constants";
 import { isSkippedWorkout } from "../planning/weekStatus";
-import { isDoneByImport } from "../planning/doneByImport.svelte";
 
 /**
  * What a week of training added up to - shared by the AI prompt's weekly
@@ -28,14 +27,17 @@ export interface WeekHistorySummary {
 }
 
 export interface WeeklyHistoryOptions {
-  /** Add the planned sessions that were left undone, by name. */
-  missed?: boolean;
+  /**
+   * Add the planned sessions that were left undone, by name. `doneByImport`: the ones an imported activity took the
+   * place of (`trainingState.doneByImportIds`), which were not left undone.
+   */
+  missed?: { doneByImport: ReadonlySet<string> };
 }
 
 /** The names of the planned sessions in `week` that were left undone: planned, not skipped on purpose. */
-function missedSessions(workouts: Workout[], week: string): string[] {
+function missedSessions(workouts: Workout[], week: string, doneByImport: ReadonlySet<string>): string[] {
   return workouts
-    .filter((w) => w.status === "planned" && w.weekId === week && !isSkippedWorkout(w) && !isDoneByImport(w.id))
+    .filter((w) => w.status === "planned" && w.weekId === week && !isSkippedWorkout(w) && !doneByImport.has(w.id))
     .map((w) => w.notes?.trim() || "Session");
 }
 
@@ -74,7 +76,7 @@ export function buildWeeklyHistory(
       if (given.length) avgRatings[axis] = Math.round((given.reduce((a, b) => a + b, 0) / given.length) * 10) / 10;
     }
     const phase = phaseOf?.(week);
-    const missed = options.missed ? missedSessions(workouts, week) : [];
+    const missed = options.missed ? missedSessions(workouts, week, options.missed.doneByImport) : [];
     // An empty week is one short line - its zeros say nothing the count doesn't.
     if (done.length === 0) return { week, ...(phase ? { phase } : {}), sessions: 0, ...(missed.length ? { missed } : {}) };
     const summary: WeekHistorySummary = {

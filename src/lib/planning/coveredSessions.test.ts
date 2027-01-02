@@ -2,6 +2,9 @@ import { describe, it, expect } from "vitest";
 import { coverCandidates, markCovered } from "./coveredSessions";
 import { isSkippedWorkout } from "./weekStatus";
 import { sessionOutcome } from "../analytics/adherence";
+
+/** No planned session was replaced by an imported activity. */
+const NONE: ReadonlySet<string> = new Set();
 import type { Workout } from "../types";
 
 // 2026-W48: Mon 23 - Sun 29 Nov 2026.
@@ -22,11 +25,11 @@ describe("coverCandidates", () => {
   ];
 
   it("offers the week's missed sessions only", () => {
-    expect(coverCandidates(week, sunday, day("2026-11-30")).map((w) => w.id)).toEqual(["fri"]);
+    expect(coverCandidates(week, sunday, day("2026-11-30"), NONE).map((w) => w.id)).toEqual(["fri"]);
   });
 
   it("not a session still to come", () => {
-    expect(coverCandidates(week, sunday, day("2026-11-27")).map((w) => w.id)).toEqual([]); // Friday is today
+    expect(coverCandidates(week, sunday, day("2026-11-27"), NONE).map((w) => w.id)).toEqual([]); // Friday is today
   });
 });
 
@@ -35,7 +38,7 @@ describe("markCovered", () => {
     const by = s("Long Day", "Sunday", { status: "completed" });
     const covered = markCovered(s("fri", "Friday", { logNotes: "Felt off" }), by);
     expect(isSkippedWorkout(covered)).toBe(true);
-    expect(sessionOutcome(covered, day("2026-11-30"))).toBe("skipped");
+    expect(sessionOutcome(covered, { today: day("2026-11-30"), doneByImport: NONE })).toBe("skipped");
     expect(covered.logNotes).toBe('Felt off\nDone in "Long Day" on Sunday.');
     expect(covered.status).toBe("planned");
   });

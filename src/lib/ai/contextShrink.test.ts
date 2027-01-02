@@ -11,7 +11,7 @@ const done = (id: string, weekId: string): Workout => ({ id, status: "completed"
 describe("missed sessions in the weekly history", () => {
   it("names the planned sessions that were left undone, not the ones skipped on purpose", () => {
     const ws = [done("a", "2026-W41"), planned("b", "2026-W41", "Board session"), planned("c", "2026-W41", "Max hangs", true), planned("d", "2026-W40", "Core")];
-    const [w40, w41] = buildWeeklyHistory(ws, [], [], ["2026-W40", "2026-W41"], undefined, { missed: true });
+    const [w40, w41] = buildWeeklyHistory(ws, [], [], ["2026-W40", "2026-W41"], undefined, { missed: { doneByImport: new Set() } });
     expect(w41.missed).toEqual(["Board session"]);
     expect(w40).toEqual({ week: "2026-W40", sessions: 0, missed: ["Core"] });
   });

@@ -11,6 +11,7 @@ function inputs(): InsightInputs {
   const d = buildDemoData(asOf);
   return {
     asOf,
+    doneByImport: new Set(),
     workouts: d.workouts,
     workoutsForWeek: (id) => d.workouts.filter((w) => w.weekId === id),
     exerciseTypes: d.exerciseTypes,

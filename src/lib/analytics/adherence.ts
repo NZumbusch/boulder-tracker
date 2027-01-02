@@ -4,7 +4,7 @@
  * planned (only the phone calendar drops it, `lib/calendarSync`) - so these
  * numbers can be read back for any window.
  *
- * - done: logged (completed);
+ * - done: logged (completed), or an imported activity took its place;
  * - skipped: every exercise marked skipped - a decision, so it doesn't count against you
  *   (the same rule as the "% of planned sessions done" finding, `insights.ts`);
  * - missed: still planned and its day is over;
@@ -14,21 +14,13 @@
  */
 import type { DayOfWeek, Workout } from "../types";
 import { sessionDay } from "../planning/calendarEvents";
-import { isSkippedWorkout } from "../planning/weekStatus";
-import { isDoneByImport } from "../planning/doneByImport.svelte";
-import { weekStartDay } from "./range";
+import { sessionOutcome, type MetricsContext } from "../metrics/facts";
 
-export type SessionOutcome = "done" | "skipped" | "missed" | "upcoming";
+/** The outcome rule is the metrics layer's (`lib/metrics`); re-exported for the callers that count sessions here. */
+export { sessionOutcome, type SessionOutcome } from "../metrics/facts";
 
-/** What became of a session as of `today` (a day index). A planned session without a day is missed once its week is over. */
-export function sessionOutcome(w: Workout, today: number): SessionOutcome {
-  if (w.status === "completed" || isDoneByImport(w.id)) return "done";
-  if (isSkippedWorkout(w)) return "skipped";
-  const day = sessionDay(w);
-  if (day !== null) return day < today ? "missed" : "upcoming";
-  const start = weekStartDay(w.weekId);
-  return start !== undefined && start + 6 < today ? "missed" : "upcoming";
-}
+/** What an outcome depends on: today (a day index) and the sessions an imported activity took the place of. */
+export type OutcomeContext = Pick<MetricsContext, "today" | "doneByImport">;
 
 export interface OutcomeCounts {
   done: number;
@@ -39,9 +31,9 @@ export interface OutcomeCounts {
 
 const zero = (): OutcomeCounts => ({ done: 0, skipped: 0, missed: 0, upcoming: 0 });
 
-export function countOutcomes(workouts: Workout[], today: number): OutcomeCounts {
+export function countOutcomes(workouts: Workout[], ctx: OutcomeContext): OutcomeCounts {
   const c = zero();
-  for (const w of workouts) c[sessionOutcome(w, today)]++;
+  for (const w of workouts) c[sessionOutcome(w, ctx)]++;
   return c;
 }
 
@@ -61,11 +53,11 @@ const WEEKDAYS: DayOfWeek[] = ["Monday", "Tuesday", "Wednesday", "Thursday", "Fr
  * Where the misses fall: per weekday (Monday first, every day listed) and per session name (the ones missed most
  * first, then by how often they were planned; at most `maxKinds`, only names that were missed at least once).
  */
-export function adherenceBreakdown(workouts: Workout[], today: number, maxKinds = 4): { byWeekday: AdherenceRow[]; byKind: AdherenceRow[] } {
+export function adherenceBreakdown(workouts: Workout[], ctx: OutcomeContext, maxKinds = 4): { byWeekday: AdherenceRow[]; byKind: AdherenceRow[] } {
   const days = new Map<string, AdherenceRow>(WEEKDAYS.map((d) => [d, { key: d, label: d.slice(0, 3), ...zero() }]));
   const kinds = new Map<string, AdherenceRow>();
   for (const w of workouts) {
-    const outcome = sessionOutcome(w, today);
+    const outcome = sessionOutcome(w, ctx);
     if (outcome === "upcoming") continue;
     const dayIndex = sessionDay(w);
     const dayName = dayIndex === null ? w.dayOfWeek : WEEKDAYS[(((dayIndex + 3) % 7) + 7) % 7];

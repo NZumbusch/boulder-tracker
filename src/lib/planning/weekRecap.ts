@@ -2,7 +2,6 @@ import type { AnalyticsCategory, DayOfWeek, ExerciseTypeDef, OutdoorAscent, Pain
 import { decrementWeekId, getWeekDates, getWeekId } from "../dateUtils";
 import { buildWeeklyHistory } from "../analytics/weekSummary";
 import { isSkippedWorkout, missedWorkouts } from "./weekStatus";
-import { isDoneByImport } from "./doneByImport.svelte";
 import { parseFontGrade } from "../analytics/grades";
 import { workoutPlannedLoad, workoutActualLoad } from "../analytics/load";
 
@@ -65,20 +64,22 @@ export function buildWeekRecap(input: {
   exerciseTypes: ExerciseTypeDef[];
   analyticsCategories: AnalyticsCategory[];
   asOf: Date;
+  /** Planned sessions an imported activity took the place of (`trainingState.doneByImportIds`): done, not missed. */
+  doneByImport: ReadonlySet<string>;
 }): WeekRecap {
-  const { weekId, workouts, prevWorkouts, ascents, painLogs, exerciseTypes, analyticsCategories, asOf } = input;
+  const { weekId, workouts, prevWorkouts, ascents, painLogs, exerciseTypes, analyticsCategories, asOf, doneByImport } = input;
   const [summary] = buildWeeklyHistory(workouts, exerciseTypes, analyticsCategories, [weekId]);
   const [prev] = buildWeeklyHistory(prevWorkouts, exerciseTypes, analyticsCategories, [decrementWeekId(weekId)]);
   const isCurrentWeek = getWeekId(asOf) === weekId;
 
-  // A planned session an imported activity took the place of counts as done (lib/planning/doneByImport).
-  const byImport = workouts.filter((w) => w.status === "planned" && isDoneByImport(w.id)).length;
-  const stillPlanned = workouts.filter((w) => w.status === "planned" && !isDoneByImport(w.id));
+  // A planned session an imported activity took the place of counts as done.
+  const byImport = workouts.filter((w) => w.status === "planned" && doneByImport.has(w.id)).length;
+  const stillPlanned = workouts.filter((w) => w.status === "planned" && !doneByImport.has(w.id));
   const skipped = stillPlanned.filter(isSkippedWorkout).length;
   // A finished week's leftover sessions were all missed; a running week's
   // only the ones on days already past.
   const missed = isCurrentWeek
-    ? missedWorkouts(workouts, DAY_NAMES[asOf.getDay()]).length
+    ? missedWorkouts(workouts, DAY_NAMES[asOf.getDay()], doneByImport).length
     : stillPlanned.length - skipped;
 
   const dates = getWeekDates(weekId);

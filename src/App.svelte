@@ -31,7 +31,6 @@
   import { onMount, untrack } from 'svelte';
   import { startWarming } from './lib/analytics/daily';
   import { learnFromWorkouts } from './lib/planning/learnedDurations.svelte';
-  import { setDoneByImport } from './lib/planning/doneByImport.svelte';
   import { paceSettings } from './lib/session/sessionPace';
   import { autoStartSettings, type AutoStartMode } from './lib/session/phases';
   import { slotTypeName } from './lib/exerciseSlot';
@@ -67,8 +66,6 @@
   $effect(() => { document.documentElement.dataset.nav = trainingState.navStyle; });
   // How long each exercise takes you, from your live sessions (lib/planning/learnedDurations) - read by every time estimate.
   $effect(() => { learnFromWorkouts(trainingState.workouts); });
-  // Planned sessions an imported run or ride took the place of count as done (lib/planning/doneByImport).
-  $effect(() => { setDoneByImport(trainingState.doneByImportIds); });
   // The planned changeover between exercises when a session doesn't set its own (Settings → Live sessions; lib/session/phases).
   $effect(() => { paceSettings.changeoverMin = trainingState.tunable('session.changeoverMin'); });
   // Whether a forgotten Start is made up for: the next exercise (and the first, after the warm-up) starting by itself.

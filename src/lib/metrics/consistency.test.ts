@@ -1,4 +1,4 @@
-import { describe, it, expect, beforeEach } from 'vitest';
+import { describe, it, expect } from 'vitest';
 import type { ExerciseSlot, Workout } from '../types';
 import { toUtcDayIndex } from '../dateUtils';
 import { doneShare as metricsDoneShare, countOutcomes as metricsCounts, weekFacts, type MetricsContext } from './facts';
@@ -8,7 +8,6 @@ import { buildWeeklyHistory } from '../analytics/weekSummary';
 import { calculateWeeklyLoad } from '../analytics/loadAnalytics';
 import { windowStats } from '../analytics/windowSummary';
 import { countOutcomes as adherenceCounts, doneShare as adherenceDoneShare } from '../analytics/adherence';
-import { setDoneByImport } from '../planning/doneByImport.svelte';
 import { weekDayStrip } from '../planning/weekStatus';
 
 /*
@@ -45,16 +44,14 @@ const facts = weekFacts(WEEK, week, ctx);
 const asOf = new Date(2026, 10, 12, 12);
 
 describe('one week, the same numbers everywhere', () => {
-  beforeEach(() => setDoneByImport(doneByImport));
-
   it('Home, This week / Recap: load and minutes done', () => {
-    const recap = buildWeekRecap({ weekId: WEEK, workouts: week, prevWorkouts: prevWeek, ascents: [], painLogs: [], exerciseTypes: [], analyticsCategories: [], asOf });
+    const recap = buildWeekRecap({ weekId: WEEK, workouts: week, prevWorkouts: prevWeek, ascents: [], painLogs: [], exerciseTypes: [], analyticsCategories: [], asOf, doneByImport });
     expect(recap.load).toBe(facts.load.done);
     expect(recap.minutes).toBe(facts.minutes.done);
   });
 
   it('Home, This week / Recap: done, missed, skipped and the total', () => {
-    const recap = buildWeekRecap({ weekId: WEEK, workouts: week, prevWorkouts: prevWeek, ascents: [], painLogs: [], exerciseTypes: [], analyticsCategories: [], asOf });
+    const recap = buildWeekRecap({ weekId: WEEK, workouts: week, prevWorkouts: prevWeek, ascents: [], painLogs: [], exerciseTypes: [], analyticsCategories: [], asOf, doneByImport });
     expect({ done: recap.done, missed: recap.missed, skipped: recap.skipped, total: recap.planned }).toEqual({
       done: facts.counts.done,
       missed: facts.counts.missed,
@@ -64,7 +61,7 @@ describe('one week, the same numbers everywhere', () => {
   });
 
   it('Home, This week: the day strip says what the sessions say', () => {
-    const strip = weekDayStrip(week, 'Thursday');
+    const strip = weekDayStrip(week, 'Thursday', doneByImport);
     const byDay = (dayName: string) => strip.find((c) => c.day === dayName)!.status;
     expect(byDay('Monday')).toBe('done');
     expect(byDay('Tuesday')).toBe('done');
@@ -92,11 +89,11 @@ describe('one week, the same numbers everywhere', () => {
   });
 
   it('Analytics, Done vs Missed: the outcome of every session', () => {
-    expect(adherenceCounts(week, ctx.today)).toEqual(metricsCounts(facts.sessions));
+    expect(adherenceCounts(week, ctx)).toEqual(metricsCounts(facts.sessions));
   });
 
   it.fails('Analytics, Done vs Missed: skipped is in the denominator (1.3, D4)', () => {
-    expect(adherenceDoneShare(adherenceCounts(week, ctx.today))).toBeCloseTo(metricsDoneShare(facts.counts)!);
+    expect(adherenceDoneShare(adherenceCounts(week, ctx))).toBeCloseTo(metricsDoneShare(facts.counts)!);
   });
 
   it('AI weekly history: sessions, minutes and load', () => {

@@ -387,7 +387,8 @@
   const adherence = $derived.by(() => {
     const perColumn = buckets.map((b) => b.weekIds.flatMap((id) => trainingState.getWorkoutsForWeek(id)));
     const all = perColumn.flat();
-    return { counts: perColumn.map((ws) => countOutcomes(ws, today)), totals: countOutcomes(all, today), ...adherenceBreakdown(all, today) };
+    const ctx = { today, doneByImport: trainingState.doneByImportIds };
+    return { counts: perColumn.map((ws) => countOutcomes(ws, ctx)), totals: countOutcomes(all, ctx), ...adherenceBreakdown(all, ctx) };
   });
 
   // --- Pain timeline: a row per issue (start to end), ringed where a load spike was

@@ -17,6 +17,6 @@ describe("buildMissedSessions", () => {
       w({ notes: "Skipped", exercises: [{ skipped: true } as never] }),
       w({ notes: "Other week", weekId: "2026-W40" }),
     ];
-    expect(buildMissedSessions(list, ["2026-W46"], asOf)).toEqual(["2026-W46 Mon: Board", "2026-W46 Wed: Hangboard"]);
+    expect(buildMissedSessions(list, ["2026-W46"], asOf, new Set())).toEqual(["2026-W46 Mon: Board", "2026-W46 Wed: Hangboard"]);
   });
 });

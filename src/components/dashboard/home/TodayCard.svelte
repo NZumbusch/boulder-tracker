@@ -33,7 +33,7 @@
   );
   const undecidedToday = $derived(todaysWorkouts.some((w) => w.planB && !w.planB.decided));
   // Earlier sessions this week that were neither logged nor skipped.
-  const missed = $derived(missedWorkouts(data.weekWorkouts, data.todayName));
+  const missed = $derived(missedWorkouts(data.weekWorkouts, data.todayName, trainingState.doneByImportIds));
   let showMissed = $state(false);
   // Nothing left to do today: say whether that is a rest day or a finished one, and what comes next.
   const doneToday = $derived(data.weekWorkouts.some((w) => w.status === 'completed' && w.dayOfWeek === data.todayName));

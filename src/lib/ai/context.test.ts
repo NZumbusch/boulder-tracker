@@ -363,6 +363,7 @@ describe("buildAIContextProfile", () => {
   };
 
   const source: AIContextSource = {
+    doneByImportIds: new Set(),
     exerciseTypes,
     analyticsCategories,
     phaseDefs,
@@ -436,6 +437,7 @@ describe("buildAIContextProfile", () => {
 
 describe("notes in the AI profile", () => {
   const source = (overrides: Partial<Parameters<typeof buildAIContextProfile>[1]> = {}) => ({
+    doneByImportIds: new Set<string>(),
     exerciseTypes: [],
     analyticsCategories: [],
     phaseDefs: [{ id: "phase-capacity", name: "Capacity" }],

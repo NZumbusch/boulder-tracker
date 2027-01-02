@@ -348,11 +348,11 @@ export function buildRecentWorkouts(
  * The planned sessions of `weekIds` that weren't done and whose day is over (skipped ones left out - see
  * `lib/analytics/adherence`), one short line each, oldest first: "2026-W45 Tue: Board session".
  */
-export function buildMissedSessions(workouts: Workout[], weekIds: string[], asOf: Date): string[] {
+export function buildMissedSessions(workouts: Workout[], weekIds: string[], asOf: Date, doneByImport: ReadonlySet<string>): string[] {
   const weeks = new Set(weekIds);
   const today = toUtcDayIndex(localIsoDate(asOf));
   return workouts
-    .filter((w) => w.status === "planned" && weeks.has(w.weekId) && sessionOutcome(w, today) === "missed")
+    .filter((w) => w.status === "planned" && weeks.has(w.weekId) && sessionOutcome(w, { today, doneByImport }) === "missed")
     .map((w) => ({ w, day: sessionDay(w) ?? Infinity }))
     .sort((a, b) => a.day - b.day || a.w.weekId.localeCompare(b.w.weekId))
     .map(({ w }) => `${w.weekId}${w.dayOfWeek ? ` ${w.dayOfWeek.slice(0, 3)}` : ""}: ${w.notes?.trim() || "Session"}`);
@@ -724,6 +724,8 @@ export interface AIContextSource {
   externalLoadConfig?: ExternalLoadConfig;
   /** `workouts` plus the imported activities that count as load - what fatigue and the load ratio are computed from. */
   loadWorkouts?: Workout[];
+  /** Planned sessions an imported activity took the place of: done, not missed. */
+  doneByImportIds: ReadonlySet<string>;
 }
 
 /** A place for a prompt: what the coach can use - never the coordinates. */
@@ -840,7 +842,7 @@ export function buildTestSummaries(source: AIContextSource, asOf: Date, retestWe
   const types = (source.benchmarkTypes ?? []).filter((t) => !isWeighInType(t, defs));
   if (types.length === 0) return [];
   const today = toUtcDayIndex(localIsoDate(asOf));
-  const planned = plannedTestsByType(source.workouts, source.benchmarks, (w) => sessionOutcome(w, today) === "missed");
+  const planned = plannedTestsByType(source.workouts, source.benchmarks, (w) => sessionOutcome(w, { today, doneByImport: source.doneByImportIds }) === "missed");
   return testStatuses(types, source.benchmarks, asOf, new Set(planned.keys()), retestWeeks).map(({ type, last, weeksSince, due, never }) => {
     const fields = resolveFields(type, defs);
     const primary = fields.find((f) => f.role === "result");
@@ -945,7 +947,7 @@ export function buildAIContextProfile(
   const lookAsOf = mode === "analyze" ? analysisAsOf(targetWeekIds, asOf) : asOf;
 
   const profile: AIContextProfile = { recentWorkouts, benchmarks: condenseBenchmarks(benchmarks, source.benchmarkTypes, source.valueDefs, mode === "analyze" ? Infinity : undefined) };
-  const missed = buildMissedSessions(source.workouts, mode === "analyze" ? targetWeekIds : historyWeekIds(asOf, history).full, asOf);
+  const missed = buildMissedSessions(source.workouts, mode === "analyze" ? targetWeekIds : historyWeekIds(asOf, history).full, asOf, source.doneByImportIds);
   if (missed.length) profile.missedSessions = missed;
 
   if (mode !== "analyze") {
@@ -957,7 +959,7 @@ export function buildAIContextProfile(
     const phaseOf = sharing.trainingBlocks
       ? (weekId: string) => source.phaseDefs.find((p) => p.id === getDominantBlockForWeek(source.trainingBlocks, weekId)?.phaseId)?.name
       : undefined;
-    profile.weeklyHistory = buildWeeklyHistory(source.workouts, source.exerciseTypes, source.analyticsCategories, historyWeekIds(asOf, history).summary, phaseOf, { missed: true });
+    profile.weeklyHistory = buildWeeklyHistory(source.workouts, source.exerciseTypes, source.analyticsCategories, historyWeekIds(asOf, history).summary, phaseOf, { missed: { doneByImport: source.doneByImportIds } });
   }
 
   if (includeCatalog) {

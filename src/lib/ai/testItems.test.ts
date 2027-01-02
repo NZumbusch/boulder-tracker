@@ -121,7 +121,7 @@ describe("what the AI is told about tests", () => {
   const result = (date: string, value: number) => ({ id: `b${value}`, typeId: "hang", type: "Max Hang", value, unit: "kg", date, weekId: "2026-W30", values: { weight: value, edge: 20, grip: "Half crimp" } });
   const source = (workouts: Workout[] = []) => ({
     exerciseTypes: [], analyticsCategories: [], phaseDefs: [], workouts, benchmarks: [result("2026-08-01T10:00:00Z", 50), result("2026-09-01T10:00:00Z", 52)],
-    trainingBlocks: [], goals: [], dailyMetrics: [], painLogs: [], outdoorAscents: [], weekNotes: [], valueDefs, benchmarkTypes: [hang, pull],
+    trainingBlocks: [], goals: [], dailyMetrics: [], painLogs: [], outdoorAscents: [], weekNotes: [], valueDefs, benchmarkTypes: [hang, pull], doneByImportIds: new Set<string>(),
   });
 
   it("lists each test with what it records, its last result, how long ago and whether it is due", () => {

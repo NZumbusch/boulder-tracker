@@ -34,6 +34,7 @@
     exerciseTypes: trainingState.exerciseTypes,
     analyticsCategories: trainingState.analyticsCategories,
     asOf: data.asOf,
+    doneByImport: trainingState.doneByImportIds,
   }));
   const progress = $derived(planProgress(data.weekWorkouts));
   // The running week against the weekly targets, when there are any.
@@ -48,7 +49,7 @@
   const weekTripDays = $derived(data.weekTripDays);
   const weekNote = $derived(trainingState.getWeekNote(currentWeekId));
   let noteOpen = $state(false);
-  const dayStrip = $derived(weekDayStrip(data.weekWorkouts, data.todayName));
+  const dayStrip = $derived(weekDayStrip(data.weekWorkouts, data.todayName, trainingState.doneByImportIds));
   let peekDay = $state<number | null>(null);
   const DAY_MARK: Record<DayStatus, { icon: string; class: string; label: string }> = {
     done: { icon: 'ic:baseline-check', class: 'bg-success/15 text-success border-success/30', label: 'done' },

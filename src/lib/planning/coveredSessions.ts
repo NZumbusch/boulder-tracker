@@ -11,9 +11,9 @@ import { formatClockText } from "../timeFormat";
  */
 
 /** The sessions `done` could have covered: its week's planned sessions whose day is over and were neither done nor skipped. */
-export function coverCandidates(weekWorkouts: readonly Workout[], done: Workout, today: number): Workout[] {
+export function coverCandidates(weekWorkouts: readonly Workout[], done: Workout, today: number, doneByImport: ReadonlySet<string>): Workout[] {
   return weekWorkouts.filter(
-    (w) => w.id !== done.id && w.weekId === done.weekId && w.status === "planned" && !isSkippedWorkout(w) && w.exercises.length > 0 && sessionOutcome(w, today) === "missed",
+    (w) => w.id !== done.id && w.weekId === done.weekId && w.status === "planned" && !isSkippedWorkout(w) && w.exercises.length > 0 && sessionOutcome(w, { today, doneByImport }) === "missed",
   );
 }
 
