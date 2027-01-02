@@ -73,7 +73,12 @@ function totals(i: WeeklyReviewInput, weekId: string, maxHr: number, config: Ext
   return { climbing, other: { sessions: count, hours: round(seconds / 3600), load, kinds } };
 }
 
-const signed = (v: number, digits = 0) => `${v >= 0 ? "+" : "−"}${Math.abs(round(v, digits))}`;
+/** "+3 on the week before", or "the same as the week before" when the change rounds to nothing (never "−0"). */
+export function vsWeekBefore(diff: number, digits = 0, unit = ""): string {
+  const r = round(diff, digits);
+  if (r === 0) return "the same as the week before";
+  return `${r > 0 ? "+" : "−"}${Math.abs(r)}${unit} on the week before`;
+}
 const pct = (f: number) => `${Math.abs(Math.round(f * 100))} %`;
 const KIND_WORDS: Record<string, [string, string]> = { run: ["run", "runs"], ride: ["ride", "rides"], walk: ["walk", "walks"], hike: ["hike", "hikes"], swim: ["swim", "swims"], ski: ["ski day", "ski days"], strength: ["weight session", "weight sessions"], workout: ["workout", "workouts"], climb: ["watch-recorded climb", "watch-recorded climbs"], other: ["other", "other"] };
 
@@ -105,18 +110,18 @@ export function weeklyReview(weekId: string, i: WeeklyReviewInput): WeeklyReview
       const kinds = Object.entries(cur.other.kinds).map(([k, n]) => `${n} ${KIND_WORDS[k]?.[n === 1 ? 0 : 1] ?? k}`).join(", ");
       lines.push(`Other training: ${cur.other.sessions} activit${cur.other.sessions === 1 ? "y" : "ies"} (${kinds}), ${cur.other.hours} h, load ${cur.other.load.toLocaleString()}.`);
     }
-    if (loadChange !== undefined) lines.push(`Total load ${totalLoad.toLocaleString()}, ${signed(loadChange * 100)} % on the week before.`);
+    if (loadChange !== undefined) lines.push(`Total load ${totalLoad.toLocaleString()}, ${vsWeekBefore(loadChange * 100, 0, " %")}.`);
   } else {
     lines.push("No training logged this week.");
   }
   const cmp = (id: string, label: string, unit: string, digits = 0) => {
     const m = metrics[id];
     if (!m) return;
-    lines.push(`${label}: ${round(m.avg, digits)}${unit}${m.prev !== undefined ? ` (${signed(m.avg - m.prev, digits)} on the week before)` : ""}.`);
+    lines.push(`${label}: ${round(m.avg, digits)}${unit}${m.prev !== undefined ? ` (${vsWeekBefore(m.avg - m.prev, digits)})` : ""}.`);
   };
   cmp("sleep-score", "Sleep score", "");
   cmp("sleep-duration", "Sleep", " h a night", 1);
-  if (metrics.hrv) lines.push(`HRV: ${Math.round(metrics.hrv.avg)} ms${hrvVsBaseline !== undefined ? `, ${pct(hrvVsBaseline)} ${hrvVsBaseline < 0 ? "below" : "above"} your usual` : ""}${metrics.hrv.prev !== undefined ? ` (${signed(metrics.hrv.avg - metrics.hrv.prev)} on the week before)` : ""}.`);
+  if (metrics.hrv) lines.push(`HRV: ${Math.round(metrics.hrv.avg)} ms${hrvVsBaseline !== undefined ? `, ${pct(hrvVsBaseline)} ${hrvVsBaseline < 0 ? "below" : "above"} your usual` : ""}${metrics.hrv.prev !== undefined ? ` (${vsWeekBefore(metrics.hrv.avg - metrics.hrv.prev)})` : ""}.`);
   cmp("rhr", "Resting heart rate", " bpm");
   cmp(BODYWEIGHT_METRIC_ID, "Weight", " kg", 1);
 

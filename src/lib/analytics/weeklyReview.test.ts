@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { DailyMetricEntry, ExternalActivity, Workout } from "../types";
-import { recentReviews, weeklyReview } from "./weeklyReview";
+import { recentReviews, vsWeekBefore, weeklyReview } from "./weeklyReview";
 import { weekDayIsos } from "../dateUtils";
 
 const WEEK = "2026-W42";
@@ -62,5 +62,17 @@ describe("recentReviews", () => {
   it("is the last finished weeks, oldest first, never the current one", () => {
     const rs = recentReviews(new Date(2026, 9, 24, 12), 3, { workouts: [], activities: [], dailyMetrics: [] });
     expect(rs.map((r) => r.weekId)).toEqual(["2026-W40", "2026-W41", "2026-W42"]);
+  });
+});
+
+describe("vsWeekBefore", () => {
+  it("never says −0: a change that rounds to nothing is the same", () => {
+    expect(vsWeekBefore(-0.2)).toBe("the same as the week before");
+    expect(vsWeekBefore(0.04, 1)).toBe("the same as the week before");
+    expect(vsWeekBefore(-0.3, 0, " %")).toBe("the same as the week before");
+  });
+  it("signs a real change, with its unit", () => {
+    expect(vsWeekBefore(-72.4, 0, " %")).toBe("−72 % on the week before");
+    expect(vsWeekBefore(0.26, 1)).toBe("+0.3 on the week before");
   });
 });
