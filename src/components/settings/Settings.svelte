@@ -259,8 +259,10 @@
 </script>
 
 <div bind:this={root} class="page-col space-y-5 animate-in fade-in slide-in-from-bottom-4 duration-200 pb-24">
-  <!-- A nested page gets a back arrow; the top of Settings the menu (or, with the bottom bar - which has no Settings tab - an arrow back Home). -->
-  <AppBar title={title} onBack={section !== null ? goBack : trainingState.navStyle === 'bar' ? () => trainingState.navigate('home') : undefined}>
+  <!-- A nested page gets a back arrow; the top of Settings is a screen of its own like the tabs: the menu with the
+       drawer (where Settings is the highlighted row, as in the rail), nothing with the bottom bar (its tabs lead away, and
+       Back still goes Home). -->
+  <AppBar title={title} onBack={section !== null ? goBack : undefined}>
     {#snippet actions()}
       {#if section === 'setup' && (saveState === 'saving' || saveState === 'saved')}
         <span class="text-caption text-content-subtle flex items-center gap-1 pr-2" aria-live="polite">
