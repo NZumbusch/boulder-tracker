@@ -426,7 +426,7 @@ function staleInsights(i: InsightInputs): Insight[] {
 export function blockInputsFrom(i: InsightInputs, block: TrainingBlock) {
   return {
     block, asOf: i.asOf, workoutsForWeek: i.workoutsForWeek, workouts: i.workouts, exerciseTypes: i.exerciseTypes, analyticsCategories: i.analyticsCategories,
-    benchmarks: i.benchmarks, benchmarkTypes: i.benchmarkTypes, valueDefs: i.valueDefs, weightUnit: i.weightUnit, bodyweights: bodyweightsOf(i.dailyMetrics), ascents: i.ascents, learned: i.learned,
+    benchmarks: i.benchmarks, benchmarkTypes: i.benchmarkTypes, valueDefs: i.valueDefs, weightUnit: i.weightUnit, bodyweights: bodyweightsOf(i.dailyMetrics), ascents: i.ascents, learned: i.learned, doneByImport: i.doneByImport,
   };
 }
 

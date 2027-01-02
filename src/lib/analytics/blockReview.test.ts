@@ -21,6 +21,7 @@ function inputs(over: Partial<BlockReviewInputs> = {}): BlockReviewInputs {
     block: block("b", "Capacity", "2026-W39", "2026-W42"),
     asOf,
     learned: new Map(),
+    doneByImport: new Set(),
     workouts: all,
     workoutsForWeek: (id) => all.filter((w) => w.weekId === id),
     exerciseTypes: [{ id: "tech", name: "Tech", category: "Technique", parameters: [] }, { id: "finger", name: "Fingers", category: "Fingers", parameters: [] }] as never[],
@@ -86,3 +87,21 @@ describe("blockToReview", () => {
     expect(blockToReview([blocks[0]], asOf)).toBeUndefined();
   });
 });
+
+describe("buildBlockReview by the day (1.8, D4)", () => {
+  it("counts a session on the day it happened and a skipped one as due", () => {
+    // Planned for Friday of W42 (in the block), done on Tue 20 Oct (W43, after it): not this phase's.
+    const late = { ...done(new Date(2026, 9, 20, 12), 800), weekId: "2026-W42", dayOfWeek: "Friday" } as Workout;
+    const skipped = { ...planned("2026-W40", "Monday"), exercises: [{ id: "y", typeId: "t", prescribed: {}, skipped: true }] } as Workout;
+    const all = [done(new Date(2026, 8, 22, 12), 1000), skipped, late];
+    const r = buildBlockReview(inputs({ asOf: new Date(2026, 9, 25, 12), workouts: all, workoutsForWeek: (id) => all.filter((w) => w.weekId === id) }))!;
+    expect(r.sessions).toEqual({ done: 1, planned: 2 });
+  });
+
+  it("counts a planned session an import took the place of as done", () => {
+    const run = planned("2026-W40", "Friday");
+    const r = buildBlockReview(inputs({ doneByImport: new Set([run.id]) }))!;
+    expect(r.sessions).toEqual({ done: 4, planned: 4 });
+  });
+});
+

@@ -1,8 +1,9 @@
 import type { Benchmark, BenchmarkTypeDef, ExerciseTypeDef, AnalyticsCategory, OutdoorAscent, TrainingBlock, ValueDef, Workout } from "../types";
-import { decrementWeekId, getWeekId, toUtcDayIndex, weekDayIsos, weekMondayIso, weekSundayIso } from "../dateUtils";
+import { decrementWeekId, getWeekId, localIsoDate, toUtcDayIndex, weekMondayIso, weekSundayIso } from "../dateUtils";
 import { blockFirstWeekId, blockLastWeekId, blockWeekIds } from "../planning/trainingBlocks";
-import { isSkippedWorkout, isoDayIndex, workoutDay } from "../planning/weekStatus";
-import { WEEK_DAYS } from "../constants";
+import { sessionDay } from "../planning/calendarEvents";
+import { adherenceOf, sessionOutcome } from "../metrics/facts";
+import { dayIndexToIso } from "./recoverySeries";
 import { buildWeeklyHistory } from "./weekSummary";
 import { benchmarkChanges } from "./progress";
 import { parseFontGrade } from "./grades";
@@ -27,6 +28,7 @@ export interface BlockReview {
   running: boolean;
   /** The block starts or ends part-way through a week: the weekly figures count those weeks whole, the sessions and tests count from the block's own days. */
   partial: boolean;
+  /** Sessions done, of those that were due (done + skipped + missed, D4), on the phase's own days. */
   sessions: { done: number; planned: number };
   /** Load per week, oldest first, for the weeks that have started. */
   weeklyLoad: { weekId: string; load: number }[];
@@ -53,6 +55,8 @@ export interface BlockReviewInputs {
   ascents: OutdoorAscent[];
   /** How long each exercise type takes you (`trainingState.learnedDurations`). */
   learned: LearnedDurations;
+  /** Planned sessions an imported activity took the place of (`trainingState.doneByImportIds`): done. */
+  doneByImport: ReadonlySet<string>;
 }
 
 export function buildBlockReview(input: BlockReviewInputs): BlockReview | undefined {
@@ -63,29 +67,23 @@ export function buildBlockReview(input: BlockReviewInputs): BlockReview | undefi
   if (first > current) return undefined;
   const weekIds = blockWeekIds(block).filter((w) => w <= current);
   if (weekIds.length === 0) return undefined;
-  const todayIndex = isoDayIndex(WEEK_DAYS[(asOf.getDay() + 6) % 7]);
+  const ctx = { today: toUtcDayIndex(localIsoDate(asOf)), doneByImport: input.doneByImport };
 
   let done = 0;
   let planned = 0;
   const weeklyLoad = weekIds.map((weekId) => {
-    // Sessions count by their own day, so a block that starts or ends mid-week takes only its days of that week (one with no day stays with the week).
-    const days = weekDayIsos(weekId);
+    // A session belongs to the phase of the day it happened (done: its completion day; #8), so a block that starts or
+    // ends mid-week takes only its days of that week; one with no day stays with the week.
     const whole = input.workoutsForWeek(weekId);
     const sessions = whole.filter((w) => {
-      const d = workoutDay(w);
-      const iso = d === undefined ? undefined : days[isoDayIndex(d)];
+      const day = sessionDay(w);
+      const iso = day === null ? undefined : dayIndexToIso(day);
       return iso === undefined || (iso >= block.startDate && iso <= block.endDate);
     });
-    const completed = sessions.filter((w) => w.status === "completed");
-    // What was due: a finished week's leftover sessions, or the running week's on days already past.
-    const missed = sessions.filter((w) => {
-      if (w.status !== "planned" || isSkippedWorkout(w)) return false;
-      if (weekId < current) return true;
-      const d = workoutDay(w);
-      return d !== undefined && isoDayIndex(d) < todayIndex;
-    });
-    done += completed.length;
-    planned += completed.length + missed.length;
+    // What was due, by the one rule (lib/metrics, D4): done, skipped and missed; upcoming is not due yet.
+    const counts = adherenceOf(sessions.map((w) => ({ outcome: sessionOutcome(w, ctx) })));
+    done += counts.done;
+    planned += counts.due;
     return { weekId, load: whole.filter((w) => w.status === "completed").reduce((s, w) => s + (w.loadFactor || 0), 0) };
   });
 

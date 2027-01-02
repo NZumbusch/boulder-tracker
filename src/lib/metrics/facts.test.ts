@@ -99,6 +99,8 @@ describe('day and phase', () => {
     ] as TrainingBlock[];
     expect(sessionFacts(done({ blockId: 'b2', date: '2026-11-10T18:00:00' } as Partial<Workout>), ctx({ phases })).phaseId).toBe('power');
     expect(sessionFacts(done({ date: '2026-11-14T18:00:00' }), ctx({ phases })).phaseId).toBe('deload');
+    expect(sessionFacts(done({ blockId: 'b2', date: '2026-11-10T18:00:00' } as Partial<Workout>), ctx({ phases })).blockId).toBe('b1');
+    expect(sessionFacts(done({ blockId: 'b1', date: '2026-11-20T18:00:00' } as Partial<Workout>), ctx({ phases })).blockId).toBeUndefined();
   });
 });
 

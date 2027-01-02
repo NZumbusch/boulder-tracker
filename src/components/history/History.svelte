@@ -79,8 +79,10 @@
     return sessionDuration(w, trainingState.learnedDurations);
   }
 
+  /** The phase on the day the session happened (lib/metrics), not the `blockId` stored when it was made (#8, F3). */
   function blockForWorkout(w: Workout) {
-    return w.blockId ? trainingState.trainingBlocks.find((b) => b.id === w.blockId) : undefined;
+    const id = trainingState.sessionFacts(w).blockId;
+    return id ? trainingState.trainingBlocks.find((b) => b.id === id) : undefined;
   }
 
   // Newest first. Sorted once; the filters below only narrow this list.
@@ -117,7 +119,7 @@
       if (!w.exercises?.some(e => e.typeId === filterExerciseTypeId)) return false;
     }
 
-    if (filterBlockId && w.blockId !== filterBlockId) return false;
+    if (filterBlockId && blockForWorkout(w)?.id !== filterBlockId) return false;
 
     if (filterSearch) {
       const q = filterSearch.toLowerCase();

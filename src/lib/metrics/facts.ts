@@ -72,8 +72,9 @@ export interface SessionFacts {
     /** Rated before session RPE: the old formula's number, kept as it was. */
     legacy: boolean;
   };
-  /** The phase on its day. */
+  /** The phase on its day: the kind (`PhaseDef` id) and the block itself (`TrainingBlock` id), never a stored `blockId`. */
   phaseId?: string;
+  blockId?: string;
 }
 
 const DAY_ORDER = ["Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday", "Sunday"] as const;
@@ -117,7 +118,7 @@ export function sessionFacts(w: Workout, ctx: MetricsContext): SessionFacts {
       planned: Math.round(workoutPlannedLoad(w.exercises, w.groups)),
       legacy: rated !== undefined && typeof w.sessionRpe !== "number",
     },
-    ...(phase ? { phaseId: phase.phaseId } : {}),
+    ...(phase ? { phaseId: phase.phaseId, blockId: phase.id } : {}),
   };
 }
 
