@@ -77,7 +77,7 @@ export const screens = [
   { id: 'wk-start', area: 'workout', pages: 2, setup: startScreen, teardown: clean },
   { id: 'wk-start-empty', area: 'workout', setup: async (c) => { await seed(c, EMPTY); await startScreen(c); }, teardown: async (c) => { await clean(c); await seed(c); } },
   { id: 'wk-start-running', area: 'workout', pages: 2, setup: async (c) => { await session(c, CIRCUIT_WORKOUT); await sess(c, `sx.minimize()`); await sleep(500); await c.nav('add'); }, teardown: clean },
-  { id: 'wk-start-test', area: 'workout', pages: 3, setup: async (c) => { await startScreen(c); await must(c, 'Log a test', { exact: false }); await sleep(500); await c.scrollTo(1); }, teardown: clean },
+  { id: 'wk-start-test', area: 'workout', pages: 3, setup: async (c) => { await startScreen(c); await must(c, 'Record a test', { exact: false }); await sleep(500); await c.scrollTo(1); }, teardown: clean },
 
   // ---- Quick timer
   { id: 'wk-timer-sheet', area: 'workout', pages: 2, setup: async (c) => { await startScreen(c); await must(c, 'Timer Intervals', { exact: false }); await sleep(500); }, teardown: clean },

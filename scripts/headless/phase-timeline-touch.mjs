@@ -7,7 +7,7 @@ const fails = []; let passes = 0;
 const ok = (c, m) => { if (c) passes++; else { fails.push(m); console.log('FAIL:', m); } };
 await app.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 1 });
 await app.go('plan', 1500);
-await app.click('Phases and training blocks', 1500);
+await ev(`document.querySelector('button[aria-label="Phases"]')?.click()`); await sleep(1500);
 const blocksBefore = await S(`return JSON.stringify(s.trainingBlocks.map(b=>[b.id,b.startDate,b.endDate]))`);
 // Pick the first visible phase bar in the timeline
 const r = JSON.parse(await ev(`(()=>{const b=[...document.querySelectorAll('button[aria-pressed]')].find(x=>/^Power, /.test(x.getAttribute('aria-label')||'')); const q=b.getBoundingClientRect(); return JSON.stringify({x:q.x+q.width/2,y:q.y+q.height/2,label:b.getAttribute('aria-label')})})()`));

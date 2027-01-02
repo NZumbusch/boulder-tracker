@@ -115,15 +115,15 @@ export const screens = [
   { id: 'plan-event-sheet', area: 'plan', pages: 2, setup: async (c) => { await setTunables(c, { 'plan.weekAgenda': true }); await plan(c, { view: 'calendar', mode: 'week' }); await eventsOn(c); await sleep(500); if (!(await c.click('Dentist', { exact: false }))) throw new Error('no event'); await sleep(700); }, teardown: async (c) => { await closeN(c, 1); await eventsOff(c); await resetTunables(c); } },
 
   // Block manager and browser
-  { id: 'plan-block-manager', area: 'plan', pages: 3, setup: async (c) => { await plan(c); await c.click('Phases and training blocks'); await sleep(700); } },
-  { id: 'plan-block-manager-empty', area: 'plan', pages: 2, setup: async (c) => { await seed(c, `d.trainingBlocks = [];`); await plan(c); await c.click('Phases and training blocks'); await sleep(700); }, teardown: async (c) => { await closeN(c, 1); await restore(c); } },
-  { id: 'plan-block-browser', area: 'plan', pages: 3, setup: async (c) => { await plan(c); await c.click('Phases and training blocks'); await sleep(500);
+  { id: 'plan-block-manager', area: 'plan', pages: 3, setup: async (c) => { await plan(c); await c.click('Phases'); await sleep(700); } },
+  { id: 'plan-block-manager-empty', area: 'plan', pages: 2, setup: async (c) => { await seed(c, `d.trainingBlocks = [];`); await plan(c); await c.click('Phases'); await sleep(700); }, teardown: async (c) => { await closeN(c, 1); await restore(c); } },
+  { id: 'plan-block-browser', area: 'plan', pages: 3, setup: async (c) => { await plan(c); await c.click('Phases'); await sleep(500);
       const ok = await c.click('Browse', { exact: false, within: '[role=dialog]' }) || await c.click('timeline', { exact: false, within: '[role=dialog]' }) || await c.click('all', { exact: false, within: '[role=dialog]' }); if (!ok) throw new Error('no browse button'); await sleep(700); }, teardown: (c) => closeN(c, 2) },
 
   // AI
   { id: 'plan-ai-coach', area: 'plan', pages: 4, setup: async (c) => { await plan(c); await c.click('AI Coach'); await sleep(900); } },
   { id: 'plan-ai-coach-empty', area: 'plan', pages: 3, setup: async (c) => { await seed(c, EMPTY); await plan(c); await c.click('AI Coach'); await sleep(900); }, teardown: async (c) => { await closeN(c, 1); await restore(c); } },
-  { id: 'plan-ai-analyze', area: 'plan', pages: 3, setup: async (c) => { await plan(c); await c.click('AI Coach'); await sleep(700); await c.click('Analyze', { within: '[role=dialog]' }); await sleep(600); } },
+  { id: 'plan-ai-analyze', area: 'plan', pages: 3, setup: async (c) => { await plan(c); await c.click('AI Coach'); await sleep(700); await c.click('Analyse', { within: '[role=dialog]' }); await sleep(600); } },
   { id: 'plan-ai-context', area: 'plan', pages: 2, setup: async (c) => { await plan(c); await c.click('AI Coach'); await sleep(700); await c.click('Context', { within: '[role=dialog]' }); await sleep(600); } },
   { id: 'plan-ai-organise', area: 'plan', pages: 3, setup: async (c) => { await plan(c); await c.click('AI Coach'); await sleep(700); await c.click('Tidy', { within: '[role=dialog]' }); await sleep(600); } },
   { id: 'plan-ai-paste', area: 'plan', pages: 2, setup: async (c) => { await plan(c); await c.click('AI Coach'); await sleep(700); await c.click('I have the reply', { exact: false }); await sleep(600); } },
