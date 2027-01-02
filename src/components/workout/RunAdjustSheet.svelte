@@ -69,7 +69,7 @@
   const differsFromBase = $derived(!!baseValues && differ(draft, baseValues));
 </script>
 
-<Sheet title="Adjust" subtitle="Applies from where the timer is now. The plan itself isn't changed." level="nested" {onClose}>
+<Sheet title="Adjust" subtitle="Applies from where the timer is now. The plan itself isn't changed." {onClose}>
   <div class="grid grid-cols-3 gap-2">
     {#each fields as f (f.key)}
       <label class="space-y-1 min-w-0">

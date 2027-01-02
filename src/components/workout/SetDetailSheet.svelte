@@ -48,7 +48,7 @@
   }
 </script>
 
-<Sheet {title} subtitle={subtitle || undefined} level="nested" onClose={onCancel}>
+<Sheet {title} subtitle={subtitle || undefined} onClose={onCancel}>
   <div class="grid {GRID[Math.min(keys.length, 4)] ?? 'grid-cols-2'} gap-3">
     {#each keys as k, ki (k)}
       <label class="space-y-1.5 min-w-0 {cell(ki)}">

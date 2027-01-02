@@ -273,7 +273,7 @@
   const dirty = $derived(baseline !== null && JSON.stringify(collect()) !== baseline);
 </script>
 
-<Sheet title={slotTypeName(slot, trainingState.exerciseTypes)} subtitle="What you did" level="nested" {dirty} discardMessage="The numbers and notes you entered will be lost." onClose={onCancel}>
+<Sheet title={slotTypeName(slot, trainingState.exerciseTypes)} subtitle="What you did" {dirty} discardMessage="The numbers and notes you entered will be lost." onClose={onCancel}>
   <div class="space-y-4">
       {#if lastTime && lastLine}
         <button type="button" onclick={useLastTime} class="w-full flex items-center gap-2 px-3 min-h-11 rounded-control bg-surface-elevated/40 text-left hover:bg-surface-elevated/70 transition-colors">

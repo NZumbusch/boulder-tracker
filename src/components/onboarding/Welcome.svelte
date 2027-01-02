@@ -34,6 +34,7 @@
   import { defaultPlanChoice, focusToProfile, type Discipline, type StartGoal } from '../../lib/onboarding/focus';
   import type { WeatherLocation } from '../../lib/preferences/migrate';
   import { formatDay } from '../../lib/format';
+  import Dialog from '../ui/Dialog.svelte';
 
   type Step = 'intro' | 'returning' | 'platforms' | 'focus' | 'plan' | 'units' | 'location' | 'install' | 'done';
   const native = Capacitor.isNativePlatform();
@@ -178,7 +179,7 @@
   }
 </script>
 
-<div class="fixed inset-0 z-[180] safe-y bg-app-bg flex flex-col animate-in fade-in duration-200" role="dialog" aria-modal="true" aria-label="Welcome">
+<Dialog pinned={180} class="safe-y bg-app-bg flex flex-col animate-in fade-in duration-200" label="Welcome">
   <div class="flex-1 overflow-y-auto no-scrollbar">
     <div class="w-full max-w-md mx-auto px-5 pt-10 pb-6 space-y-6">
       {#if step !== 'intro' && !gate && !returning}
@@ -359,4 +360,4 @@
       {/if}
     {/if}
   </div>
-</div>
+</Dialog>

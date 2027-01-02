@@ -71,7 +71,7 @@
   </li>
 {/snippet}
 
-<Sheet title="Time" subtitle={store.workout?.notes || 'Session'} icon="ic:baseline-timer" level="nested" {onClose}>
+<Sheet title="Time" subtitle={store.workout?.notes || 'Session'} icon="ic:baseline-timer" {onClose}>
   {#if pace}
     <!-- Three tiles; under 300 px wide they become three rows (label, value). -->
     <div class="grid grid-cols-3 max-[300px]:grid-cols-1 gap-2 max-[300px]:gap-1 text-center">

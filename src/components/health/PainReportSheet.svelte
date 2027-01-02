@@ -127,7 +127,7 @@
 </script>
 
 <div use:portal>
-  <Sheet title={name.trim() || 'Where does it hurt?'} subtitle={editing ? 'Edit issue' : 'New pain issue'} level="top" {dirty} discardMessage="What you entered here will be lost." {onClose}>
+  <Sheet title={name.trim() || 'Where does it hurt?'} subtitle={editing ? 'Edit issue' : 'New pain issue'} {dirty} discardMessage="What you entered here will be lost." {onClose}>
     <div class="space-y-5">
       <div class="space-y-2">
         <span class="text-label text-content-subtle block">Where</span>

@@ -21,7 +21,7 @@
   }
 </script>
 
-<Sheet title="Save as preset" level="nested" onClose={onDone}>
+<Sheet title="Save as preset" onClose={onDone}>
   <form id="preset-name-form" onsubmit={(e) => { e.preventDefault(); save(); }} class="space-y-1.5">
     <label class="block space-y-1.5">
       <span class="text-label text-content-subtle">Name this preset</span>

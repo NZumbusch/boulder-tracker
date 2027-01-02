@@ -11,13 +11,13 @@
   import { trainingState } from '../../lib/state.svelte';
   import { generateId, showConfirm } from '../../lib/utils';
   import { slotTypeName } from '../../lib/exerciseSlot';
-  import { backWhile } from '../../lib/navigation/backStack.svelte';
   import { circuitAsWorkout } from '../../lib/exercise/circuits';
   import { groupMinutes, restComparison, memberRounds } from '../../lib/exercise/groups';
   import GroupSettings from '../workout/GroupSettings.svelte';
   import ExerciseCard from '../workout/ExerciseCard.svelte';
   import ExerciseForm from '../workout/ExerciseForm.svelte';
   import Icon from '@iconify/svelte';
+  import Dialog from '../ui/Dialog.svelte';
 
   let { circuit: initial, onClose }: { circuit: Circuit | null; onClose: () => void } = $props();
 
@@ -99,11 +99,9 @@
     if (saved) showUndo(`${saved.name} deleted`, () => trainingState.saveCircuit(saved));
   }
 
-  backWhile(() => formSlot === null, () => close());
-  backWhile(() => formSlot !== null, () => (formSlot = null));
 </script>
 
-<div class="fixed inset-0 z-[110] safe-y bg-app-bg flex flex-col">
+<Dialog onClose={() => close()} class="safe-y bg-app-bg flex flex-col">
   <header class="shrink-0 border-b border-border bg-surface/80 backdrop-blur-md">
     <div class="max-w-lg mx-auto w-full px-4 pt-4 pb-3 flex items-center gap-3">
       <button onclick={close} class="btn-icon -ml-2 shrink-0" aria-label="Close">
@@ -185,15 +183,15 @@
       </button>
     </div>
   </footer>
-</div>
+</Dialog>
 
 {#if formSlot}
-  <div class="fixed inset-0 z-[120] safe-y bg-app-bg overflow-y-auto no-scrollbar">
+  <Dialog onClose={() => (formSlot = null)} class="safe-y bg-app-bg overflow-y-auto no-scrollbar">
     <div class="max-w-lg mx-auto w-full p-4 space-y-4 pb-12">
       <button onclick={() => (formSlot = null)} class="btn btn-ghost -ml-2 gap-2">
         <Icon icon="ic:baseline-arrow-back" class="text-base" /> Back to circuit
       </button>
       <ExerciseForm initialSlot={formSlot === 'new' ? null : formSlot} mode="prescribed" inGroup onSave={saveExercise} />
     </div>
-  </div>
+  </Dialog>
 {/if}

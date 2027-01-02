@@ -57,7 +57,7 @@
   }
 </script>
 
-<Sheet title="Send to {service}?" subtitle={listed?.label ?? config.model} onClose={cancel} level="top">
+<Sheet title="Send to {service}?" subtitle={listed?.label ?? config.model} onClose={cancel}>
   {#if !hasKey}
     <p class="text-body text-content">No key is saved for {service}. Add one under Settings → AI &amp; coach → Direct AI connection.</p>
   {:else if !estimate}

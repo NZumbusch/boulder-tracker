@@ -57,7 +57,7 @@
 {/snippet}
 
 {#if workout}
-  <Sheet title={workout.notes || 'Session'} subtitle="{isCompleted ? 'Completed' : 'Planned'}{workout.dayOfWeek ? ` · ${workout.dayOfWeek}` : ''}" level="nested" onClose={closeSessionActions}>
+  <Sheet title={workout.notes || 'Session'} subtitle="{isCompleted ? 'Completed' : 'Planned'}{workout.dayOfWeek ? ` · ${workout.dayOfWeek}` : ''}" onClose={closeSessionActions}>
     <div class="divide-y divide-border/60 -mt-2">
       {@render action('ic:baseline-open-in-new', 'Open', open)}
       {#if !isCompleted && !blocked}

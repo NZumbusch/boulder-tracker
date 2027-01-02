@@ -59,7 +59,7 @@
 
 {#if issue && st}
   <div use:portal>
-    <Sheet title={issue.bodyPart} subtitle={issue.region ? REGION_LABELS[issue.region] : 'Pain'} level="nested" {onClose}>
+    <Sheet title={issue.bodyPart} subtitle={issue.region ? REGION_LABELS[issue.region] : 'Pain'} {onClose}>
       <div class="space-y-5">
         <div class="space-y-1">
           <p class="text-caption">

@@ -12,13 +12,11 @@
   import { haptic } from '../../lib/native/haptics';
   import WorkoutView from './WorkoutView.svelte';
   import WorkoutEditor from './WorkoutEditor.svelte';
-  import { backWhile } from '../../lib/navigation/backStack.svelte';
   import { trainingState } from '../../lib/state.svelte';
+  import Dialog from '../ui/Dialog.svelte';
 
   const workout = $derived(workoutModal.workout);
-  // Back closes the viewer (the editor registers its own back, which runs first).
-  const isOpen = $derived(!!workoutModal.workout);
-  backWhile(() => isOpen, closeWorkout);
+  // Back closes the viewer (the Dialog's onClose; the editor's own Dialog is above it and closes first).
 
   // Swiping the viewer walks the list it was opened from (a Plan week,
   // History, Today) - left for the next session, right for the previous.
@@ -36,10 +34,8 @@
   }
 </script>
 
-<svelte:window onkeydown={(e) => { if (workout && workoutModal.mode === 'view' && e.key === 'Escape') closeWorkout(); }} />
-
 {#if workout}
-  <div class="fixed inset-0 z-[110] safe-y bg-app-bg flex flex-col animate-in fade-in duration-200" role="dialog" aria-modal="true" aria-label={workout.notes || 'Session'}>
+  <Dialog onClose={closeWorkout} class="safe-y bg-app-bg flex flex-col animate-in fade-in duration-200" label={workout.notes || 'Session'}>
     {#if workoutModal.mode === 'edit'}
       {#key workout.id}
         <WorkoutEditor
@@ -61,5 +57,5 @@
         {/key}
       </div>
     {/if}
-  </div>
+  </Dialog>
 {/if}

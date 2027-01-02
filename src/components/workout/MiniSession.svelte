@@ -19,6 +19,7 @@
   import type { ExerciseSlot } from '../../lib/types';
   import { workoutItems } from '../../lib/exercise/groups';
   import { formatMinutes } from '../../lib/format';
+  import Dialog from '../ui/Dialog.svelte';
 
   let {
     timerLabel,
@@ -80,7 +81,7 @@
   const circuit = $derived(current && pending ? circuitLabel(current) : null);
 </script>
 
-<div class="mini fixed inset-0 z-[110] safe-y bg-app-bg flex flex-col text-content">
+<Dialog name="session" label="Live session" style="container: mini / size;" class="mini safe-y bg-app-bg flex flex-col text-content">
   <header class="shrink-0 flex items-center gap-0.5 px-1 pt-1">
     <button onclick={onMinimize} class="btn-icon shrink-0" aria-label="Minimise session" title="Minimise — the session keeps running">
       <Icon icon="ic:baseline-keyboard-arrow-down" class="text-2xl" />
@@ -164,11 +165,10 @@
       {/if}
     </div>
   </div>
-</div>
+</Dialog>
 
 <style>
-  /* The window is the container: what fits is decided by its shape and size, from a watch to a wide pop-up. */
-  .mini { container: mini / size; }
+  /* The window (the Dialog, `container: mini / size`) is the container: what fits is decided by its shape and size. */
   .stage { display: flex; flex-direction: column; }
   .info { flex: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; text-align: center; gap: 0.15rem; overflow: hidden; }
   .state { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.12em; }

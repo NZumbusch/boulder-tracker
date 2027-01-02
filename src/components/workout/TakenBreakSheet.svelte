@@ -40,7 +40,7 @@
   }
 </script>
 
-<Sheet title={initial.id ? 'Break taken' : 'A break you took'} subtitle={initial.id ? undefined : 'Not session time - the training time stays as it is'} level="nested" {onClose}>
+<Sheet title={initial.id ? 'Break taken' : 'A break you took'} subtitle={initial.id ? undefined : 'Not session time - the training time stays as it is'} {onClose}>
   <form class="space-y-4" id="taken-break-form" onsubmit={(e) => { e.preventDefault(); save(); }}>
     <div class="space-y-1">
       <!-- "Moving" here: "Moving spots" doesn't fit a third of a small phone; the session and the coach keep the full name. -->

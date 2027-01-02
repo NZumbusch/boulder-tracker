@@ -32,6 +32,9 @@
   import { live, onLiveAction, collectLiveActions } from "../../lib/native/liveNotification.svelte";
   import { CueSound, type CueKind } from "../../lib/timer/cueSound";
   import { ScreenWakeLock } from "../../lib/timer/screenWakeLock";
+  import { zAbove } from '../../lib/ui/layerStack.svelte';
+  /** Just above the live session (it sat hidden behind it at z-50), under anything opened over the session. */
+  const floatZ = $derived(zAbove('session') ?? 111);
 
   let {
     currentSlot = null,
@@ -345,15 +348,14 @@
   }
 </script>
 
-<!-- z-[111]: above the live session (z-110) - at z-50 it sat hidden behind
-     it, which is why the timer could not be found at all - and below the
-     session's own sheets and the interval views. -->
+<!-- floatZ: above the live session - at z-50 it sat hidden behind it, which is why the timer could not be found at
+     all - and below the session's own sheets and the interval views (the layer stack puts those higher). -->
 <!-- Tucked away: a small button at the side. It still shows a running
      timer's time, and a tap brings the whole timer back. -->
 {#if visible && !docked && trainingState.timerPillHidden}
   <button
     onclick={() => trainingState.setTimerPillHidden(false)}
-    class="fixed {bottomClass} right-4 z-[111] h-11 min-w-11 px-3 rounded-full flex items-center justify-center gap-1.5 bg-surface border border-border shadow-card text-label tabular-nums animate-in fade-in {isRunning ? 'text-primary' : 'text-content-subtle'}"
+    class="fixed {bottomClass} right-4 h-11 min-w-11 px-3 rounded-full flex items-center justify-center gap-1.5 bg-surface border border-border shadow-card text-label tabular-nums animate-in fade-in {isRunning ? 'text-primary' : 'text-content-subtle'}" style="z-index: {floatZ}"
     aria-label={showTime ? `Show the timer, ${formatTime(time)}${isRunning ? '' : ', paused'}` : 'Show the timer'}
   >
     <Icon icon={mode === 'timer' ? 'ic:baseline-hourglass-empty' : 'ic:baseline-timer'} class="text-lg" />
@@ -366,7 +368,7 @@
 <!-- Full-width row that centres the widget. Positioning it at left: 50% only gave it half the screen to lay out in, so
      the minimised interval readout wrapped into a narrow broken column. The row lets taps through; only the widget
      takes them. -->
-<div class="fixed {bottomClass} inset-x-0 px-4 z-[111] flex flex-col items-center gap-2 short:items-start pointer-events-none [&>*]:pointer-events-auto {!visible || trainingState.timerPillHidden ? 'hidden' : ''}">
+<div class="fixed {bottomClass} inset-x-0 px-4 flex flex-col items-center gap-2 short:items-start pointer-events-none [&>*]:pointer-events-auto {!visible || trainingState.timerPillHidden ? 'hidden' : ''}" style="z-index: {floatZ}">
   {#if presets.length > 0}
     <div class="flex flex-wrap items-center gap-1 bg-surface border border-border rounded-control px-1 shadow-card animate-in fade-in">
       {#each presets as preset}

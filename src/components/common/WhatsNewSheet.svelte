@@ -55,7 +55,7 @@
 </script>
 
 {#if open}
-  <Sheet title="What's new" subtitle="Since you last opened the app. The latest changes are also under About → What's new." level="top" onClose={dismiss}>
+  <Sheet title="What's new" subtitle="Since you last opened the app. The latest changes are also under About → What's new." onClose={dismiss}>
     {#if needsAction}
       <div class="rounded-card bg-status-caution/10 p-3.5 space-y-2" data-testid="whatsnew-actions">
         <p class="text-label font-semibold text-content">Needs a look</p>

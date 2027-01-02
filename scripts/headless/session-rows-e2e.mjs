@@ -72,11 +72,13 @@ await age(22); await sleep(1200);
 ok(/Over its time/.test(await rowText('break:pb-food')), 'over its time: says so');
 await clickIn('[data-row="break:pb-food"]', 'Back to it', 800);
 t = await rowText('break:pb-food');
-ok(/planned 20 min/.test(t) && /22m|22 min/.test(t), `taken: its time against the plan (${t.replace(/\n/g, ' | ')})`);
+ok(/planned 20m\b/.test(t) && /22m|22 min/.test(t), `taken: its time against the plan (${t.replace(/\n/g, ' | ')})`);
 
 // --- 5. Correct a taken break ---
 await clickLabel('Food break: change it', 700);
-ok(await ev(`[...document.querySelectorAll('[role=dialog]')].pop()?.innerText.includes('min') ?? false`), 'tapping the taken break opens its sheet');
+// The top layer is the one with the highest z-index (the layer stack), not the last in the page.
+const topText = () => ev(`[...document.querySelectorAll('[aria-modal="true"]')].filter(e=>e.getClientRects().length).sort((a,b)=>Number(getComputedStyle(a).zIndex)-Number(getComputedStyle(b).zIndex)).pop()?.innerText ?? ''`);
+ok((await topText()).includes('Break taken'), 'tapping the taken break opens its sheet');
 await type('input[inputmode=numeric][aria-label*="inutes"], input[inputmode=numeric]:last-of-type', '15');
 const saved = await dclick('Save', 700);
 const taken = await J(`return s.sessionStore.workout.breaks.find(b=>b.plannedId==='pb-food')`);
@@ -112,7 +114,7 @@ ok(await ev(`(()=>{const t=document.body.innerText; return ['Exercise','Circuit'
 ok(await ev(`!!document.querySelector('[aria-label="Done"]')`), 'a done exercise carries a check');
 await shot('5-edit');
 await clickLabel('Rest break: change it', 600).then(async (f) => f || clickLabel('Rest: change it', 600));
-ok(await ev(`[...document.querySelectorAll('[role=dialog]')].pop()?.innerText.includes('break') ?? false`), 'tapping a planned break in Edit opens its sheet');
+ok((await topText()).includes('break'), 'tapping a planned break in Edit opens its sheet');
 await ev(`[...document.querySelectorAll('[role=dialog]')].pop()?.querySelector('[aria-label="Close"]')?.click()`); await sleep(500);
 const restName = await ev(`[...document.querySelectorAll('button')].find(b=>/^Remove Rest/.test(b.getAttribute('aria-label')||''))?.getAttribute('aria-label')`);
 await clickLabel(restName, 600);

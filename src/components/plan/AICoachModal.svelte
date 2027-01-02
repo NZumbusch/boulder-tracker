@@ -1,6 +1,5 @@
 <script lang="ts">
   import { formatClockDate } from '../../lib/timeFormat';
-  import { backWhile } from '../../lib/navigation/backStack.svelte';
   import { settingsPath } from '../../lib/settings/tree';
   /**
    * The plan's one AI entry point, full screen like the session's "Ask AI".
@@ -50,6 +49,7 @@
   import { providerInfo, modelInfo } from '../../lib/ai/direct/providers';
   import { estimateCost, formatUsd } from '../../lib/ai/direct/cost';
   import { formatDay, formatWeek } from '../../lib/format';
+  import Dialog from '../ui/Dialog.svelte';
 
   /** "organise" is a Change plan flavour (same paste and review) that only regroups exercises and categories; "nutrition" one that only touches habits, goals and meal plans. */
   type CoachMode = AIPromptMode | 'organise' | 'nutrition';
@@ -441,16 +441,20 @@
     }
   }
 
-  // Back (phone key or browser) does what this overlay's own close does - see lib/navigation/backStack.
-  backWhile(() => true, () => onClose());
+  // Back (phone key, browser, Escape) closes it; a reply that has been pasted is not thrown away by a stray key.
+  let asking = false;
+  async function requestClose() {
+    if (asking) return;
+    asking = true;
+    try {
+      if (pasteText.trim() && !(await showConfirm('Close the AI Coach?', 'The reply you pasted will be lost.', { ok: 'Close', cancel: 'Keep it' }))) return;
+      onClose();
+    } finally {
+      asking = false;
+    }
+  }
 </script>
 
-<svelte:window onkeydown={async (e) => {
-  if (e.key !== 'Escape' || sendOpen || historyOpen) return;
-  // A reply that has been pasted is not thrown away by a stray key.
-  if (pasteText.trim() && !(await showConfirm('Close the AI Coach?', 'The reply you pasted will be lost.', { ok: 'Close', cancel: 'Keep it' }))) return;
-  onClose();
-}} />
 
 {#snippet heading(title: string, hint: string)}
   <div class="flex items-baseline justify-between gap-3 px-1">
@@ -473,7 +477,7 @@
   </ol>
 {/snippet}
 
-<div use:portal class="fixed inset-0 z-[130] safe-y bg-app-bg flex flex-col animate-in fade-in duration-200" role="dialog" aria-modal="true" aria-label="AI Coach">
+<Dialog onClose={() => void requestClose()} portal class="safe-y bg-app-bg flex flex-col animate-in fade-in duration-200" label="AI Coach">
   <header class="shrink-0 border-b border-border bg-surface/80 backdrop-blur-md">
     <div class="max-w-lg mx-auto w-full px-4 pt-4 pb-3 space-y-3">
       <div class="flex items-start gap-3">
@@ -878,7 +882,7 @@
       {/if}
     </div>
   </footer>
-</div>
+</Dialog>
 
 {#if sendOpen}
   <AiSendSheet {prompt} onReply={gotReply} onClose={() => (sendOpen = false)} />

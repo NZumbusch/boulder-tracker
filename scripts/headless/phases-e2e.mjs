@@ -101,7 +101,7 @@ await type('textarea[placeholder^="Easy circuits on the slab"]', 'Traverses, ban
 await type('input[placeholder="15"]', '12');
 await ev(`document.querySelector('input[inputmode=numeric][placeholder="2"]') && (()=>{const el=document.querySelector('input[inputmode=numeric][placeholder="2"]'); Object.getOwnPropertyDescriptor(HTMLInputElement.prototype,'value').set.call(el,'4'); el.dispatchEvent(new Event('input',{bubbles:true}));})()`);
 await ev(`[...document.querySelectorAll('button[type=submit]')].find(b=>b.getAttribute('form')==='warmup-form')?.click()`); await sleep(600);
-ok(/Warm-up · 12 min/.test(await text()), 'the row shows the warm-up');
+ok(/Warm-up · 12m\b/.test(await text()), 'the row shows the warm-up');
 console.log(await app.shot('phases-4-editor'));
 
 // --- 9. The AI writes a warm-up ---

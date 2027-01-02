@@ -23,7 +23,7 @@
   }
 </script>
 
-<Sheet title="Plan changes" subtitle="The last {entries.length || 'few'} AI changes and copied weeks. Going back to one also takes back the ones after it." {onClose} level="top">
+<Sheet title="Plan changes" subtitle="The last {entries.length || 'few'} AI changes and copied weeks. Going back to one also takes back the ones after it." {onClose}>
   {#each entries as entry (entry.index)}
     <div class="rounded-card p-3.5 space-y-2 bg-surface-elevated/40">
       <div class="flex items-start justify-between gap-3">

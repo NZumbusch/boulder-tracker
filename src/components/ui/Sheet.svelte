@@ -10,25 +10,23 @@
    *     {#snippet footer()}<button class="btn btn-primary flex-1">Save</button>{/snippet}
    *   </Sheet>
    *
-   * `level` is the stacking: a sheet over the page, one opened from another sheet, one over everything (the glossary).
+   * Stacking is the layer stack's (`Dialog`): a sheet opened from another sheet is over it, with nothing to choose.
    * `dirty` makes every way of closing (scrim, drag, Back, X) ask first, so a half-filled form is not lost by a stray tap.
    * In a very low window (a pop-up window, split screen) the footer scrolls with the content instead of sticking - stuck,
    * it covered most of the little room there is.
-   * The z-index classes are written out in full on purpose: the dialog layer reads them to find the top overlay.
    */
   import type { Snippet } from 'svelte';
   import Icon from '@iconify/svelte';
   import { sheetDrag } from '../../lib/ui/sheetDrag';
   import { keyboardAware } from '../../lib/ui/keyboardAware';
-  import { backWhile } from '../../lib/navigation/backStack.svelte';
   import { showConfirm } from '../../lib/utils';
+  import Dialog from './Dialog.svelte';
 
   let {
     title,
     subtitle,
     icon,
     onClose,
-    level = 'sheet',
     dirty = false,
     discardMessage = 'Your changes will be lost.',
     wide = false,
@@ -40,7 +38,6 @@
     subtitle?: string;
     icon?: string;
     onClose: () => void;
-    level?: 'sheet' | 'nested' | 'top';
     dirty?: boolean;
     discardMessage?: string;
     wide?: boolean;
@@ -49,7 +46,6 @@
     headerExtra?: Snippet;
   } = $props();
 
-  const Z = { sheet: 'z-[110]', nested: 'z-[130]', top: 'z-[160]' } as const;
   let asking = false;
 
   async function requestClose() {
@@ -62,12 +58,10 @@
       asking = false;
     }
   }
-
-  // Back (phone key or browser) does what the X does - see lib/navigation/backStack.
-  backWhile(() => true, () => void requestClose());
 </script>
 
-<div role="dialog" aria-modal="true" aria-label={title} class="fixed inset-0 pb-safe bg-scrim backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4 mini:p-0 {Z[level]} animate-in fade-in duration-150">
+<!-- Back (phone key, browser, Escape) does what the X does. -->
+<Dialog label={title} onClose={() => void requestClose()} class="pb-safe bg-scrim backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4 mini:p-0 animate-in fade-in duration-150">
   <button type="button" class="absolute inset-0 cursor-default" onclick={requestClose} tabindex="-1" aria-label="Close {title}"></button>
   <div
     class="group relative bg-surface w-full {wide ? 'max-w-2xl' : 'max-w-lg'} max-h-[90vh] max-h-[90dvh] mini:max-h-dvh overflow-y-auto rounded-t-2xl sm:rounded-card mini:rounded-t-xl border-t sm:border border-border px-5 pt-5 mini:px-3 mini:pt-2 shadow-card flex flex-col gap-4 mini:gap-2 animate-in slide-in-from-bottom-4 duration-200"
@@ -96,4 +90,4 @@
       <div class="pb-2 mini:pb-1" aria-hidden="true"></div>
     {/if}
   </div>
-</div>
+</Dialog>

@@ -8,16 +8,15 @@
   import Icon from '@iconify/svelte';
   import InfoButton from '../common/InfoButton.svelte';
   import { sheetDrag } from '../../lib/ui/sheetDrag';
-  import { backWhile } from '../../lib/navigation/backStack.svelte';
   import { trainingState } from '../../lib/state.svelte';
   import { blockReviewState } from '../../lib/analytics/blockReview.svelte';
   import { askAboutBlock } from '../../lib/ai/askAbout.svelte';
   import { blockInputsFrom } from '../../lib/analytics/insights';
   import { buildBlockReview } from '../../lib/analytics/blockReview';
   import { weekDatesText } from '../../lib/dateUtils';
+  import Dialog from '../ui/Dialog.svelte';
 
   const close = () => (blockReviewState.blockId = null);
-  backWhile(() => blockReviewState.blockId !== null, close);
 
   const block = $derived(trainingState.trainingBlocks.find((b) => b.id === blockReviewState.blockId));
   const review = $derived(block ? buildBlockReview(blockInputsFrom(trainingState.insightInputs(), block)) : undefined);
@@ -32,7 +31,7 @@
 </script>
 
 {#if block && review}
-  <div class="fixed inset-0 z-[150] pb-safe bg-app-bg/90 backdrop-blur-md flex items-end sm:items-center justify-center animate-in fade-in duration-150">
+  <Dialog onClose={close} class="pb-safe bg-app-bg/90 backdrop-blur-md flex items-end sm:items-center justify-center animate-in fade-in duration-150">
     <div class="absolute inset-0" role="presentation" onclick={close}></div>
     <div class="relative bg-surface w-full max-w-lg max-h-[88vh] overflow-y-auto rounded-t-2xl sm:rounded-card border-t sm:border border-border p-5 shadow-2xl space-y-4" use:sheetDrag={close} role="dialog" aria-modal="true" aria-label="Review of {block.name}">
       <div class="flex items-start justify-between gap-3">
@@ -104,5 +103,5 @@
         <Icon icon="ic:baseline-auto-awesome" class="text-base text-primary" />Ask the AI what to carry on
       </button>
     </div>
-  </div>
+  </Dialog>
 {/if}

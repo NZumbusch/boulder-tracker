@@ -39,7 +39,7 @@
   }
 </script>
 
-<Sheet title={workout?.notes || 'Session'} subtitle="Notes" level="nested" {onClose}>
+<Sheet title={workout?.notes || 'Session'} subtitle="Notes" {onClose}>
   <section class="space-y-2">
     <div class="flex items-center justify-between gap-2">
       <h4 class="text-section uppercase text-content-muted">Session notes</h4>

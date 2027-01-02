@@ -64,10 +64,11 @@
   $effect(() => {
     if (!menuOpen) return;
     const away = (e: Event) => { if (menuEl && !menuEl.contains(e.target as Node)) menuOpen = false; };
-    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') menuOpen = false; };
+    // Capture, and marked handled: Escape closes the menu, not the viewer (lib/ui/dialogLayer).
+    const esc = (e: KeyboardEvent) => { if (e.key === 'Escape') { e.preventDefault(); menuOpen = false; } };
     document.addEventListener('pointerdown', away, true);
-    document.addEventListener('keydown', esc);
-    return () => { document.removeEventListener('pointerdown', away, true); document.removeEventListener('keydown', esc); };
+    document.addEventListener('keydown', esc, true);
+    return () => { document.removeEventListener('pointerdown', away, true); document.removeEventListener('keydown', esc, true); };
   });
 
   // "Swipe to flip through" is a hint: shown the first few times, then left out.

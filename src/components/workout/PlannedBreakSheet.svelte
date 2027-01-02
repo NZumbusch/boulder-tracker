@@ -39,7 +39,7 @@
   }
 </script>
 
-<Sheet title={initial.id ? 'Planned break' : 'Plan a break'} level="nested" {onClose}>
+<Sheet title={initial.id ? 'Planned break' : 'Plan a break'} {onClose}>
   <form class="space-y-4" id="planned-break-form" onsubmit={(e) => { e.preventDefault(); save(); }}>
     <div class="space-y-1">
       <!-- "Moving" here: "Moving spots" wraps in a four-way selector on a small phone; the session and the AI keep the full name. -->

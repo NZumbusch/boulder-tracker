@@ -1,33 +1,22 @@
-import { backDepth } from "../navigation/backStack.svelte";
+import { goBack } from "../navigation/backStack.svelte";
+import { topLayer, topLayerClosable } from "./layerStack.svelte";
 
 /**
- * Makes the app's full-screen overlays behave as dialogs for keyboards and
- * screen readers, in one place rather than in each of the sheets: the top
- * overlay gets `role="dialog"` and `aria-modal`, everything behind it is made
- * `inert` (so Tab no longer walks through the page underneath), focus moves
- * into it when it opens, and Escape closes it the way Back does.
+ * Makes the app's overlays behave as dialogs for keyboards and screen readers, in one place rather than in each of
+ * them: the top layer of the layer stack (`layerStack.svelte.ts`, filled by `Dialog.svelte`) gets `role="dialog"` and
+ * `aria-modal`, everything behind it is made `inert` (so Tab no longer walks through the page underneath), focus moves
+ * into it when it opens, and **Escape steps back** - the one Escape handler for every overlay. It used to find "the
+ * top overlay" by parsing `fixed inset-0 z-[…]` out of class strings, and overlays listened for Escape themselves, so
+ * on the session viewer two handlers each stepped back and Escape also left the tab.
  *
- * An overlay is a visible `fixed inset-0` element with a `z-[100+]` class.
- * The guided tour is left alone: it points at things in the page.
+ * Something inside a dialog that takes Escape for itself (an open menu, an autocomplete list) handles it first, in
+ * the capture phase, and calls `preventDefault`; the dialog layer then leaves the dialog open.
  *
- * Two extras: an overlay without a name gets one from its first heading (or
- * `[data-sheet-title]`), so a screen reader hears "Training Blocks, dialog"
- * and not just "dialog"; and anything marked `data-dialog-keep` (the toast with
- * its Undo) stays usable behind a dialog.
+ * Two extras: an overlay without a name gets one from its first heading (or `[data-sheet-title]`), so a screen reader
+ * hears "Phases, dialog" and not just "dialog"; and anything marked `data-dialog-keep` (the toast with its Undo) stays
+ * usable behind a dialog.
  */
-const OVERLAY = '.fixed.inset-0[class*="z-["]';
 const MARK = "data-dialog-inert";
-
-function zOf(el: Element): number {
-  const m = el.getAttribute("class")?.match(/\bz-\[(\d+)\]/);
-  return m ? Number(m[1]) : 0;
-}
-
-function overlays(): HTMLElement[] {
-  return [...document.querySelectorAll<HTMLElement>(OVERLAY)]
-    .filter((el) => zOf(el) >= 100 && el.getClientRects().length > 0 && !el.getAttribute("aria-label")?.startsWith("Tour"))
-    .sort((a, b) => zOf(a) - zOf(b));
-}
 
 /** Names an unnamed dialog after its title: `[data-sheet-title]`, else the first h1-h3 inside it. */
 export function nameDialog(dialog: HTMLElement): void {
@@ -48,8 +37,8 @@ function update() {
     el.removeAttribute("inert");
     el.removeAttribute(MARK);
   });
-  const top = overlays().pop() ?? null;
-  if (!top) {
+  const top = topLayer();
+  if (!top || !top.isConnected) {
     lastTop = null;
     return;
   }
@@ -73,6 +62,16 @@ function update() {
   }
 }
 
+/**
+ * Escape closes the top layer the way Back does (through the back stack, so its history entry goes with it), and
+ * nothing else: it is marked handled so no other listener acts on the same key.
+ */
+export function onEscape(e: KeyboardEvent): void {
+  if (e.key !== "Escape" || e.defaultPrevented || !topLayerClosable()) return;
+  e.preventDefault();
+  void goBack();
+}
+
 /** Starts watching; returns the stop function. */
 export function installDialogLayer(): () => void {
   if (typeof document === "undefined") return () => {};
@@ -86,16 +85,20 @@ export function installDialogLayer(): () => void {
       update();
     }, 16);
   };
+  // The stack changing (a layer opens, closes, hides) and the page changing under a dialog (new siblings to make inert).
+  const stopStack = $effect.root(() => {
+    $effect(() => {
+      void topLayer();
+      schedule();
+    });
+  });
   const observer = new MutationObserver(schedule);
-  observer.observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["class"] });
-  const onKey = (e: KeyboardEvent) => {
-    // Back's own entry is the history one: stepping back closes the top thing.
-    if (e.key === "Escape" && !e.defaultPrevented && backDepth() > 0 && overlays().length > 0) window.history.back();
-  };
-  document.addEventListener("keydown", onKey);
+  observer.observe(document.body, { childList: true, subtree: true });
+  document.addEventListener("keydown", onEscape);
   schedule();
   return () => {
+    stopStack();
     observer.disconnect();
-    document.removeEventListener("keydown", onKey);
+    document.removeEventListener("keydown", onEscape);
   };
 }

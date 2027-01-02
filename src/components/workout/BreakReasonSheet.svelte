@@ -14,7 +14,7 @@
   let note = $state('');
 </script>
 
-<Sheet title="Why the break?" subtitle="{formatMinutes(Math.max(1, Math.round(minutes)))} - the coach sees it with the session" level="nested" {onClose}>
+<Sheet title="Why the break?" subtitle="{formatMinutes(Math.max(1, Math.round(minutes)))} - the coach sees it with the session" {onClose}>
   <div class="space-y-3">
     <div class="grid grid-cols-2 gap-2">
       {#each BREAK_REASONS as r (r.id)}

@@ -124,7 +124,7 @@
 </script>
 
 {#if subject}
-  <Sheet title="Ask the AI" subtitle="About: {title}" onClose={close} level="nested">
+  <Sheet title="Ask the AI" subtitle="About: {title}" onClose={close}>
     {#if reply}
       <div class="space-y-2">
         <div class="flex items-center justify-between gap-2">

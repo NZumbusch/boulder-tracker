@@ -40,7 +40,7 @@
   );
 </script>
 
-<Sheet title="End this session?" {subtitle} level="nested" onClose={onCancel}>
+<Sheet title="End this session?" {subtitle} onClose={onCancel}>
   <div class="space-y-2.5">
     <button
       onclick={onSave}

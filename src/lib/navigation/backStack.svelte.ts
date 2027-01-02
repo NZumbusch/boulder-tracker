@@ -173,6 +173,18 @@ export async function closeTop(): Promise<boolean> {
   return true;
 }
 
+/**
+ * Steps back once, as the back key or the browser's back button would: on the web through history (so the entry and
+ * the registration go together, and `popstate` closes the top), in the native app by closing the top directly.
+ * Returns false when there was nothing to close. Escape uses this (`lib/ui/dialogLayer`).
+ */
+export async function goBack(): Promise<boolean> {
+  if (stack.length === 0) return false;
+  if (nativeMode) return closeTop();
+  window.history.back();
+  return true;
+}
+
 let closing = false;
 
 /**

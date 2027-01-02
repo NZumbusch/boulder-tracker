@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { backWhile } from '../../lib/navigation/backStack.svelte';
   import { onMount } from 'svelte';
   import { trainingState } from '../../lib/state.svelte';
   import { type Workout, type PainTrend } from '../../lib/types';
@@ -14,6 +13,7 @@ import { sessionLoad, retimedLoad, cr10Label } from '../../lib/analytics/load';
   import Icon from '@iconify/svelte';
   import { haptic } from '../../lib/native/haptics';
   import { formatMinutes } from '../../lib/format';
+  import Dialog from '../ui/Dialog.svelte';
 
   // --- Props ---
   let { 
@@ -154,11 +154,10 @@ import { sessionLoad, retimedLoad, cr10Label } from '../../lib/analytics/load';
   }
 
   // Back (phone key or browser) does what this overlay's own close does - see lib/navigation/backStack.
-  backWhile(() => true, () => trainingState.closeFatigueModal());
 </script>
 
 {#if trainingState.showFatigue}
-  <div class="fixed inset-0 pb-safe bg-scrim flex items-end sm:items-center justify-center p-0 sm:p-4 z-[115] backdrop-blur-md transition-all duration-300">
+  <Dialog onClose={() => trainingState.closeFatigueModal()} class="pb-safe bg-scrim flex items-end sm:items-center justify-center p-0 sm:p-4 backdrop-blur-md transition-all duration-300">
     <!-- Scrolls within the screen: the pain questions made it taller than a phone. -->
     <div class="bg-surface w-full max-w-lg max-h-[92vh] max-h-[92dvh] short:max-h-full overflow-y-auto no-scrollbar rounded-t-2xl sm:rounded-card border-t sm:border border-border p-5 short:p-3 shadow-card animate-in slide-in-from-bottom-full duration-300">
       <div class="w-10 h-1 bg-surface-elevated rounded-full mx-auto mb-6 sm:hidden short:hidden"></div>
@@ -338,6 +337,6 @@ import { sessionLoad, retimedLoad, cr10Label } from '../../lib/analytics/load';
         </button>
       </div>
     </div>
-  </div>
+  </Dialog>
 {/if}
 

@@ -8,7 +8,6 @@
   import { trainingState } from '../../lib/state.svelte';
   import { formatClockDate } from '../../lib/timeFormat';
   import { portal } from '../../lib/ui/portal';
-  import { backWhile } from '../../lib/navigation/backStack.svelte';
   import { readLog, clearLog, onLog, formatEntry, matchesFilter, matchesQuery, type LogEntry, type LogFilter, type LogLevel } from '../../lib/log';
   import { saveFile } from '../../lib/share/saveFile';
   import { localIsoDate } from '../../lib/dateUtils';
@@ -17,6 +16,7 @@
   import { showConfirm } from '../../lib/utils';
   import Icon from '@iconify/svelte';
   import Segmented from '../ui/Segmented.svelte';
+  import Dialog from '../ui/Dialog.svelte';
 
   let { onClose, initialFilter = 'activity' }: { onClose: () => void; initialFilter?: LogFilter } = $props();
 
@@ -78,10 +78,9 @@
     await load();
   }
 
-  backWhile(() => true, () => onClose());
 </script>
 
-<div use:portal class="fixed inset-0 z-[125] safe-y bg-app-bg flex flex-col" role="dialog" aria-modal="true" aria-label="Log">
+<Dialog onClose={() => onClose()} portal class="safe-y bg-app-bg flex flex-col" label="Log">
   <header class="shrink-0 border-b border-border bg-surface/80 backdrop-blur-md">
     <div class="max-w-2xl mx-auto w-full px-4 pt-4 pb-3 space-y-3">
       <div class="flex items-center gap-1">
@@ -149,4 +148,4 @@
       </div>
     {/if}
   </div>
-</div>
+</Dialog>

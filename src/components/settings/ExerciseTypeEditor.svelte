@@ -18,10 +18,8 @@
   import RangeSlider from '../common/RangeSlider.svelte';
   import Icon from '@iconify/svelte';
 
-  let { type, isNew = false, groups, analyticsCategories, takenNames, referenced = false, onSave, onArchive = () => {}, onDelete = () => {}, onClose, layer = 'z-[100]' }: {
+  let { type, isNew = false, groups, analyticsCategories, takenNames, referenced = false, onSave, onArchive = () => {}, onDelete = () => {}, onClose }: {
     type: ExerciseTypeDef;
-    /** Stacking class - the exercise picker opens it above itself. */
-    layer?: string;
     isNew?: boolean;
     /** Existing group names, for one-tap picking. */
     groups: string[];
@@ -106,7 +104,6 @@
 <Sheet
   title={isNew ? 'New exercise' : trimmedName || 'Exercise'}
   subtitle={isNew ? undefined : type.archived ? 'Archived exercise' : 'Exercise'}
-  level={layer === 'z-[100]' ? 'sheet' : 'top'}
   {dirty}
   {onClose}
 >

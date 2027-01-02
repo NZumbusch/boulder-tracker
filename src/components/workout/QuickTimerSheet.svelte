@@ -109,7 +109,7 @@
   };
 </script>
 
-<Sheet title="Timer" level="nested" onClose={closeQuickTimerSheet}>
+<Sheet title="Timer" onClose={closeQuickTimerSheet}>
   {#if presets.length > 0}
     <div class="space-y-1.5">
       <div class="flex items-center justify-between px-1">

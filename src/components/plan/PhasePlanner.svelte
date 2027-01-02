@@ -20,7 +20,6 @@
   import { generateId } from '../../lib/utils';
   import { showUndo } from '../../lib/toast.svelte';
   import type { TrainingBlock } from '../../lib/types';
-  import { backWhile } from '../../lib/navigation/backStack.svelte';
   import { sortBlocks, classifyBlock } from '../../lib/planning/blockPaging';
   import { phaseOnDay, blockFirstWeekId } from '../../lib/planning/trainingBlocks';
   import { placeBlock, describeBlockChanges, daysWithoutPhase, shortDate } from '../../lib/planning/blockEdit';
@@ -34,9 +33,9 @@
   import { blockInputsFrom } from '../../lib/analytics/insights';
   import { layout } from '../../lib/navigation/layoutMode.svelte';
   import { formatDay, formatDayRange } from '../../lib/format';
+  import Dialog from '../ui/Dialog.svelte';
 
   let { onClose, focusDate }: { onClose: () => void; focusDate?: string } = $props();
-  backWhile(() => true, () => onClose());
 
   const SCALES = { month: 18, quarter: 6, year: 2.2 } as const;
   type Scale = keyof typeof SCALES;
@@ -296,7 +295,7 @@
 </script>
 
 <!-- Below the sheets (z-110) so its own sheets and the Ask sheet open over it. -->
-<div class="fixed inset-0 z-[105] safe-y bg-app-bg overflow-y-auto" data-phase-planner>
+<Dialog onClose={() => onClose()} class="safe-y bg-app-bg overflow-y-auto" data-phase-planner>
   <div class="mx-auto w-full px-4 pb-16 space-y-4 {layout.wide ? 'max-w-6xl' : 'max-w-3xl'}">
     <AppBar title="Phases" {subtitle} onBack={onClose}>
       {#snippet actions()}
@@ -418,7 +417,7 @@
     </div>
     </div>
   </div>
-</div>
+</Dialog>
 
 {#if sheet === 'edit' && form}
   <Sheet title={blocks.some((b) => b.id === form?.id) ? 'Edit phase' : 'New phase'} subtitle="Which phase runs on which days" onClose={() => (sheet = null)}>

@@ -10,7 +10,6 @@
   import { trainingState } from '../../lib/state.svelte';
   import { generateId } from '../../lib/utils';
   import { slotTypeName } from '../../lib/exerciseSlot';
-  import { backWhile } from '../../lib/navigation/backStack.svelte';
   import { circuitAsWorkout } from '../../lib/exercise/circuits';
   import { groupMinutes } from '../../lib/exercise/groups';
   import { amountOf, blankCircuit, circuitLine, draftFromSaved, slotForType, slotWithAmount, tracksWeight, weightOf, withWeight } from '../../lib/exercise/circuitDraft';
@@ -20,6 +19,7 @@
   import ExercisePicker from './ExercisePicker.svelte';
   import ExerciseForm from './ExerciseForm.svelte';
   import { formatMinutes } from '../../lib/format';
+  import Dialog from '../ui/Dialog.svelte';
 
   let { initial, startName = '', confirmLabel = 'Add to session', onAdd, onClose }: {
     /** A saved circuit to adjust, or null for a new one. */
@@ -82,11 +82,9 @@
     await onAdd(circuit, saveIt ? (fromSaved ? 'update' : 'new') : 'none');
   }
 
-  backWhile(() => detail === null && !picking, () => onClose());
-  backWhile(() => detail !== null, () => (detail = null));
 </script>
 
-<div class="fixed inset-0 z-[125] safe-y bg-app-bg flex flex-col" role="dialog" aria-modal="true" aria-label={fromSaved ? `Adjust ${draft.name}` : 'New circuit'}>
+<Dialog onClose={() => onClose()} class="safe-y bg-app-bg flex flex-col" label={fromSaved ? `Adjust ${draft.name}` : 'New circuit'}>
   <header class="shrink-0 border-b border-border bg-surface/80 backdrop-blur-md">
     <div class="max-w-lg mx-auto w-full px-4 pt-4 pb-3 flex items-center gap-3">
       <button onclick={onClose} class="btn-icon -ml-2 shrink-0" aria-label="Close"><Icon icon="ic:baseline-close" class="text-2xl" /></button>
@@ -186,17 +184,17 @@
       {#if draft.exercises.length === 0}<p class="text-caption text-content-subtle text-center">Add at least one exercise.</p>{/if}
     </div>
   </footer>
-</div>
+</Dialog>
 
 {#if picking}
   <ExercisePicker types={trainingState.exerciseTypes} selectedId="" onPick={addType} onCreated={() => {}} onClose={() => (picking = false)} />
 {/if}
 
 {#if detail}
-  <div class="fixed inset-0 z-[140] safe-y bg-app-bg overflow-y-auto no-scrollbar">
+  <Dialog onClose={() => (detail = null)} class="safe-y bg-app-bg overflow-y-auto no-scrollbar">
     <div class="max-w-lg mx-auto w-full p-4 space-y-4 pb-12">
       <button onclick={() => (detail = null)} class="btn btn-ghost -ml-2 gap-2"><Icon icon="ic:baseline-arrow-back" class="text-base" /> Back to circuit</button>
       <ExerciseForm initialSlot={detail} mode="prescribed" inGroup onSave={saveDetail} />
     </div>
-  </div>
+  </Dialog>
 {/if}

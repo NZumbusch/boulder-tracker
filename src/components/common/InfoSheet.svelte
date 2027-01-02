@@ -18,7 +18,7 @@
 </script>
 
 {#if entry}
-  <Sheet title={entry.title} level="top" onClose={close}>
+  <Sheet title={entry.title} onClose={close}>
     {#each entry.paragraphs as p}
       <p class="text-body text-content-muted leading-relaxed">{p}</p>
     {/each}

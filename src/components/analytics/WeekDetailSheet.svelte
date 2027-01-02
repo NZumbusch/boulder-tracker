@@ -2,7 +2,6 @@
   import { sheetDrag } from '../../lib/ui/sheetDrag';
   import { workoutPlannedLoad } from '../../lib/analytics/load';
   import { planProgress } from '../../lib/planning/weekRecap';
-  import { backWhile } from '../../lib/navigation/backStack.svelte';
   /**
    * Tap a column on the Load chart: everything about that week (or month,
    * in the year view) in one sheet - sessions planned and done, load against
@@ -25,6 +24,7 @@
   import Icon from '@iconify/svelte';
   import InfoButton from '../common/InfoButton.svelte';
   import { formatDay, formatDayRange, formatMinutes, formatMonth } from '../../lib/format';
+  import Dialog from '../ui/Dialog.svelte';
 
   let { bucket, acwr, onClose }: {
     bucket: Bucket;
@@ -99,11 +99,10 @@
   }
 
   // Back (phone key or browser) does what this overlay's own close does - see lib/navigation/backStack.
-  backWhile(() => true, () => onClose());
 </script>
 
-<div class="fixed inset-0 pb-safe bg-app-bg/90 flex items-end sm:items-center justify-center p-0 sm:p-4 z-[100] backdrop-blur-md">
-  <div class="absolute inset-0" onclick={onClose} onkeydown={(e) => e.key === 'Escape' && onClose()} role="button" tabindex="-1" aria-label="Close"></div>
+<Dialog onClose={() => onClose()} class="pb-safe bg-app-bg/90 flex items-end sm:items-center justify-center p-0 sm:p-4 backdrop-blur-md">
+  <div class="absolute inset-0" onclick={onClose} role="presentation"></div>
   <div class="relative bg-surface w-full max-w-lg max-h-[85vh] overflow-y-auto rounded-t-2xl sm:rounded-card border-t sm:border border-border p-5 shadow-2xl space-y-4" use:sheetDrag={() => onClose()}>
     <div class="flex items-start justify-between gap-3">
       <div class="min-w-0">
@@ -215,4 +214,4 @@
       </div>
     {/if}
   </div>
-</div>
+</Dialog>

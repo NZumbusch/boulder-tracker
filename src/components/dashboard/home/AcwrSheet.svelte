@@ -28,7 +28,7 @@
 </script>
 
 {#if acwrSheet.open && breakdown}
-  <Sheet title="Load ratio" subtitle="Lately against your usual week" level="nested" onClose={close}>
+  <Sheet title="Load ratio" subtitle="Lately against your usual week" onClose={close}>
     {#if breakdown.ratio !== undefined}
       <div>
         <p class="text-metric tabular-nums">{breakdown.ratio.toFixed(2)}</p>

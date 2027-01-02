@@ -1,7 +1,6 @@
 <script lang="ts">
   import { editList, placeBreaks, type EditEntry } from '../../lib/session/editList';
   import { scopedUndo } from '../../lib/toast.svelte';
-  import { backWhile } from '../../lib/navigation/backStack.svelte';
   import { motionMs } from '../../lib/motion';
   import { WEEK_DAYS } from '../../lib/constants';
   /**
@@ -54,6 +53,7 @@
   import { sessionDuration } from '../../lib/planning/sessionDuration';
   import { retimedLoad } from '../../lib/analytics/load';
   import { formatDay, formatMinutes } from '../../lib/format';
+  import Dialog from '../ui/Dialog.svelte';
   /** Same cap as the rating sheet: a longer "session" is a typo. */
   const MAX_SESSION_MINUTES = 12 * 60;
 
@@ -330,7 +330,6 @@
   }
 
   // Back (phone key or browser) does what this overlay's own close does - see lib/navigation/backStack.
-  backWhile(() => true, () => cancel());
 </script>
 
 <header class="shrink-0 border-b border-border bg-surface/80 backdrop-blur-md">
@@ -698,7 +697,7 @@
 </footer>
 
 {#if formSlot}
-  <div class="fixed inset-0 z-[120] safe-y bg-app-bg overflow-y-auto no-scrollbar">
+  <Dialog onClose={() => cancel()} class="safe-y bg-app-bg overflow-y-auto no-scrollbar">
     <div class="max-w-lg mx-auto w-full p-4 space-y-4 pb-12">
       <div class="sticky top-0 z-10 -mx-4 -mt-4 px-4 pt-3 pb-1 bg-app-bg">
         <button onclick={() => { formSlot = null; addingToGroup = null; startingCircuit = false; }} class="btn btn-ghost -ml-2 px-3 gap-2">
@@ -720,7 +719,7 @@
       {/if}
       <ExerciseForm initialSlot={formSlot === 'new' ? null : formSlot} mode={bucket} inGroup={!!formGroup || startingCircuit} onSave={saveExercise} />
     </div>
-  </div>
+  </Dialog>
 {/if}
 
 {#if testSheet}
@@ -756,7 +755,7 @@
 {#if savingGroup}
   {@const group = savingGroup}
   {@const linked = trainingState.circuits.find((c) => c.id === group.circuitId)}
-  <Sheet title="Save as circuit" level="nested" onClose={() => savingGroup = null}>
+  <Sheet title="Save as circuit" onClose={() => savingGroup = null}>
     <div class="space-y-2">
       <p class="text-label text-content-subtle">This came from <b class="text-content-muted">{linked?.name ?? 'a saved circuit'}</b>. Sessions that already have it keep their own copy either way.</p>
       {#if linked}<button onclick={() => saveGroupAsCircuit(group, linked)} class="btn btn-primary w-full">Update {linked.name}</button>{/if}

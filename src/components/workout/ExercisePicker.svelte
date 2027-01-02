@@ -8,7 +8,6 @@
    * every group - folded until one is opened or a search is made. Archived exercises
    * aren't offered. Replaces what used to be one long `<select>`.
    */
-  import { backWhile } from '../../lib/navigation/backStack.svelte';
   import { trainingState } from '../../lib/state.svelte';
   import type { ExerciseTypeDef } from '../../lib/types';
   import { exerciseGroup, groupTypes, groupNames, searchTypes, typeUsage, recentTypes } from '../../lib/exercise/library';
@@ -17,6 +16,7 @@
   import { reportError } from '../../lib/log';
   import ExerciseTypeEditor from '../settings/ExerciseTypeEditor.svelte';
   import Icon from '@iconify/svelte';
+  import Dialog from '../ui/Dialog.svelte';
 
   let { types, selectedId, onPick, onCreated, onClose }: {
     types: ExerciseTypeDef[];
@@ -87,7 +87,6 @@
     onClose();
   }
 
-  backWhile(() => true, () => onClose());
 </script>
 
 {#snippet row(t: ExerciseTypeDef, showGroup: boolean)}
@@ -102,7 +101,7 @@
   </button>
 {/snippet}
 
-<div use:portal class="fixed inset-0 pb-safe z-[130] flex items-end sm:items-center justify-center bg-app-bg/85 backdrop-blur-md" role="presentation" onclick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
+<Dialog onClose={() => onClose()} label="Pick an exercise" portal class="pb-safe flex items-end sm:items-center justify-center bg-app-bg/85 backdrop-blur-md" role="presentation" onclick={(e: MouseEvent) => { if (e.target === e.currentTarget) onClose(); }}>
   <div class="bg-surface w-full max-w-lg rounded-t-2xl sm:rounded-card border-t sm:border border-border shadow-card h-[85vh] h-[85dvh] flex flex-col animate-in slide-in-from-bottom-4 duration-200" use:sheetDrag={() => onClose()} use:keyboardAware>
     <div class="shrink-0 border-b border-border px-5 pt-4 pb-3 space-y-3">
       <div class="flex items-center justify-between gap-3">
@@ -189,7 +188,6 @@
     <ExerciseTypeEditor
       type={creating}
       isNew
-      layer="z-[140]"
       groups={groupNames(types)}
       analyticsCategories={trainingState.analyticsCategories}
       takenNames={new Set(types.map((t) => t.name.trim().toLowerCase()))}
@@ -197,4 +195,4 @@
       onClose={() => creating = null}
     />
   {/if}
-</div>
+</Dialog>

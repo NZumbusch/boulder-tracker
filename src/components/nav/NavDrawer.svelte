@@ -9,13 +9,12 @@
   import { trainingState } from '../../lib/state.svelte';
   import { tour } from '../../lib/tour/tour.svelte';
   import { drawer } from '../../lib/navigation/drawer.svelte';
-  import { backWhile } from '../../lib/navigation/backStack.svelte';
   import { drawerRows, type DrawerRow } from '../../lib/navigation/navItems';
   import { accentClasses } from '../../lib/navigation/accent';
   import { driveSync } from '../../lib/sync/driveSync.svelte';
   import { formatMinutes } from '../../lib/format';
+  import Dialog from '../ui/Dialog.svelte';
 
-  backWhile(() => drawer.open, () => drawer.close());
 
   // The tour points at screens and would sit over a running session: offered again when it ends.
   const rows = $derived(drawerRows({ sessionRunning: trainingState.isSessionActive, syncError: driveSync.status === 'error' }).filter((r) => !(r.id === 'tour' && trainingState.isSessionActive)));
@@ -44,8 +43,8 @@
 </script>
 
 {#if drawer.open}
-  <!-- The dialog layer (lib/ui/dialogLayer) treats this as a dialog: the page behind goes inert, Tab stays inside, Escape closes it. -->
-  <div class="fixed inset-0 z-[140]">
+  <!-- A Dialog: the page behind goes inert, Tab stays inside, Back and Escape close it (lib/ui/dialogLayer). -->
+  <Dialog onClose={() => drawer.close()} label="Menu">
     <button class="absolute inset-0 bg-scrim animate-in fade-in duration-150" aria-label="Close the menu" tabindex="-1" onclick={() => drawer.close()}></button>
     <nav
       bind:this={panel}
@@ -76,5 +75,5 @@
         {/each}
       </ul>
     </nav>
-  </div>
+  </Dialog>
 {/if}

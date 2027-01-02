@@ -36,7 +36,7 @@ export interface Choice {
         : 'bg-surface-elevated/60 hover:bg-surface-elevated text-content';
 </script>
 
-<Sheet {title} subtitle={message || undefined} level="nested" onClose={onCancel}>
+<Sheet {title} subtitle={message || undefined} onClose={onCancel}>
   <div class="space-y-2.5">
     {#each choices as choice, i (choice.id)}
       <button onclick={() => onChoose(choice.id)} class="w-full p-4 rounded-card transition-all active:scale-[0.99] text-left flex items-start gap-3 {toneClass(choice.tone, i === 0)}">

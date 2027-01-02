@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { backWhile } from '../../lib/navigation/backStack.svelte';
   /**
    * "Ask AI" for the one session open in the editor, as three steps:
    * say what is wanted and copy the prompt, paste the reply, review exactly
@@ -24,6 +23,7 @@
   import { groupIssues, formatIssuesForAI } from '../../lib/ai/issueSummary';
   import { slotSummary } from '../../lib/session/slotDetails';
   import Icon from '@iconify/svelte';
+  import Dialog from '../ui/Dialog.svelte';
 
   let {
     workout,
@@ -170,7 +170,6 @@
   }
 
   // Back (phone key or browser) does what this overlay's own close does - see lib/navigation/backStack.
-  backWhile(() => true, () => void requestClose());
 </script>
 
 {#snippet modeSwitch()}
@@ -188,7 +187,7 @@
   </div>
 {/snippet}
 
-<div class="fixed inset-0 z-[130] safe-y bg-app-bg flex flex-col animate-in fade-in duration-200" role="dialog" aria-modal="true" aria-label="Ask AI">
+<Dialog onClose={() => void requestClose()} class="safe-y bg-app-bg flex flex-col animate-in fade-in duration-200" label="Ask AI">
   <header class="shrink-0 border-b border-border bg-surface/80 backdrop-blur-md">
     <div class="max-w-lg mx-auto w-full px-4 pt-4 pb-3 space-y-3">
       <div class="flex items-start gap-3">
@@ -393,4 +392,4 @@
       {/if}
     </div>
   </footer>
-</div>
+</Dialog>

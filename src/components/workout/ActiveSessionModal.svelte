@@ -82,6 +82,7 @@
   import Sheet from '../ui/Sheet.svelte';
   import Segmented from '../ui/Segmented.svelte';
   import { formatMinutes } from '../../lib/format';
+  import Dialog from '../ui/Dialog.svelte';
 
   const store = trainingState.sessionStore;
 
@@ -463,12 +464,11 @@
     return items;
   });
 
-  // Back (phone key or browser): the add/edit screen returns to the
+  // Back (phone key, browser, Escape): the add/edit screen returns to the
   // session; the session itself minimises to the bubble - it keeps running.
-  const sessionOpen = $derived(!!session && store.isModalOpen);
   const formOpen = $derived(isAddingExercise || editingSlotId !== null);
-  backWhile(() => sessionOpen, () => store.minimize());
-  backWhile(() => formOpen, () => { isAddingExercise = false; editingSlotId = null; addToGroupId = null; startingCircuit = false; });
+  /** Leaves the add/edit exercise form (its Back, the phone key, Escape). */
+  function closeForm() { isAddingExercise = false; editingSlotId = null; addToGroupId = null; startingCircuit = false; }
   const exercises = $derived(store.exercises);
   /** What the session's time counts as now (lib/session/phases). */
   const ph = $derived(store.phase?.kind ?? 'exercise');
@@ -970,7 +970,7 @@
     onFinishSession={handleSaveAndFinish}
   />
 {:else if session && store.isModalOpen}
-  <div class="fixed inset-0 z-[110] safe-y bg-app-bg flex flex-col animate-in fade-in duration-200">
+  <Dialog onClose={() => store.minimize()} name="session" label="Live session" class="safe-y bg-app-bg flex flex-col animate-in fade-in duration-200">
     <!-- Header: identity, clock, and the two ways out -->
     <header class="shrink-0 border-b border-border bg-surface/80 backdrop-blur-md">
       <div class="max-w-lg mx-auto w-full px-4 pt-3 pb-2.5 space-y-2 short:max-w-none short:flex short:items-center short:gap-4 short:py-1 short:space-y-0">
@@ -1387,7 +1387,7 @@
       </div>
     </footer>
 
-  </div>
+  </Dialog>
 {/if}
 
 {#if takenBreak}
@@ -1470,7 +1470,7 @@
 {/if}
 
 {#if isAddingExercise || editingSlot}
-  <div class="fixed inset-0 z-[120] safe-y bg-app-bg overflow-y-auto no-scrollbar">
+  <Dialog onClose={closeForm} class="safe-y bg-app-bg overflow-y-auto no-scrollbar">
     <div class="max-w-lg mx-auto w-full px-4 pb-12 space-y-4">
       <div class="sticky top-0 z-10 -mx-4 px-4 py-1 bg-app-bg">
         <button
@@ -1488,7 +1488,7 @@
       {/if}
       {#if isAddingExercise}
         <!-- The setting is changed here rather than linked to. This screen
-             is a `fixed inset-0` overlay above the session modal, so the
+             is an overlay above the session modal, so the
              old "Change" link navigated to Settings *behind* it - the view
              really did change, you just couldn't see it. Bouncing someone
              out to Settings mid-session would be the wrong answer even if
@@ -1534,7 +1534,7 @@
         <ExerciseForm initialSlot={editingSlot} mode={isAddingExercise && addAsTodo ? 'prescribed' : 'logged'} inGroup={!!editingSlot?.groupId || (isAddingExercise && (!!addToGroupId || startingCircuit))} onSave={handleFormSave} />
       </svelte:boundary>
     </div>
-  </div>
+  </Dialog>
 {/if}
 
 {#if isAddingTest}

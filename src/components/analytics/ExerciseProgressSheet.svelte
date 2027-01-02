@@ -6,15 +6,14 @@
    */
   import Icon from '@iconify/svelte';
   import { sheetDrag } from '../../lib/ui/sheetDrag';
-  import { backWhile } from '../../lib/navigation/backStack.svelte';
   import { trainingState } from '../../lib/state.svelte';
   import { exerciseProgressState } from '../../lib/analytics/exerciseProgress.svelte';
   import { exerciseHistory, metricsOf, recordsOf, valueOf, type ExerciseSession, type ProgressMetric } from '../../lib/analytics/exerciseProgress';
   import { displayWeight } from '../../lib/units';
   import { formatDay } from '../../lib/format';
+  import Dialog from '../ui/Dialog.svelte';
 
   const close = () => (exerciseProgressState.typeId = null);
-  backWhile(() => exerciseProgressState.typeId !== null, close);
 
   const typeId = $derived(exerciseProgressState.typeId);
   const name = $derived(trainingState.exerciseTypes.find((t) => t.id === typeId)?.name ?? 'Exercise');
@@ -56,7 +55,7 @@
 </script>
 
 {#if typeId}
-  <div class="fixed inset-0 z-[150] pb-safe bg-app-bg/90 backdrop-blur-md flex items-end sm:items-center justify-center animate-in fade-in duration-150">
+  <Dialog onClose={close} class="pb-safe bg-app-bg/90 backdrop-blur-md flex items-end sm:items-center justify-center animate-in fade-in duration-150">
     <div class="absolute inset-0" role="presentation" onclick={close}></div>
     <div class="relative bg-surface w-full max-w-lg max-h-[90vh] overflow-y-auto rounded-t-2xl sm:rounded-card border-t sm:border border-border p-5 shadow-2xl space-y-4" use:sheetDrag={close} role="dialog" aria-modal="true" aria-label="{name} progress">
       <div class="flex items-start justify-between gap-3">
@@ -114,5 +113,5 @@
         </div>
       {/if}
     </div>
-  </div>
+  </Dialog>
 {/if}

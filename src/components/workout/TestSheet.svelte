@@ -116,7 +116,7 @@
   const inputClass = 'field';
 </script>
 
-<Sheet title={props.mode === 'plan' ? (existing ? 'Edit the test' : 'Plan a test') : 'Record the result'} subtitle={props.mode === 'result' && type ? type.name : undefined} level="top" {dirty} discardMessage="What you entered will be lost." onClose={close}>
+<Sheet title={props.mode === 'plan' ? (existing ? 'Edit the test' : 'Plan a test') : 'Record the result'} subtitle={props.mode === 'result' && type ? type.name : undefined} {dirty} discardMessage="What you entered will be lost." onClose={close}>
     {#if props.mode === 'plan'}
       <div class="space-y-1">
         <label for="test-pick" class="text-label text-content-subtle ml-1">Test</label>

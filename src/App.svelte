@@ -38,7 +38,8 @@
   import { Capacitor } from '@capacitor/core';
   import { shouldAskForNotifications } from './lib/notifications/promptRule';
   import { installAndroidBack } from './lib/navigation/backStack.svelte';
-  import { installDialogLayer } from './lib/ui/dialogLayer';
+  import { installDialogLayer } from './lib/ui/dialogLayer.svelte';
+  import Dialog from './components/ui/Dialog.svelte';
   import { stravaSync } from './lib/strava/stravaSync.svelte';
   import { installDeepLinks } from './lib/native/deepLinks';
   import { driveSync } from './lib/sync/driveSync.svelte';
@@ -358,7 +359,7 @@
 
   {#if trainingState.importProgress}
     {@const p = trainingState.importProgress}
-    <div class="fixed inset-0 z-[200] flex items-center justify-center bg-app-bg/80 backdrop-blur-sm animate-in fade-in duration-200">
+    <Dialog pinned={200} label="Importing backup" class="flex items-center justify-center bg-app-bg/80 backdrop-blur-sm animate-in fade-in duration-200">
       <p class="sr-only" aria-live="polite" aria-atomic="true">{importSpoken}</p>
       <div class="w-72 bg-surface border border-border rounded-card p-5 shadow-card space-y-3">
         <div class="flex items-center justify-between">
@@ -370,7 +371,7 @@
         </div>
         <p class="text-caption text-content-subtle">{p.label}…</p>
       </div>
-    </div>
+    </Dialog>
   {/if}
 
   {#if trainingState.activeWorkout && trainingState.showFatigue}

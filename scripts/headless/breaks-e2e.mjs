@@ -74,7 +74,7 @@ await type('input[placeholder^="Dinner"]', 'Dinner: rice and chicken');
 await dclick('Add break', 700);
 w = await W();
 ok(w.plannedBreaks?.length === 1 && w.plannedBreaks[0].minutes === 30 && w.plannedBreaks[0].kind === 'food', `planned break added: ${JSON.stringify(w.plannedBreaks)}`);
-ok(await ev(`[...document.querySelectorAll('[data-row^="break:"]')].some(r=>/Food break[\\s\\S]*30 min/.test(r.innerText))`), 'its row shows in the list');
+ok(await ev(`[...document.querySelectorAll('[data-row^="break:"]')].some(r=>/Food break[\\s\\S]*30m\\b/.test(r.innerText))`), 'its row shows in the list');
 // On a narrow phone the header drops this part when it doesn't fit (data-fit, by design): check the element, not what shows.
 ok(/\+\s*30m break/.test(await ev(`[...document.querySelectorAll('.fit-break')].map(e=>e.textContent).join(' ').replace(/\\u00a0/g,' ')`)), 'the header adds the planned break to the time left');
 console.log(await app.shot('brk-2-planned'));
@@ -103,14 +103,14 @@ await ev(`[...document.querySelectorAll('[role=dialog]')].pop()?.querySelector('
 await age(31); await sleep(1500);
 t = await text();
 ok(/over/.test(t) && t.includes('Time to go on'), 'over time: says so');
-ok(t.includes('40 min break is over'), 'one message when the time is up');
+ok(t.includes('40m break is over'), 'one message when the time is up');
 console.log(await app.shot('brk-3-over'));
 await ev(`[...document.querySelectorAll('button')].find(b=>b.textContent.trim()==='Back to it')?.click()`); await sleep(700);
 w = await W();
 const pb = w.breaks.find((b) => b.plannedId);
 ok(pb && pb.reason === 'food' && Math.round(pb.minutes) === 41, `planned break recorded against its plan: ${JSON.stringify(pb)}`);
 ok(!(await ev(`[...document.querySelectorAll('h3,h2')].some(h=>h.textContent.trim()==='Why the break?')`)), 'a planned break needs no question (its kind is the reason)');
-ok(await ev(`[...document.querySelectorAll('[data-row^="break:"]')].some(r=>/planned 40 min/.test(r.innerText) && /41m|41 min/.test(r.innerText))`), 'the row shows it taken, against its plan');
+ok(await ev(`[...document.querySelectorAll('[data-row^="break:"]')].some(r=>/planned 40m\\b/.test(r.innerText) && /41m|41 min/.test(r.innerText))`), 'the row shows it taken, against its plan');
 
 // --- 7. Finishing during a break records it; the saved session keeps breaks ---
 await clickLabel('Take a break'); await age(2);
@@ -156,7 +156,7 @@ const pid = await S(`const w=s.workouts.find(w=>w.status==='planned'&&w.exercise
 // The break row's text sits after the first exercise's card and before the second's.
 const order = (mode) => S(`const wm=${WMOD}; wm.openWorkout(s.workouts.find(w=>w.id===${JSON.stringify(pid)}),'${mode}',false); await new Promise(r=>setTimeout(r,1200));
   const w=s.workouts.find(w=>w.id===${JSON.stringify(pid)}); const d=[...document.querySelectorAll('[role=dialog]')].pop()||document.body; const t=d.innerText;
-  const res={ b: t.indexOf('Food break · 20 min'), first: t.indexOf('MARK-ONE'), second: t.indexOf('MARK-TWO') }; wm.closeWorkout(); await new Promise((done)=>setTimeout(done,500)); return JSON.stringify(res)`).catch((e) => JSON.stringify({ error: String(e) }));
+  const res={ b: t.indexOf('Food break · 20m'), first: t.indexOf('MARK-ONE'), second: t.indexOf('MARK-TWO') }; wm.closeWorkout(); await new Promise((done)=>setTimeout(done,500)); return JSON.stringify(res)`).catch((e) => JSON.stringify({ error: String(e) }));
 ok(!!pid, `a planned session to try: ${pid}`);
 for (const mode of ['view', 'edit']) {
   const raw = await order(mode); const o = typeof raw === "string" ? JSON.parse(raw) : raw;

@@ -45,7 +45,6 @@
   import { paramsWithValues } from '../../lib/exercise/valueParams';
   import { defaultRepLabel } from '../../lib/exercise/repLabel';
   import { formatClock } from '../../lib/session/formatSession';
-  import { backWhile } from '../../lib/navigation/backStack.svelte';
   import { circuitHud, setCircuitToggle, setCircuitSettler, resetCircuitHud } from '../../lib/session/circuitHud.svelte';
   import ExerciseDetails from './ExerciseDetails.svelte';
   import Sheet from '../ui/Sheet.svelte';
@@ -99,6 +98,7 @@
   import { ScreenWakeLock } from '../../lib/timer/screenWakeLock';
   import { liveTimerAvailable, type LiveAction } from '../../lib/native/timerService';
   import { live, onLiveAction, collectLiveActions } from '../../lib/native/liveNotification.svelte';
+  import Dialog from '../ui/Dialog.svelte';
 
   let {
     sessionKey,
@@ -602,7 +602,6 @@
     live.timerFinished = false;
   });
 
-  backWhile(() => visible, () => onMinimize());
 
   // --- Display ---
   /** The exercise on now, or coming up during a rest. */
@@ -673,7 +672,7 @@
   }
 </script>
 
-<div class="fixed inset-0 z-[112] safe-y bg-app-bg flex flex-col {visible ? '' : 'hidden'}">
+<Dialog onClose={() => onMinimize()} name="session" hidden={!visible} label="Circuit" class="safe-y bg-app-bg flex flex-col {visible ? '' : 'hidden'}">
   <!-- Header: the controls on one row, the title under them on a narrow screen (beside them in landscape). The compact
        view has its own, smaller one. -->
   {#if !mini || run.done}
@@ -714,7 +713,7 @@
   {/if}
 
   {#if confirmRestart && !run.done}
-    <Sheet title="Restart?" level="nested" onClose={() => (confirmRestart = false)}>
+    <Sheet title="Restart?" onClose={() => (confirmRestart = false)}>
       <p class="text-body text-content">Restart from {solo ? 'the beginning' : 'round 1'}? This run's progress is dropped.</p>
       {#snippet footer()}
         <button onclick={restart} class="btn btn-danger flex-1">Restart</button>
@@ -725,7 +724,7 @@
 
   {#if confirmEnd && !run.done}
     <!-- End early: a round fewer is a smaller circuit, logged as what was done. -->
-    <Sheet title="End early?" level="nested" onClose={() => (confirmEnd = false)}>
+    <Sheet title="End early?" onClose={() => (confirmEnd = false)}>
       <p class="text-body text-content">End {solo ? 'here' : 'the circuit here'}? Only the sets you did are logged{progress.sets > 0 ? ` (${progress.sets} so far)` : ''}.</p>
       <div class="space-y-2">
         {#if canEndAfterRound}
@@ -1016,7 +1015,7 @@
 
   {#if infoMember !== null && members[infoMember]}
     {@const m = members[infoMember]}
-    <Sheet title={memberName(infoMember)} level="nested" onClose={() => (infoMember = null)}>
+    <Sheet title={memberName(infoMember)} onClose={() => (infoMember = null)}>
       <div><ExerciseDetails slot={m.slot} values={m.values} inGroup showHowTo /></div>
     </Sheet>
   {/if}
@@ -1041,7 +1040,7 @@
       onCancel={() => (editingId = null)}
     />
   {/if}
-</div>
+</Dialog>
 
 <style>
   /* The compact view (see the markup): the window is the container, so what fits follows its shape and size, from a

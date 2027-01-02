@@ -28,7 +28,7 @@
   const hasSaved = $derived(trainingState.circuits.length > 0);
 </script>
 
-<Sheet title="Add a circuit" subtitle="Pick one of yours, or make a new one" level="nested" {onClose}>
+<Sheet title="Add a circuit" subtitle="Pick one of yours, or make a new one" {onClose}>
   <div class="space-y-2">
     {#if hasSaved}
       <label class="block">

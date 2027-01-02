@@ -59,7 +59,7 @@
 {/if}
 
 {#if open}
-  <Sheet title="Warm-up & changeover" level="nested" onClose={() => (open = false)}>
+  <Sheet title="Warm-up & changeover" onClose={() => (open = false)}>
     <form id="warmup-form" class="space-y-4" onsubmit={(e) => { e.preventDefault(); save(); }}>
       <label class="block space-y-1">
         <span class="text-label text-content-subtle ml-1">What to do</span>

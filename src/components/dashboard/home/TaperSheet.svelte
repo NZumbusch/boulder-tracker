@@ -27,7 +27,7 @@
 </script>
 
 {#if goal}
-  <Sheet title="Taper for {goal.name}" subtitle="{formatGoalDates(goal)}{plan ? ` · ${plan.daysToGo} day${plan.daysToGo === 1 ? '' : 's'} to go` : ''}" level="nested" onClose={close}>
+  <Sheet title="Taper for {goal.name}" subtitle="{formatGoalDates(goal)}{plan ? ` · ${plan.daysToGo} day${plan.daysToGo === 1 ? '' : 's'} to go` : ''}" onClose={close}>
     {#if !plan}
       <p class="text-body text-content-muted">{base <= 0 ? 'A taper needs a few weeks of training to ease off from - log some sessions first.' : 'This goal has passed.'}</p>
     {:else}

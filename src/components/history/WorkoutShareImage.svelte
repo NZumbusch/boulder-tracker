@@ -1,5 +1,4 @@
 <script lang="ts">
-  import { backWhile } from '../../lib/navigation/backStack.svelte';
   /**
    * The shareable session card.
    *
@@ -33,6 +32,7 @@
   import { copyCard, shareCard } from '../../lib/share/cardShare';
   import Icon from '@iconify/svelte';
   import { formatDay, formatMinutes } from '../../lib/format';
+  import Dialog from '../ui/Dialog.svelte';
 
   let { workout, onClose } = $props<{ workout: Workout, onClose: () => void }>();
 
@@ -105,10 +105,9 @@
   }
 
   // Back (phone key or browser) does what this overlay's own close does - see lib/navigation/backStack.
-  backWhile(() => true, () => onClose());
 </script>
 
-<div class="fixed inset-0 z-[140] flex items-center justify-center p-4 bg-black/90 backdrop-blur-md animate-in fade-in overflow-y-auto no-scrollbar">
+<Dialog onClose={() => onClose()} label="Share" class="flex items-center justify-center p-4 bg-black/90 backdrop-blur-md animate-in fade-in overflow-y-auto no-scrollbar">
   <div class="flex flex-col items-center gap-5 w-full max-w-sm my-auto">
 
     <!-- Style Selector Gallery -->
@@ -251,4 +250,4 @@
       </button>
     </div>
   </div>
-</div>
+</Dialog>
