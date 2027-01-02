@@ -102,7 +102,7 @@
         <!-- Soft: the number shows on the picked week only (the High contrast theme shows all of them, see the style below); this week is the dot. -->
         <span class="wk-num absolute inset-0 z-10 flex justify-center pointer-events-none tabular-nums text-caption leading-none {soft ? (week.color || week.runs ? 'text-white font-semibold' : 'text-content font-medium') + (selectedWeekId === week.id ? '' : ' opacity-0') + ' items-center' : 'text-content ' + (showYear ? 'items-end pb-0.5' : 'items-center') + ' ' + (week.isCurrent ? 'font-black underline decoration-2 underline-offset-2' : 'font-medium')}" aria-hidden="true">{weekNumber(week.id)}</span>
         {#if soft && week.isCurrent}<span class="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-primary ring-2 ring-surface z-20 pointer-events-none" aria-hidden="true"></span>{/if}
-        {#if week.hasOverlap}<div class="absolute {soft ? 'bottom-1 right-1' : 'top-0.5 right-0.5'} w-1.5 h-1.5 bg-content ring-1 ring-surface rounded-full z-20" title="Multiple training blocks overlap this week"></div>{/if}
+        {#if week.hasOverlap}<div class="absolute {soft ? 'bottom-1 right-1' : 'top-0.5 right-0.5'} w-1.5 h-1.5 bg-content ring-1 ring-surface rounded-full z-20" title="Two phases cover the same days this week"></div>{/if}
         <!-- `hidden` rather than `opacity-0`: an invisible element is still
              laid out, so 50 nowrap tooltips were adding scrollable empty
              space to the right of the page. Hiding it outright costs only
@@ -112,7 +112,7 @@
     {/each}
   </div>
   {#if anyOverlap}
-    <p class="mt-2 flex items-center gap-1.5 text-caption text-content-subtle"><span class="w-1.5 h-1.5 bg-content ring-1 ring-surface rounded-full shrink-0" aria-hidden="true"></span>Two blocks cover this week</p>
+    <p class="mt-2 flex items-center gap-1.5 text-caption text-content-subtle"><span class="w-1.5 h-1.5 bg-content ring-1 ring-surface rounded-full shrink-0" aria-hidden="true"></span>Two phases cover the same days this week</p>
   {/if}
 </div>
 

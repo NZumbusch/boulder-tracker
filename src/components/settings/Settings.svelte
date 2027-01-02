@@ -320,7 +320,7 @@
           <h2 class="text-label">How these fit together</h2>
         </div>
         <p class="text-body text-content-muted leading-relaxed">
-          <strong class="text-content">Exercises</strong> are what you can log in a workout. They are grouped into <strong class="text-content">categories</strong> for the analytics charts. <strong class="text-content">Phases</strong> (Strength, Deload and so on) are the blocks of weeks you set on the Plan calendar; each starts with sessions you can edit. <strong class="text-content">Tests</strong> (max hang, max pull-up) are repeated now and then and logged on their own, not as part of a workout.
+          <strong class="text-content">Exercises</strong> are what you can log in a workout. They are grouped into <strong class="text-content">categories</strong> for the analytics charts. <strong class="text-content">Phases</strong> (Strength, Deload and so on) are the kinds of training you put on runs of days on the Phases page; each starts with sessions you can edit. <strong class="text-content">Tests</strong> (max hang, max pull-up) are repeated now and then and logged on their own, not as part of a workout.
         </p>
       </div>
     {/if}

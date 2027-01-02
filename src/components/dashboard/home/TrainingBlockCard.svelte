@@ -31,8 +31,8 @@
 </script>
 
 <div class="card space-y-3">
-  <SectionHeader label="Training Block"
-  note={dominantBlock && trainingState.homeDetails['trainingBlock.note'] ? { has: !!dominantBlock.notes, open: () => noteOpen = true, what: 'block' } : undefined} />
+  <SectionHeader label="Phase"
+  note={dominantBlock && trainingState.homeDetails['trainingBlock.note'] ? { has: !!dominantBlock.notes, open: () => noteOpen = true, what: 'phase' } : undefined} />
   {#if dominantBlock}
     <p class="text-body text-content font-bold">{dominantBlock.name}{currentPhaseName && currentPhaseName !== dominantBlock.name ? ` (${currentPhaseName})` : ''}</p>
     {#if blockWeekPosition}
@@ -52,7 +52,7 @@
       </div>
     {/if}
     {#if trainingState.homeDetails['trainingBlock.loadTrend'] && blockTrend.some((b) => b.planned > 0 || b.actual > 0)}
-      <div class="flex items-end gap-1 h-10 mt-1" role="group" aria-label="Load done against planned load, per week of this block">
+      <div class="flex items-end gap-1 h-10 mt-1" role="group" aria-label="Load done against planned load, per week of this phase">
         {#each blockTrend as bar}
           {@const isCurrent = bar.weekId === currentWeekId}
           <button
@@ -79,7 +79,7 @@
       {/if}
     {/if}
   {:else}
-    <p class="text-caption text-content-subtle italic">No training block covers this week.</p>
+    <p class="text-caption text-content-subtle italic">No phase covers this week.</p>
   {/if}
   {#if upcomingBlock && daysToNextBlock !== undefined && trainingState.homeDetails['trainingBlock.next']}
     {@const nextPhase = trainingState.phaseDefs.find((p) => p.id === upcomingBlock.phaseId)?.name}
@@ -94,9 +94,9 @@
   {@const block = dominantBlock}
   <NoteSheet
     title="{block.name} note"
-    subtitle="{currentPhaseName ?? 'Training block'} · {formatDayRange(block.startDate, block.endDate)}"
+    subtitle="{currentPhaseName ?? 'Phase'} · {formatDayRange(block.startDate, block.endDate)}"
     text={block.notes ?? ''}
-    placeholder="What this block is for, how to progress it…"
+    placeholder="What this phase is for, how to progress it…"
     onSave={(text) => trainingState.saveBlockNotes(block.id, text)}
     onClose={() => noteOpen = false}
   />

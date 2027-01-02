@@ -66,9 +66,9 @@ export const HOME_SECTION_DETAILS: Record<HomeSectionId, HomeDetailDef[]> = {
     { id: 'thisWeek.tripDays', label: 'Trip days', hint: 'Mark days of an outdoor trip in the day strip', defaultOn: true },
   ],
   trainingBlock: [
-    { id: 'trainingBlock.note', label: 'Block note button', hint: 'Opens the current block\'s note', defaultOn: true },
-    { id: 'trainingBlock.next', label: 'What\'s next', hint: 'The next block and when it starts', defaultOn: true },
-    { id: 'trainingBlock.loadTrend', label: 'Weekly load', hint: 'Planned vs logged load for each week of the block', defaultOn: true },
+    { id: 'trainingBlock.note', label: 'Phase note button', hint: 'Opens the current phase\'s note', defaultOn: true },
+    { id: 'trainingBlock.next', label: 'What\'s next', hint: 'The next phase and when it starts', defaultOn: true },
+    { id: 'trainingBlock.loadTrend', label: 'Weekly load', hint: 'Planned vs logged load for each week of the phase', defaultOn: true },
   ],
   weekRecap: [
     { id: 'weekRecap.compare', label: 'Compared with the week before', hint: 'Load up or down against the previous week', defaultOn: true },

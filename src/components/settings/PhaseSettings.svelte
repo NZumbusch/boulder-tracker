@@ -183,7 +183,7 @@
 <div class="card space-y-4">
   <div class="space-y-2">
     <h2 class="text-section uppercase text-content-muted px-1">Training phases</h2>
-    <p class="text-caption text-content-subtle px-1 leading-relaxed">The blocks of weeks (for example Strength or Deload) you set on the Plan calendar. Tap a phase to change its name and colour and edit the sessions it starts with.</p>
+    <p class="text-caption text-content-subtle px-1 leading-relaxed">The kinds of phase (for example Strength or Deload) you put on the Phases page. Tap a phase to change its name and colour and edit the sessions it starts with.</p>
   </div>
 
   {#if isAddingPhase && editingPhase}

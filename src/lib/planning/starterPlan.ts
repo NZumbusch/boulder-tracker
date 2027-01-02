@@ -51,7 +51,7 @@ export function starterPlanOptions(startWeekId: string): StarterPlanOption[] {
     {
       id: "base-deload",
       name: "3 weeks of base, then an easy week",
-      description: "Three building weeks and a lighter one to absorb them: how blocks usually run.",
+      description: "Three building weeks and a lighter one to absorb them: how phases usually run.",
       blocks: [
         { name: "Capacity", phaseId: "phase-capacity", ...weeks(three[0], three[2]) },
         { name: "Deload", phaseId: "phase-deload", ...weeks(four[3], four[3]) },

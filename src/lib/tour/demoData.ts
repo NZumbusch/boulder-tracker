@@ -276,7 +276,7 @@ export function buildDemoData(today: Date = new Date()): TrainingData & { export
     trainingBlocks,
     // Every week up to this one is stored whole, as a returning user's are: nothing is projected into it.
     dismissedSessions: [...new Set(workouts.map((w) => w.weekId))].map((weekId) => ({ id: weekDismissalId(weekId), weekId })),
-    weekNotes: [{ weekId: getWeekId(mondayOf(today, -1)), text: "Deload: kept it easy after the strength block." }],
+    weekNotes: [{ weekId: getWeekId(mondayOf(today, -1)), text: "Deload: kept it easy after the strength phase." }],
     planAlternatives,
     athleteProfile: [{ id: "me", heightCm: 176, climbingSince: 2019, maxBoulderOutdoor: "7A", standingGoal: "Climb 7A+ in Fontainebleau this autumn" }],
     coachNotes: [

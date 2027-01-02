@@ -77,7 +77,7 @@
 <!-- Always takes its row, even with no blocks or goals in the window, so
      the chart under it doesn't jump while paging into unplanned weeks. -->
 <div bind:this={el} class="space-y-0.5">
-    <div class="relative h-7" role="group" aria-label="Training blocks and goals">
+    <div class="relative h-7" role="group" aria-label="Phases and goals">
       {#each drawn as s (s.key)}
         <button
           type="button"

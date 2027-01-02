@@ -653,7 +653,7 @@
             {#if tuneOpen}
               <div class="px-3.5 pb-3.5 pt-3 border-t border-border space-y-3 animate-in fade-in duration-150">
                 <AIPromptTuning bind:compact {prompt} showHistory={mode !== 'analyze'} />
-                <p class="text-caption text-content-subtle">Saved as your settings, for every prompt - what's shared (blocks, readiness, pain…) is set in {settingsPath('aiSharing')}.</p>
+                <p class="text-caption text-content-subtle">Saved as your settings, for every prompt - what's shared (phases, readiness, pain…) is set in {settingsPath('aiSharing')}.</p>
               </div>
             {/if}
           </div>

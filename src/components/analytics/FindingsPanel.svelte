@@ -59,7 +59,7 @@
     if (link.kind === 'panel') return CARD[link.section] ?? 'the chart';
     if (link.kind === 'acwr') return 'What the ratio is made of';
     if (link.kind === 'plan') return 'The plan';
-    if (link.kind === 'block') return 'The block review';
+    if (link.kind === 'block') return 'The phase review';
     if (link.kind === 'taper') return 'The taper plan';
     return 'The exercise';
   }

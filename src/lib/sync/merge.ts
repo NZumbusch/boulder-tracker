@@ -396,7 +396,7 @@ export function mergeDoc(
 
 const TABLE_NOUN: Record<string, string> = {
   workouts: "Session",
-  trainingBlocks: "Training block",
+  trainingBlocks: "Phase",
   dismissedSessions: "Deleted session",
   weekNotes: "Week note",
   planAlternatives: "Plan B",

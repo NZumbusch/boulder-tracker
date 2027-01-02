@@ -50,7 +50,7 @@
   const title = $derived.by(() => {
     if (!subject) return '';
     if (subject.kind === 'insights') return INSIGHT_GROUPS.find((g) => g.id === subject.group)?.label ?? 'Insights';
-    if (subject.kind === 'block') return trainingState.trainingBlocks.find((b) => b.id === subject.blockId)?.name ?? 'This block';
+    if (subject.kind === 'block') return trainingState.trainingBlocks.find((b) => b.id === subject.blockId)?.name ?? 'This phase';
     if (subject.kind === 'activity') return trainingState.externalActivities.find((a) => a.id === subject.activityId)?.name || 'This activity';
     return trainingState.getWorkoutById(subject.workoutId)?.notes || 'This session';
   });

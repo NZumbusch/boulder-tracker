@@ -141,7 +141,7 @@
     const start = date ?? (lastEnd && lastEnd >= today ? addDaysIso(lastEnd, 1) : today);
     const phase = phaseDefs[0];
     nameTouched = false;
-    form = { id: generateId(), name: phase?.name ?? 'New block', phaseId: phase?.id ?? '', startDate: start, endDate: defaultEnd(start), priority: 0 };
+    form = { id: generateId(), name: phase?.name ?? 'New phase', phaseId: phase?.id ?? '', startDate: start, endDate: defaultEnd(start), priority: 0 };
     sheet = 'edit';
   }
   function startEdit(b: TrainingBlock) {
@@ -238,7 +238,7 @@
   });
   async function doRepeat() {
     if (!selected || repeatTimes < 1) return;
-    await save(repeatCycle(snapshot(), cycleIds, repeatTimes, generateId), `Repeated ${plural(cycleIds.length, 'block')} ${repeatTimes}×`);
+    await save(repeatCycle(snapshot(), cycleIds, repeatTimes, generateId), `Repeated ${plural(cycleIds.length, 'phase')} ${repeatTimes}×`);
     sheet = null;
   }
 
@@ -430,7 +430,7 @@
       </div>
       <div class="space-y-1">
         <label for="ph-name" class="text-label text-content-subtle ml-1">Name</label>
-        <input id="ph-name" bind:value={form.name} oninput={() => (nameTouched = true)} class="field" placeholder="e.g. Finger strength block" />
+        <input id="ph-name" bind:value={form.name} oninput={() => (nameTouched = true)} class="field" placeholder="e.g. Finger strength" />
       </div>
       {#if isNewForm}
         <Toggle checked={cycleOn} onChange={(v) => (cycleOn = v)} label="Repeat as a cycle" hint={restPhase ? 'E.g. 3 weeks of this phase then a deload week, a few times over.' : 'A cycle with a deload needs a phase named Deload (Settings > Phases).'} />
@@ -488,14 +488,14 @@
       {/if}
       <div class="space-y-1">
         <label for="ph-notes" class="text-label text-content-subtle ml-1">Notes</label>
-        <textarea id="ph-notes" bind:value={form.notes} rows="3" class="field leading-relaxed resize-y" placeholder="What this block is for, how to progress it…"></textarea>
+        <textarea id="ph-notes" bind:value={form.notes} rows="3" class="field leading-relaxed resize-y" placeholder="What this phase is for, how to progress it…"></textarea>
       </div>
       <details open={!!form.priority}>
         <summary class="text-label text-content-subtle cursor-pointer min-h-11 flex items-center">Advanced: priority</summary>
         <div class="space-y-1 pb-1">
           <label for="ph-priority" class="text-label text-content-subtle ml-1">Priority (higher wins on overlap)</label>
           <input id="ph-priority" type="number" inputmode="numeric" bind:value={form.priority} class="field" />
-          <p class="text-caption text-content-subtle ml-1">Only matters when two blocks cover the same day: the higher number is the phase shown. Leave at 0 for a normal plan. A block with a different priority runs alongside the others instead of replacing them.</p>
+          <p class="text-caption text-content-subtle ml-1">Only matters when two phases cover the same day: the higher number is the one shown. Leave at 0 for a normal plan. A phase with a different priority runs alongside the others instead of replacing them.</p>
         </div>
       </details>
     </div>
@@ -551,7 +551,7 @@
   <Sheet title="Repeat" subtitle={selected.name} onClose={() => (sheet = null)}>
     <div class="space-y-3">
       <div class="space-y-1">
-        <label for="ph-more" class="text-label text-content-subtle ml-1">Also include the next … blocks in the cycle</label>
+        <label for="ph-more" class="text-label text-content-subtle ml-1">Also include the next … phases in the cycle</label>
         <input id="ph-more" type="number" inputmode="numeric" min="0" max={Math.max(0, blocks.length - 1 - blocks.findIndex((b) => b.id === selected.id))} bind:value={repeatMore} class="field" />
         <p class="text-caption text-content-subtle ml-1">E.g. three weeks of load and a deload week: select the first and include 1.</p>
       </div>

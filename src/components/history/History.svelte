@@ -191,7 +191,7 @@
     } else {
       if (filterAnalyticsType) chips.push({ label: filterAnalyticsType, clear: () => (filterAnalyticsType = '') });
       if (filterExerciseTypeId) chips.push({ label: trainingState.exerciseTypes.find((t) => t.id === filterExerciseTypeId)?.name ?? 'Exercise type', clear: () => (filterExerciseTypeId = '') });
-      if (filterBlockId) chips.push({ label: trainingState.trainingBlocks.find((b) => b.id === filterBlockId)?.name ?? 'Block', clear: () => (filterBlockId = '') });
+      if (filterBlockId) chips.push({ label: trainingState.trainingBlocks.find((b) => b.id === filterBlockId)?.name ?? 'Phase', clear: () => (filterBlockId = '') });
       if (filterMinDuration !== '') chips.push({ label: `Min ${formatMinutes(filterMinDuration)}`, clear: () => (filterMinDuration = '') });
       if (filterMaxDuration !== '') chips.push({ label: `Max ${formatMinutes(filterMaxDuration)}`, clear: () => (filterMaxDuration = '') });
     }
@@ -353,7 +353,7 @@
             </select>
           </div>
           <div class="space-y-1.5">
-            <label for="filter-block" class="text-label text-content-subtle ml-1">Training block</label>
+            <label for="filter-block" class="text-label text-content-subtle ml-1">Phase</label>
             <select id="filter-block" bind:value={filterBlockId} class="field">
               <option value="">Any</option>
               {#each trainingState.trainingBlocks as block}

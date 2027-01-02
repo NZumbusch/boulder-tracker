@@ -33,7 +33,7 @@
     fatigue: 'Fatigue',
     thisWeek: 'This week',
     weekRecap: 'Week recap',
-    trainingBlock: 'Training block',
+    trainingBlock: 'Phase',
     competition: 'Next goal',
     progress: 'Progress',
     recentActivity: 'Recent activity',
