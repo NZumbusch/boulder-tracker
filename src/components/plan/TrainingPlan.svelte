@@ -4,7 +4,6 @@
   import AppBar from '../nav/AppBar.svelte';
   import { fabActions } from '../../lib/navigation/fabActions.svelte';
   import InfoButton from '../common/InfoButton.svelte';
-  import { edgeFade } from '../../lib/ui/edgeFade';
   import { showInfo } from '../../lib/help/infoSheet.svelte';
   import { motionMs, motionReduced, scrollBehavior } from '../../lib/motion';
   import { swipePaging, type SwipeDirection } from '../../lib/analytics/swipe';
@@ -46,7 +45,7 @@
   import { planFocus } from '../../lib/plan/planFocus';
   import { tour } from '../../lib/tour/tour.svelte';
   import { flashSession } from '../../lib/plan/flash';
-  import { formatMinutes, formatWeek, formatWeekRange } from '../../lib/format';
+  import { formatMinutes, formatWeek, formatWeekRange, formatWeekWithDates } from '../../lib/format';
   import { shownLoad, shownMinutes, weekFacts } from '../../lib/metrics';
 
   // --- Theme ---
@@ -167,7 +166,8 @@
         label: formatWeek(id),
         phaseId: dominant?.phaseId,
         isCurrent: id === currentWeekId,
-        year: d.getUTCFullYear(),
+        // The week's own year (ISO week-year, as in its id): week 53 of 2026 belongs to 2026 even where its days fall in 2027.
+        year: Number(id.slice(0, 4)),
         hasOverlap: covering.length > 1,
         runs: weekRuns(trainingState.trainingBlocks, id),
       });
@@ -188,7 +188,7 @@
       // (`bg-surface-elevated/50`) with a flat mid-gray on every unassigned
       // cell. Passing `undefined` here lets that component's own fallback apply.
       color: w.phaseId ? phaseDefById.get(w.phaseId)?.color : undefined,
-      tooltip: `${formatWeek(w.id)}${phaseName(w.phaseId) ? ` - ${w.runs.length > 1 ? describeRuns(w.runs.map((r) => ({ name: r.block ? phaseName(r.block.phaseId) : undefined, from: r.from, to: r.to }))) : phaseName(w.phaseId)}` : ''}${w.hasOverlap ? ' (overlapping phases)' : ''}`,
+      tooltip: `${formatWeekWithDates(w.id)}${phaseName(w.phaseId) ? ` - ${w.runs.length > 1 ? describeRuns(w.runs.map((r) => ({ name: r.block ? phaseName(r.block.phaseId) : undefined, from: r.from, to: r.to }))) : phaseName(w.phaseId)}` : ''}${w.hasOverlap ? ' (overlapping phases)' : ''}`,
       hasOverlap: w.hasOverlap,
       pattern: patternOf(w.phaseId),
       dimmed: !weekMatchesPhaseFilter(w.runs.length ? w.runs.map((r) => r.block?.phaseId) : [w.phaseId], phaseFilter),
@@ -528,9 +528,10 @@
     {#if shownView === 'calendar'}
       <PlanCalendar bind:this={calendarRef} onAdd={handleAddWorkout} onEditPhase={openBlockManager} onShowWeeks={() => setView('blocks')} />
     {:else}
-    <div class="flex items-center justify-between gap-2 px-1">
-      <!-- The legend is also the filter: tap a phase to fade the weeks that have none of it; tap again to undo. -->
-      <div use:edgeFade class="edge-fade-x flex flex-nowrap gap-x-1 overflow-x-auto no-scrollbar -ml-2 min-w-0" role="group" aria-label="Phases: tap to show only those weeks">
+    <div class="flex items-start justify-between gap-2 px-1">
+      <!-- The legend is also the filter: tap a phase to fade the weeks that have none of it; tap again to undo. It wraps
+           rather than scrolling sideways, so no phase name is cut ("Powe…"). -->
+      <div class="flex flex-wrap gap-x-1 -ml-2 min-w-0 flex-1" role="group" aria-label="Phases: tap to show only those weeks">
         {#each selectablePhases as phase (phase.id)}
           {@const on = phaseFilter.has(phase.id)}
           <button type="button" onclick={() => togglePhaseFilter(phase.id)} aria-pressed={on} class="tap shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 min-h-10 px-2 rounded-control text-caption transition-colors {on ? 'text-content font-semibold bg-surface-elevated' : 'text-content-subtle hover:text-content'}">
@@ -581,7 +582,8 @@
            the actions used to drop onto their own row, leaving a gap. -->
       <div class="flex items-start justify-between gap-2">
         <div class="flex-1 min-w-0 relative">
-          <span class="text-section uppercase text-content-muted block">{selectedWeekData.isCurrent ? 'This week' : formatWeekRange(selectedWeekData.id)} <span class="normal-case tracking-normal font-normal text-content-subtle whitespace-nowrap block min-[380px]:inline"><span class="hidden min-[380px]:inline">·&nbsp;</span>{selectedWeekData.isCurrent ? `${formatWeekRange(selectedWeekData.id)} · ` : ''}{formatWeek(selectedWeekData.id, 'short')}</span></span>
+          <span class="text-section uppercase text-content-muted block">{selectedWeekData.isCurrent ? 'This week' : formatWeekRange(selectedWeekData.id)} <!-- This week: its dates on their own line (inline they wrapped and left a "·" leading the line); another week has its dates in the header already, so only the week number follows. -->
+          {#if selectedWeekData.isCurrent}<span class="normal-case tracking-normal font-normal text-content-subtle block">{formatWeekRange(selectedWeekData.id)} · {formatWeek(selectedWeekData.id, 'short')}</span>{:else}<span class="normal-case tracking-normal font-normal text-content-subtle whitespace-nowrap">·&nbsp;{formatWeek(selectedWeekData.id, 'short')}</span>{/if}</span>
           <!-- The phases the week holds, with their days when it is split. Tapping one opens the Block manager at that day - phases are edited there. -->
           <div class="flex items-center gap-x-3 gap-y-0.5 flex-wrap" data-tour="plan-phase">
             {#each selectedWeekPhases as part (part.block.id)}

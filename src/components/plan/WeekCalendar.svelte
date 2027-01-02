@@ -8,7 +8,7 @@
    * the block list itself, keeping this component decoupled from block
    * resolution logic.
    */
-  import Icon from "@iconify/svelte";
+  import { longPress } from "../../lib/ui/longPress";
 
   interface CalendarWeek {
     id: string;
@@ -47,6 +47,23 @@
     return first === last ? `${first}` : `${first} to ${last}`;
   });
   const anyOverlap = $derived(weeks.some((w) => w.hasOverlap));
+  /** The weeks by year: each year's label sits above its cells, not on a cell (it covered the week and was cut to "202"). */
+  const years = $derived.by(() => {
+    const out: { year: number; weeks: CalendarWeek[] }[] = [];
+    for (const w of weeks) {
+      if (out.at(-1)?.year !== w.year) out.push({ year: w.year, weeks: [] });
+      out.at(-1)!.weeks.push(w);
+    }
+    return out;
+  });
+  /** A week held with a finger: its number and tooltip show for a moment (hover does the same with a mouse). */
+  let peekId = $state<string | null>(null);
+  let peekTimer: ReturnType<typeof setTimeout> | undefined;
+  function peek(id: string) {
+    clearTimeout(peekTimer);
+    peekId = id;
+    peekTimer = setTimeout(() => (peekId = null), 2000);
+  }
 
   const FALLBACK_COLOR = $derived(soft ? 'bg-surface-elevated/50 hover:bg-surface-elevated/80' : 'bg-surface-elevated/40 hover:bg-surface-elevated');
   const radius = $derived(soft ? 'rounded-xl' : 'rounded-md');
@@ -75,11 +92,15 @@
   <!-- No min-width: a floor wider than the card's inner width made the
        whole page scroll sideways on a narrow phone. The cells are
        aspect-square and simply get smaller instead. -->
-  <div class="grid grid-cols-10 {soft ? 'gap-2' : 'gap-1.5'}" role="group" aria-label="Weeks, {yearsLabel}">
-    {#each weeks as week, i}
-      {@const showYear = i === 0 || weeks[i].year !== weeks[i - 1].year}
+  <div role="group" aria-label="Weeks, {yearsLabel}">
+  {#each years as group, g (group.year)}
+  <p class="text-caption font-bold text-content-muted tabular-nums px-0.5 {g > 0 ? 'mt-3' : ''} mb-1.5" aria-hidden="true">{group.year}</p>
+  <div class="grid grid-cols-10 {soft ? 'gap-2' : 'gap-1.5'}">
+    {#each group.weeks as week, i (week.id)}
+      {@const shownNumber = selectedWeekId === week.id || week.isCurrent || peekId === week.id}
       <button
         onclick={() => onSelectWeek(week.id)}
+        use:longPress={() => peek(week.id)}
         aria-label={`${week.tooltip}${week.isCurrent ? ', this week' : ''}`}
         aria-pressed={selectedWeekId === week.id}
         class="tap week-cell aspect-square {radius} transition-all duration-200 relative group hover:z-20
@@ -95,21 +116,19 @@
             {/each}
           </span>
         {/if}
-        {#if showYear}
-          {#if soft}<div class="absolute -top-1.5 -left-1.5 z-20 px-1.5 py-0.5 rounded-full bg-surface-elevated shadow-sm leading-none text-content text-caption font-bold pointer-events-none">{week.year}</div>
-          {:else}<div class="absolute top-0.5 left-0.5 z-10 leading-none text-content text-caption font-bold pointer-events-none">{week.year}</div>{/if}
-        {/if}
-        <!-- Soft: the number shows on the picked week only (the High contrast theme shows all of them, see the style below); this week is the dot. -->
-        <span class="wk-num absolute inset-0 z-10 flex justify-center pointer-events-none tabular-nums text-caption leading-none {soft ? (week.color || week.runs ? 'text-white font-semibold' : 'text-content font-medium') + (selectedWeekId === week.id ? '' : ' opacity-0') + ' items-center' : 'text-content ' + (showYear ? 'items-end pb-0.5' : 'items-center') + ' ' + (week.isCurrent ? 'font-black underline decoration-2 underline-offset-2' : 'font-medium')}" aria-hidden="true">{weekNumber(week.id)}</span>
+        <!-- Soft: the number shows on the picked week, this week, and a week under the mouse or held with a finger (the High contrast theme shows all of them, see the style below); this week also has the dot. -->
+        <span class="wk-num absolute inset-0 z-10 flex items-center justify-center pointer-events-none tabular-nums text-caption leading-none {soft ? (week.color || week.runs ? 'text-white font-semibold' : 'text-content font-medium') + (shownNumber ? '' : ' opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100') : 'text-content ' + (week.isCurrent ? 'font-black underline decoration-2 underline-offset-2' : 'font-medium')}" aria-hidden="true">{weekNumber(week.id)}</span>
         {#if soft && week.isCurrent}<span class="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-primary ring-2 ring-surface z-20 pointer-events-none" aria-hidden="true"></span>{/if}
         {#if week.hasOverlap}<div class="absolute {soft ? 'bottom-1 right-1' : 'top-0.5 right-0.5'} w-1.5 h-1.5 bg-content ring-1 ring-surface rounded-full z-20" title="Two phases cover the same days this week"></div>{/if}
         <!-- `hidden` rather than `opacity-0`: an invisible element is still
              laid out, so 50 nowrap tooltips were adding scrollable empty
              space to the right of the page. Hiding it outright costs only
-             the fade, and a hover tooltip never shows on touch anyway. -->
-        <div class="hidden group-hover:block absolute bottom-full {tooltipAnchor(i)} mb-2 px-2 py-1 bg-surface-elevated text-caption text-content rounded-control pointer-events-none whitespace-nowrap z-30 shadow-card">{week.tooltip}</div>
+             the fade, and a hover tooltip never shows on touch anyway (a held finger shows it, see `peek`). -->
+        <div class="{peekId === week.id ? 'block' : 'hidden group-hover:block'} absolute bottom-full {tooltipAnchor(i)} mb-2 px-2 py-1 bg-surface-elevated text-caption text-content rounded-control pointer-events-none whitespace-nowrap z-30 shadow-card">{week.tooltip}</div>
       </button>
     {/each}
+  </div>
+  {/each}
   </div>
   {#if anyOverlap}
     <p class="mt-2 flex items-center gap-1.5 text-caption text-content-subtle"><span class="w-1.5 h-1.5 bg-content ring-1 ring-surface rounded-full shrink-0" aria-hidden="true"></span>Two phases cover the same days this week</p>
