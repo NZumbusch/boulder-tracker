@@ -3,14 +3,58 @@ import { groupMemberMinutes } from "../exercise/groups";
 import { estimateExerciseDuration, countedRepsMinutes } from "../planning/sessionDuration";
 
 /**
- * The load formulas: a completed session's load from its length and
- * ratings, and planned / actual load from an exercise's duration and
- * intensity. Everything that charts, sums or compares load goes through
+ * The load formulas: a completed session's load from its training minutes
+ * and its session RPE (`sessionLoad`), and planned / actual load from an
+ * exercise's minutes and intensity - both rating x minutes, one scale. Everything that charts, sums or compares load goes through
  * these.
  */
 
 /**
- * Calculates the stress/load factor of a workout based on duration and RPE.
+ * The Borg CR-10 scale as Foster et al. (2001) adapted it for session RPE:
+ * "How hard was this session, overall?", one number 0-10 for the whole
+ * session. Values without their own word sit between the words around them.
+ */
+export const CR10_ANCHORS: Record<number, string> = {
+  0: "Rest",
+  1: "Very, very easy",
+  2: "Easy",
+  3: "Moderate",
+  4: "Somewhat hard",
+  5: "Hard",
+  7: "Very hard",
+  10: "Maximal",
+};
+
+/** The word for a CR-10 value: its own, or "Hard +" style for the unnamed ones (6 -> "Hard +"). */
+export function cr10Label(value: number): string {
+  const v = Math.max(0, Math.min(10, Math.round(value)));
+  if (CR10_ANCHORS[v]) return CR10_ANCHORS[v];
+  let below = v;
+  while (below > 0 && !CR10_ANCHORS[below]) below--;
+  return `${CR10_ANCHORS[below]} +`;
+}
+
+/**
+ * A completed session's load by the session-RPE method (Foster et al. 2001):
+ * the whole session's CR-10 rating times its training minutes (breaks never
+ * count - `Workout.actualDuration` is training time). Linear on purpose:
+ * CR-10 already grows faster towards its top, and this is the form the
+ * validity research tested (Haddad et al. 2017, review of 36 studies).
+ */
+export function sessionLoad(minutes: number | undefined, sessionRpe: number): number {
+  const m = Number(minutes);
+  const rpe = Number(sessionRpe);
+  if (!Number.isFinite(m) || m <= 0 || !Number.isFinite(rpe)) return 0;
+  return Math.round(m * Math.max(0, Math.min(10, rpe)));
+}
+
+/**
+ * **Legacy.** How sessions rated before session RPE got their load: minutes
+ * times a weighted mix of the per-area ratings, to the power 1.2. Kept only so
+ * those sessions keep their numbers when re-timed (Nathan's choice, 2027-01-02:
+ * past loads stay as they were) - never used for a new rating. It counted a
+ * session's length twice (the area ratings already say how much the session
+ * added) and its weights had no source; see `docs/load-model-plan.md`.
  */
 export function calculateLoadFactor(
   duration: number | undefined, // in minutes
@@ -18,30 +62,24 @@ export function calculateLoadFactor(
   core: number,
   systemic: number,
 ): number {
-  // 1. Weighted Average: Emphasize the fatigue that dictates recovery time
   const weightedFatigue = fingers * 0.45 + systemic * 0.45 + core * 0.1;
-
-  // 2. Exponential Scaling: Penalize high-intensity fatigue to make the graph realistic
-  // Using a power of 1.2 or 1.3 ensures that 8s, 9s, and 10s spike the load graph.
   const intensityScale = Math.pow(weightedFatigue || 5, 1.2);
-
-  // 3. Calculate and round to keep the database and charts clean
-  // We use Number() to handle potential string inputs from range sliders or legacy data
   const d = duration !== undefined ? Number(duration) : 60;
   return Math.round(d * intensityScale);
 }
 
 /**
- * A finished session's load after its length is changed in the editor: recalculated from its rating, as the rating
- * sheet does. An unrated session (load 0) stays unrated.
+ * A finished session's load after its length is changed in the editor: recalculated the way it was rated - session
+ * RPE times minutes, or the legacy formula for a session rated before that. An unrated session (load 0) stays unrated.
  */
-export function retimedLoad(workout: Pick<Workout, "loadFactor" | "fingers" | "core" | "systemic">, minutes: number): number {
+export function retimedLoad(workout: Pick<Workout, "loadFactor" | "fingers" | "core" | "systemic" | "sessionRpe">, minutes: number): number {
+  if (typeof workout.sessionRpe === "number") return sessionLoad(minutes, workout.sessionRpe);
   if (!(workout.loadFactor > 0) || workout.fingers === undefined) return workout.loadFactor || 0;
   return calculateLoadFactor(minutes, workout.fingers, workout.core ?? 5, workout.systemic ?? 5);
 }
 
 /**
- * Calculates the planned load for an exercise based on its duration and planned intensity.
+ * Calculates the planned load for an exercise: its minutes times its planned intensity (1-10, read as a CR-10 target).
  *
  * Takes the exercise itself (not two positional numbers) because every real
  * call site already called it that way (`calculatePlannedLoad(exercise)`) -
@@ -55,8 +93,9 @@ export function calculatePlannedLoad(exercise: {
   // Ensure we have numbers. "0" || 5 in JS is "0", which is a common bug source.
   const d = exercise.duration !== undefined ? Number(exercise.duration) : 60;
   const i = exercise.plannedLoad !== undefined ? Number(exercise.plannedLoad) : 5;
-  const intensityScale = Math.pow(i, 1.2);
-  return Math.round(d * intensityScale);
+  // Intensity (a CR-10 target) times minutes, linear - the same scale as a done session's
+  // `sessionLoad`, so plan and done compare like with like.
+  return Math.round(d * i);
 }
 
 /**

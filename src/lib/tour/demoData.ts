@@ -26,7 +26,7 @@ import {
   DEFAULT_TEMPLATES,
 } from "../constants";
 import { getWeekDates, getWeekId } from "../dateUtils";
-import { calculateLoadFactor, workoutPlannedLoad } from "../analytics/load";
+import { sessionLoad, workoutPlannedLoad } from "../analytics/load";
 import { weekDismissalId } from "../planning/weekProjection";
 
 /**
@@ -174,8 +174,9 @@ export function buildDemoData(today: Date = new Date()): TrainingData & { export
           notes: t.name ?? "",
           exercises,
           plannedLoad: workoutPlannedLoad(exercises),
-          loadFactor: done ? calculateLoadFactor(minutes, fingers, core, systemic) : 0,
-          ...(done ? { actualDuration: minutes, fingers, arms, core, systemic } : {}),
+          // Session RPE: about the hardest area's rating (a demo stand-in for the overall question).
+          loadFactor: done ? sessionLoad(minutes, Math.round(Math.max(fingers, systemic))) : 0,
+          ...(done ? { actualDuration: minutes, sessionRpe: Math.round(Math.max(fingers, systemic)), fingers, arms, core, systemic } : {}),
           ...(t.description ? { description: t.description } : {}),
         };
         workouts.push(circuitSession ? withCoreCircuit(workout) : workout);

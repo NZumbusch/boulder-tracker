@@ -386,7 +386,7 @@ export interface Workout {
   logNotes?: string;
   /** ISO-8601 Week ID (e.g. 2026-W25) linking this to the macrocycle */
   weekId: string;
-  /** Actual calculated physiological stress score */
+  /** Session load: `sessionRpe` x training minutes (`sessionLoad`); older sessions keep the legacy number. 0 = not rated. */
   loadFactor: number;
   /** Pre-calculated planned stress score based on scheduled exercises */
   plannedLoad?: number;
@@ -419,7 +419,14 @@ export interface Workout {
    */
   planB?: PlanBTag;
 
-  // Fatigue Metrics (Perceived Exertion after completion)
+  /**
+   * Session RPE: "How hard was this session, overall?" on the CR-10 scale (0-10, `CR10_ANCHORS`), asked in the rating
+   * sheet. `loadFactor` = this x training minutes (`sessionLoad`). Absent on sessions rated before 2027-01, whose
+   * `loadFactor` came from the legacy formula and is kept as it was.
+   */
+  sessionRpe?: number;
+
+  // How much the session added per area (1-10) - the per-area fatigue and readiness read these, not the load.
   fingers?: number; // 1-10
   arms?: number; // 1-10
   core?: number; // 1-10

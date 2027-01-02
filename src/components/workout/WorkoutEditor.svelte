@@ -418,7 +418,7 @@
             step="5"
             inputmode="numeric"
             placeholder="Minutes"
-            aria-label="How long it took, in minutes"
+            aria-label="Training time in minutes, breaks not counted"
             enterkeyhint="done"
             value={sessionDuration(workout) || ''}
             onchange={(e) => {
@@ -428,7 +428,7 @@
             }}
             class="field flex-1"
           />
-          <span class="text-label text-content-subtle">min taken</span>
+          <span class="text-label text-content-subtle">min training</span>
         </div>
       {:else if openChip === 'duration'}
         <div class="flex items-center gap-2 mt-2 animate-in fade-in duration-150">

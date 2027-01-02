@@ -30,8 +30,8 @@ describe("taperPlan", () => {
   });
 
   it("flags a week whose plan is well over its target", () => {
-    // 150 minutes at intensity 8 is a big planned load for the week before the goal.
-    const p = taperPlan({ goal, asOf, base, workoutsForWeek: workoutsForWeek([planned("2026-W43", 150), planned("2026-W44", 10, 3)]), scale: 1 })!;
+    // 220 minutes at intensity 8 is a big planned load for the week before the goal.
+    const p = taperPlan({ goal, asOf, base, workoutsForWeek: workoutsForWeek([planned("2026-W43", 220), planned("2026-W44", 10, 3)]), scale: 1 })!;
     const w43 = p.weeks.find((w) => w.weekId === "2026-W43")!;
     expect(w43.planned).toBeGreaterThan(w43.target * 1.2);
     expect(w43.over).toBe(true);

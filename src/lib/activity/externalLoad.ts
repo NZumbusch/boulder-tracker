@@ -1,12 +1,12 @@
 import type { ExternalActivity, Workout } from "../types";
 import { weekIdOfIso } from "../dateUtils";
-import { calculateLoadFactor } from "../analytics/load";
+import { sessionLoad } from "../analytics/load";
 
 /**
  * Imported activities as training load. A run, ride or walk is not a session
  * you rated, so it is given an effort (1-10, the same scale as the ratings)
- * and goes through the same formula as a rated session, minutes x effort^1.2
- * (`calculateLoadFactor`). That makes it comparable to climbing load and lets
+ * and goes through the same formula as a rated session, minutes x effort
+ * (`sessionLoad`, the session-RPE method). That makes it comparable to climbing load and lets
  * the load ratio, fatigue and readiness count it.
  *
  * Effort comes from, in order: the rating you gave on the watch (`stats.rpe`), the heart rate (for the endurance types, where
@@ -110,7 +110,8 @@ export function externalLoad(a: ExternalActivity, config: ExternalLoadConfig, ma
   const effort = externalEffort(a, config, maxHr);
   const minutes = (a.movingSec || a.durationSec) / 60;
   if (effort <= 0 || minutes < 1) return 0;
-  return Math.round(calculateLoadFactor(minutes, effort, effort, effort) * config.weight);
+  // Effort (0-10, CR-10-like) x minutes: the session-RPE form, the same scale as a rated session's `sessionLoad`.
+  return Math.round(sessionLoad(minutes, effort) * config.weight);
 }
 
 /** Id prefix of the pseudo-sessions, so anything can tell them from real ones. */

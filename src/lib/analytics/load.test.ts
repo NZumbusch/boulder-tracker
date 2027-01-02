@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { calculateLoadFactor, calculatePlannedLoad, slotPlannedLoad, slotActualLoad, workoutPlannedLoad, weightFactor, retimedLoad } from "./load";
+import { calculateLoadFactor, sessionLoad, cr10Label, calculatePlannedLoad, slotPlannedLoad, slotActualLoad, workoutPlannedLoad, weightFactor, retimedLoad } from "./load";
 import type { ExerciseSlot } from "../types";
 
 describe("calculatePlannedLoad", () => {
@@ -14,14 +14,13 @@ describe("calculatePlannedLoad", () => {
     expect(Number.isFinite(result)).toBe(true);
   });
 
-  it("computes the documented formula: round(duration * intensity^1.2)", () => {
-    expect(calculatePlannedLoad({ duration: 30, plannedLoad: 7 })).toBe(
-      Math.round(30 * Math.pow(7, 1.2)),
-    );
+  it("computes the documented formula: minutes x intensity, linear like a done session's session-RPE load", () => {
+    expect(calculatePlannedLoad({ duration: 30, plannedLoad: 7 })).toBe(210);
+    expect(calculatePlannedLoad({ duration: 30, plannedLoad: 7 })).toBe(sessionLoad(30, 7));
   });
 
   it("defaults duration to 60 and intensity to 5 when omitted", () => {
-    expect(calculatePlannedLoad({})).toBe(Math.round(60 * Math.pow(5, 1.2)));
+    expect(calculatePlannedLoad({})).toBe(300);
   });
 
   it("treats a duration of 0 as an explicit value, not a missing one", () => {
@@ -29,7 +28,36 @@ describe("calculatePlannedLoad", () => {
   });
 });
 
-describe("calculateLoadFactor", () => {
+describe("sessionLoad (session RPE, Foster et al. 2001)", () => {
+  it("is the CR-10 rating times the training minutes", () => {
+    expect(sessionLoad(90, 6)).toBe(540);
+    expect(sessionLoad(45.5, 7)).toBe(319);
+  });
+  it("is 0 without minutes, and keeps the rating within 0-10", () => {
+    expect(sessionLoad(0, 7)).toBe(0);
+    expect(sessionLoad(undefined, 7)).toBe(0);
+    expect(sessionLoad(60, 12)).toBe(600);
+    expect(sessionLoad(60, -1)).toBe(0);
+    expect(sessionLoad(60, NaN)).toBe(0);
+  });
+  it("names every CR-10 value: the anchors, and the ones between as '+'", () => {
+    expect(cr10Label(0)).toBe("Rest");
+    expect(cr10Label(5)).toBe("Hard");
+    expect(cr10Label(6)).toBe("Hard +");
+    expect(cr10Label(9)).toBe("Very hard +");
+    expect(cr10Label(10)).toBe("Maximal");
+  });
+});
+
+describe("retimedLoad", () => {
+  it("re-times a session-RPE session by its rating, a legacy one by the legacy formula, and leaves unrated ones alone", () => {
+    expect(retimedLoad({ loadFactor: 300, sessionRpe: 5, fingers: 9 }, 80)).toBe(400);
+    expect(retimedLoad({ loadFactor: 700, fingers: 6, core: 4, systemic: 6 }, 100)).toBe(calculateLoadFactor(100, 6, 4, 6));
+    expect(retimedLoad({ loadFactor: 0 }, 100)).toBe(0);
+  });
+});
+
+describe("calculateLoadFactor (legacy, sessions rated before session RPE)", () => {
   it("computes the documented formula: round(duration * weightedFatigue^1.2)", () => {
     const duration = 45;
     const fingers = 8;

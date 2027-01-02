@@ -3,7 +3,7 @@
   import { onMount } from 'svelte';
   import { trainingState } from '../../lib/state.svelte';
   import { type Workout, type PainTrend } from '../../lib/types';
-import { calculateLoadFactor } from '../../lib/analytics/load';
+import { sessionLoad, retimedLoad, cr10Label } from '../../lib/analytics/load';
   import { generateId, showConfirm } from '../../lib/utils';
   import { emptySessionWarning } from '../../lib/session/emptySession';
   import { formatMinutes } from '../../lib/session/formatSession';
@@ -31,6 +31,10 @@ import { calculateLoadFactor } from '../../lib/analytics/load';
   let arms = $state(5);
   let core = $state(5);
   let systemic = $state(5);
+  /** "How hard was the session, overall?" (CR-10) - unset until picked: a default would be a rating nobody gave. */
+  let sessionRpe = $state<number | undefined>(undefined);
+  /** Tried to save without it: the question says so. */
+  let rpeMissing = $state(false);
   let notes = $state('');
   /** "How it went" - separate from the session's name and from its plan note; AI Sharing treats it on its own. */
   let logNotes = $state('');
@@ -72,6 +76,8 @@ import { calculateLoadFactor } from '../../lib/analytics/load';
       arms = initialData.arms ?? 5;
       core = initialData.core ?? 5;
       systemic = initialData.systemic ?? 5;
+      sessionRpe = typeof initialData.sessionRpe === 'number' ? initialData.sessionRpe : undefined;
+      rpeMissing = false;
 
       const genericNames = ['New Session', 'New Default Workout'];
       logNotes = initialData.logNotes ?? '';
@@ -79,14 +85,29 @@ import { calculateLoadFactor } from '../../lib/analytics/load';
     }
   });
 
-  // calculateLoadFactor deliberately keeps its existing fingers/core/systemic
-  // signature - arms is collected as data but is not a
-  // load-formula input. Collecting it and using it in the load calculation
-  // are separate decisions; only the first is in scope here, so don't "fix"
-  // this apparent inconsistency.
-  const loadFactor = $derived(calculateLoadFactor(durationMinutes, fingers, core, systemic));
+  /**
+   * Rated before session RPE existed (it has a load and no `sessionRpe`): its load stays on the old formula unless an
+   * overall rating is given now (Nathan's choice, 2027-01-02: past loads keep their numbers).
+   */
+  const legacyRated = $derived(!!initialData && (initialData.loadFactor ?? 0) > 0 && typeof initialData.sessionRpe !== 'number');
+  /** Session RPE x training minutes (`sessionLoad`, Foster et al. 2001); the area ratings feed fatigue and readiness, not this. */
+  const loadFactor = $derived(
+    sessionRpe !== undefined
+      ? sessionLoad(durationMinutes, sessionRpe)
+      : legacyRated && initialData
+        ? retimedLoad({ loadFactor: initialData.loadFactor ?? 0, fingers, core, systemic }, durationMinutes)
+        : 0,
+  );
+  const RPE_ROWS = [[0, 1, 2, 3, 4, 5], [6, 7, 8, 9, 10]];
+  let rpeBox = $state<HTMLElement>();
 
   async function handleSave() {
+    if (sessionRpe === undefined && !legacyRated) {
+      rpeMissing = true;
+      rpeBox?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      haptic('warning');
+      return;
+    }
     // Nothing logged: ask first (a rating on its own is fine when the session was already saved that way).
     const saved = initialData?.id ? trainingState.getWorkoutById(initialData.id) : undefined;
     const warning = initialData?.exercises ? emptySessionWarning({ status: 'completed', exercises: initialData.exercises }, saved?.status === 'completed') : null;
@@ -102,6 +123,7 @@ import { calculateLoadFactor } from '../../lib/analytics/load';
       arms,
       core,
       systemic,
+      ...(sessionRpe !== undefined ? { sessionRpe } : {}),
       notes,
       logNotes: logNotes.trim() || undefined,
       loadFactor,
@@ -125,7 +147,7 @@ import { calculateLoadFactor } from '../../lib/analytics/load';
       <div class="flex items-center justify-between mb-6 short:mb-2 px-1">
         <div class="min-w-0 flex-1">
           <h3 class="text-title text-content">Post-Session</h3>
-          <p class="text-content-subtle text-caption mt-0.5">What this session added, per area (1 = barely anything)</p>
+          <p class="text-content-subtle text-caption mt-0.5">How hard it was, and what it took out of you</p>
         </div>
         <div class="bg-primary-hover/10 p-2.5 rounded-control flex-shrink-0 ml-4">
           <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5 text-primary" fill="none" viewBox="0 0 24 24" stroke="currentColor">
@@ -137,7 +159,7 @@ import { calculateLoadFactor } from '../../lib/analytics/load';
       <div class="space-y-4">
         <div class="space-y-2">
           <label for="session-duration" class="flex justify-between items-baseline text-label text-content-subtle ml-1">
-            <span>Session length</span>
+            <span>Training time <span class="text-content-subtle font-normal">· breaks don't count</span></span>
             {#if measuredMinutes > 0 && durationMinutes !== measuredMinutes}
               <button
                 type="button"
@@ -168,6 +190,35 @@ import { calculateLoadFactor } from '../../lib/analytics/load';
             <p class="text-caption text-warning ml-1" role="alert">Sessions are saved as 12 h at most. Was the clock left running?</p>
           {/if}
         </div>
+
+        <div bind:this={rpeBox} class="space-y-2" role="group" aria-labelledby="rpe-label">
+          <p id="rpe-label" class="flex justify-between items-baseline gap-2 text-label text-content-subtle ml-1">
+            <span>How hard was the session, overall?</span>
+            <span class="text-caption tabular-nums shrink-0 {sessionRpe !== undefined ? 'text-primary' : 'text-content-subtle'}">{sessionRpe !== undefined ? `${sessionRpe} · ${cr10Label(sessionRpe)}` : '0-10'}</span>
+          </p>
+          {#each RPE_ROWS as row}
+            <div class="grid grid-cols-6 gap-1.5">
+              {#each row as v}
+                <button
+                  type="button"
+                  onclick={() => { sessionRpe = sessionRpe === v ? undefined : v; rpeMissing = false; haptic('tap'); }}
+                  aria-pressed={sessionRpe === v}
+                  aria-label="{v}, {cr10Label(v)}"
+                  class="tap min-h-10 rounded-control text-label tabular-nums transition-colors {sessionRpe === v ? 'bg-primary text-on-primary' : 'bg-surface-elevated text-content-muted hover:text-content'}"
+                >{v}</button>
+              {/each}
+            </div>
+          {/each}
+          {#if rpeMissing}
+            <p class="text-caption text-warning ml-1" role="alert">Pick one: it is what the session's load is worked out from.</p>
+          {:else if legacyRated && sessionRpe === undefined}
+            <p class="text-caption text-content-subtle ml-1">Rated before this question existed: its load stays as it was unless you pick one.</p>
+          {:else}
+            <p class="text-caption text-content-subtle ml-1">The whole session, as it feels now: 3 moderate, 5 hard, 7 very hard, 10 maximal.</p>
+          {/if}
+        </div>
+
+        <p class="text-label text-content-subtle ml-1 pt-1">What it added, per area <span class="font-normal">(1 = barely anything)</span></p>
 
         <div class="space-y-3">
           <label for="fingers-range" class="flex justify-between text-label text-content-subtle ml-1">
@@ -229,9 +280,12 @@ import { calculateLoadFactor } from '../../lib/analytics/load';
       <div class="mt-6 p-5 bg-primary-hover/5 rounded-card flex items-center justify-between">
         <div class="flex items-center gap-2.5">
           <div class="bg-primary-hover w-1.5 h-1.5 rounded-full animate-pulse"></div>
-          <span class="text-label text-content-muted">Total Load</span>
+          <span class="text-label text-content-muted">Load</span>
+          {#if sessionRpe !== undefined && durationMinutes > 0}
+            <span class="text-caption text-content-subtle tabular-nums">{sessionRpe} × {durationMinutes} min</span>
+          {/if}
         </div>
-        <span class="text-metric text-content tabular-nums">{Math.round(loadFactor)}</span>
+        <span class="text-metric text-content tabular-nums">{sessionRpe === undefined && !legacyRated ? '–' : Math.round(loadFactor)}</span>
       </div>
 
       <div class="grid grid-cols-1 gap-3 mt-6">

@@ -44,16 +44,16 @@ describe("externalEffort / externalLoad", () => {
     expect(externalEffort(act("Weight Training", 50, { avgHr: 100 }), cfg, 190)).toBe(5);
     expect(externalEffort(act("Run", 40, { avgHr: 152 }), { ...cfg, useHeartRate: false }, 190)).toBe(6);
   });
-  it("is minutes x effort^1.2 like a rated session, scaled by the weight", () => {
-    expect(externalLoad(act("Run", 60), cfg, 190)).toBe(Math.round(60 * 6 ** 1.2));
-    expect(externalLoad(act("Run", 60), { ...cfg, weight: 0.5 }, 190)).toBe(Math.round(Math.round(60 * 6 ** 1.2) * 0.5));
+  it("is minutes x effort like a rated session (session RPE), scaled by the weight", () => {
+    expect(externalLoad(act("Run", 60), cfg, 190)).toBe(360);
+    expect(externalLoad(act("Run", 60), { ...cfg, weight: 0.5 }, 190)).toBe(180);
   });
   it("counts nothing for an effort of 0, or for less than a minute", () => {
     expect(externalLoad(act("Walk", 60), { ...cfg, effort: { ...cfg.effort, walk: 0 } }, 190)).toBe(0);
     expect(externalLoad(act("Run", 0.5), cfg, 190)).toBe(0);
   });
   it("prefers the moving time", () => {
-    expect(externalLoad(act("Run", 60, { movingSec: 1800 }), cfg, 190)).toBe(Math.round(30 * 6 ** 1.2));
+    expect(externalLoad(act("Run", 60, { movingSec: 1800 }), cfg, 190)).toBe(180);
   });
 });
 
@@ -72,7 +72,8 @@ describe("as pseudo-sessions for load, fatigue and readiness", () => {
   it("move the load ratio and systemic fatigue, and leave the finger reading unrated", () => {
     const ws = externalAsWorkouts(items, DEFAULT_EXTERNAL_LOAD);
     const asOf = new Date("2026-10-06T12:00:00Z");
-    expect(calculateRollingAcwr(ws, asOf).acuteLoad).toBe(ws.reduce((s, w) => s + w.loadFactor, 0));
+    const alone = calculateRollingAcwr([], asOf).acuteLoad;
+    expect(calculateRollingAcwr(ws, asOf).acuteLoad).toBeGreaterThan(alone);
     const f = computeFatigueDecay(ws, asOf);
     expect(f.systemic).toBeGreaterThan(0);
     expect(f.fingers).toBeUndefined();

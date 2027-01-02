@@ -63,7 +63,7 @@ function withDates(item: unknown): unknown {
 }
 
 /** What a session line's numbers mean - without it "load" and the four ratings are guesswork. */
-const SESSION_LEGEND = "; load = score from my after-session ratings, fingers/arms/core/systemic = those ratings 1-10, exercise values as logged; actualMinutes = how long the session really took (against plannedDuration), minutesSpent = time measured on that exercise in the live session (from its start to its finish), timeSplit = where the session's time went (warm-up, exercises, changeovers between them, breaks) - plan session lengths, warm-ups and changeovers from these";
+const SESSION_LEGEND = "; load = sessionRpe x training minutes (session RPE: how hard the whole session felt, CR-10 0-10; breaks excluded; sessions without sessionRpe were scored by an older formula from the area ratings, roughly the same size), fingers/arms/core/systemic = what the session added per area 1-10, exercise values as logged; actualMinutes = how long the session really took (against plannedDuration), minutesSpent = time measured on that exercise in the live session (from its start to its finish), timeSplit = where the session's time went (warm-up, exercises, changeovers between them, breaks) - plan session lengths, warm-ups and changeovers from these";
 
 /** Renders every present field of `profile` as a "- Label:" section, joined with blank lines. */
 export function renderProfileSections(profile: AIContextProfile, mode: AIPromptMode, history?: AIHistoryWindow): string {

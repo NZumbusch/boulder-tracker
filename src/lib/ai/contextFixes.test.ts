@@ -94,7 +94,7 @@ describe("prompt breakdown and legend", () => {
   it("explains load and the four ratings next to the sessions", () => {
     const profile = { recentWorkouts: [], benchmarks: [] };
     for (const mode of ["generate", "analyze", "context"] as const) {
-      expect(buildCoachPrompt({ mode, profile, targetWeekIds: ["2026-W40"], goal: "" })).toContain("fingers/arms/core/systemic = those ratings 1-10");
+      expect(buildCoachPrompt({ mode, profile, targetWeekIds: ["2026-W40"], goal: "" })).toContain("load = sessionRpe x training minutes");
     }
   });
 });

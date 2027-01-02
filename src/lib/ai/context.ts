@@ -185,8 +185,10 @@ export interface RecentWorkoutSummary {
   plannedDuration?: number;
   /** How long a completed session really took, in minutes (`Workout.actualDuration`) - next to `plannedDuration`, so the AI sees sessions running long. */
   actualMinutes?: number;
-  /** Actual calculated stress score - only meaningful once `status` is "completed". */
+  /** Load: session RPE x training minutes (older sessions: the legacy formula) - only meaningful once `status` is "completed". */
   loadFactor?: number;
+  /** "How hard was the session, overall?" (CR-10, 0-10) - absent on sessions rated before it was asked. */
+  sessionRpe?: number;
   fingers?: number;
   arms?: number;
   core?: number;
@@ -243,6 +245,7 @@ export function summarizeWorkout(w: Workout, exerciseTypes: ExerciseTypeDef[], n
     plannedDuration: w.plannedDuration,
     ...(w.status === "completed" && w.actualDuration ? { actualMinutes: w.actualDuration } : {}),
     loadFactor: w.status === "completed" ? w.loadFactor : undefined,
+    ...(w.status === "completed" && typeof w.sessionRpe === "number" ? { sessionRpe: w.sessionRpe } : {}),
     fingers: w.fingers,
     arms: w.arms,
     core: w.core,
