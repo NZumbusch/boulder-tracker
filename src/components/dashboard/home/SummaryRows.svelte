@@ -6,7 +6,7 @@
   import Icon from '@iconify/svelte';
   import { trainingState } from '../../../lib/state.svelte';
   import type { HomeData } from './homeData.svelte';
-  import type { HomeSectionId } from '../../../lib/preferences/migrate';
+  import type { HomeRowId } from '../../../lib/preferences/migrate';
   import { recapLine, phaseLine, goalLine, progressLine, recentLine, weatherLine, type PlaceWeather } from '../../../lib/home/summaryRows';
   import { recapWeekId } from '../../../lib/planning/weekRecap';
   import { nextBlock, daysUntilDate } from '../../../lib/planning/blockOutlook';
@@ -30,7 +30,6 @@
 
   let { data, hasData }: { data: HomeData; /** Nothing logged yet: rows that could only say so stay away. */ hasData: boolean } = $props();
 
-  type RowId = 'weekRecap' | 'trainingBlock' | 'competition' | 'progress' | 'recentActivity' | 'weather' | 'timer';
   interface Row { label: string; line: () => string; show?: () => boolean; subtitle?: () => string | undefined }
 
   const recapWeek = $derived(recapWeekId(data.asOf));
@@ -41,7 +40,7 @@
     ...(w?.snapshot ? { temp: T(w.snapshot.currentTempC), friction: currentFriction(w.snapshot).label } : {}),
   });
 
-  const ROWS: Record<RowId, Row> = {
+  const ROWS: Record<HomeRowId, Row> = {
     weekRecap: {
       label: 'Week recap',
       show: () => hasData,
@@ -82,10 +81,10 @@
     },
     timer: { label: 'Timers', show: () => trainingState.timerPresets.length > 0, line: () => `${trainingState.timerPresets.length} saved` },
   };
-  const isRow = (id: HomeSectionId): id is RowId => id in ROWS;
+  const isRow = (id: string): id is HomeRowId => id in ROWS;
   const shown = $derived(trainingState.homeSections.filter((s) => s.visible).map((s) => s.id).filter(isRow).filter((id) => ROWS[id].show?.() ?? true));
 
-  let open = $state<RowId | null>(null);
+  let open = $state<HomeRowId | null>(null);
   const close = () => (open = null);
 </script>
 

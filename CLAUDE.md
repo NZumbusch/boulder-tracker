@@ -10,7 +10,7 @@ Essentials:
 - Ask Nathan (short multiple-choice, with a recommendation) on design/taste decisions; for taste calls offer both behind a setting. Flag ambiguities and log judgment calls in the plan docs.
 - Be honest about what was only checked headless: nothing from the latest work has been tried on a real phone.
 - `stuff/` and `*.private.test.ts` are git-ignored and hold Nathan's private data: never commit, print or publish them.
-- New sheets/modals call `backWhile(() => open, close)`; new settings go through the registries (`preferences/tunables.ts`, `homeDetails.ts`); after using a new icon run `npm run icons`.
+- New sheets/modals call `backWhile(() => open, close)`; new settings go through the registry (`preferences/tunables.ts`; Home has none of its own beyond cards and rows on or off); after using a new icon run `npm run icons`.
 - Read weeks with `trainingState.getWorkoutsForWeek(weekId)`, never by filtering `workouts`.
 - No attribution: commit messages and PR descriptions carry no `Co-Authored-By: Claude` / `Claude-Session` lines or session links (Nathan's rule; also set in `.claude/settings.json`), and no mention of the model.
 - Browser checks: `scripts/headless/` (see the traps in HANDOVER.md).

@@ -6,7 +6,7 @@
  * Deliberately never reset from a page: data lists (exercises, circuits, phases, tests, value types, places, coach
  * notes, targets), secrets and sync state (the AI key, Drive sync, Health Connect and phone calendar), and device
  * state that is not a taste (`notificationsEnabled` is the OS permission, `welcomeDone`, `autoBackup`, the saved
- * timer runs, the folded Home cards, the hidden findings). Those pages have no reset at all.
+ * timer runs, the hidden findings). Those pages have no reset at all.
  */
 import { defaultPreferences, type Preferences } from "../preferences/migrate";
 import { TUNABLES, validateTunables, type Tunables } from "../preferences/tunables";
@@ -17,7 +17,6 @@ type PrefKey = keyof Preferences;
 /** The tunables on each page (the cards in `Settings.svelte`, `GeneralSettings` and `RemindersSettings` render these). */
 export const PAGE_TUNABLES: Partial<Record<PageId, string[]>> = {
   general: ["ui.raisedCards", "ui.flatCards"],
-  home: ["home.recentActivityCount", "home.progressBenchmarks"],
   planCalendar: [
     "plan.weekAgenda", "plan.phaseHoldToMove", "plan.weekListOnPhone", "plan.exerciseList", "plan.highContrast", "plan.eventEdges", "plan.calendarPhases",
     "plan.calendarPhaseNames", "plan.calendarPhaseTint", "plan.calendarCategoryColors", "plan.calendarActivities", "plan.hideMissed", "plan.weekPatterns", "plan.weekGridClear", "plan.gridWholeWords", "plan.gridTextSize", "plan.gridWide", "plan.gridPeek",
@@ -38,7 +37,7 @@ export const PAGE_TUNABLES: Partial<Record<PageId, string[]>> = {
 export const PAGE_PREFS: Partial<Record<PageId, PrefKey[]>> = {
   general: ["theme", "textScale", "motion", "navMode", "navLabels", "helpButtons"],
   units: ["units"],
-  home: ["homeSections", "homeDetails", "simpleHome", "quickLogActions", "fatigueChartStyle"],
+  home: ["homeSections", "quickLogActions"],
   planCalendar: [],
   history: ["analyticsSections", "sendsChartCounts", "recoveryChartMode"],
   live: ["sessionKeepAwake", "hapticsEnabled", "sessionNotification", "addedExerciseTarget"],
@@ -60,7 +59,7 @@ export const PAGES_WITHOUT_RESET: PageId[] = [
 const PAGE_WHAT: Partial<Record<PageId, string>> = {
   general: "theme, text size, motion, navigation, help buttons and panels",
   units: "the units",
-  home: "which cards show and their order, their details, the Log… actions, the fatigue chart style and the list lengths",
+  home: "which cards and rows show, their order and the Log… actions",
   planCalendar: "the calendar views and when a new day starts",
   history: "the Analytics cards, the recovery chart, the sends chart and the planned load outlines",
   live: "the live session options and the circuit skip question",

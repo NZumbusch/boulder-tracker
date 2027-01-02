@@ -15,7 +15,7 @@ export interface ChecklistInput extends DataCounts {
   /** Google Drive sync exists on this device (the Android app). */
   syncAvailable: boolean;
   syncConnected: boolean;
-  /** Habits set up (not archived): the habits pitch lives here, not on Home's Habits card (2.14). */
+  /** Habits set up (not archived): the habits pitch lives here, not in Home's Check in (2.14). */
   habitCount: number;
 }
 

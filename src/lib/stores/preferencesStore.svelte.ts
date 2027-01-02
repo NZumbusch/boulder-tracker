@@ -1,9 +1,8 @@
 import { type TimerCues, validateTimerCues } from '../timer/timerCues';
 import { type TimerPreset, validateTimerPresets } from '../timer/presets';
 import type { Place } from '../places/places';
-import { migratePreferences, defaultPreferences, HOME_SECTION_IDS, ANALYTICS_SECTION_IDS, QUICK_LOG_ACTION_IDS, type AnalyticsSectionId, type QuickLogActionId, type OrderedToggle, type TextScale, type MotionPreference, type Preferences, type WeatherLocation, type FatigueChartStyle, type AnalyticsRange, type RecoveryChartMode, type HomeSectionPreference, type AISharingPreferences, type AIHistoryWindow, type AIDetail, type AddedExerciseTarget, type PainCheckInPrefs, type WidgetReadinessDetail, type NavMode, type NavAccent, DEFAULT_PAIN_CHECK_INS, validatePainCheckIns } from '../preferences/migrate';
+import { migratePreferences, defaultPreferences, HOME_CARD_IDS, HOME_SECTION_IDS, ANALYTICS_SECTION_IDS, QUICK_LOG_ACTION_IDS, type AnalyticsSectionId, type QuickLogActionId, type OrderedToggle, type TextScale, type MotionPreference, type Preferences, type WeatherLocation, type AnalyticsRange, type RecoveryChartMode, type HomeSectionPreference, type AISharingPreferences, type AIHistoryWindow, type AIDetail, type AddedExerciseTarget, type PainCheckInPrefs, type WidgetReadinessDetail, type NavMode, type NavAccent, DEFAULT_PAIN_CHECK_INS, validatePainCheckIns } from '../preferences/migrate';
 import { withHidden, withoutHidden } from '../analytics/hiddenFindings';
-import { defaultHomeDetails, type HomeDetails } from '../preferences/homeDetails';
 import { defaultTunables, resetTopic, validateTunables, type Tunables, type TunableTopic } from '../preferences/tunables';
 import { DEFAULT_UNITS, type Units } from '../units';
 import { parseTheme } from '../preferences/theme';
@@ -44,7 +43,6 @@ export class PreferencesStore {
   dailyMetricsReminderTime = $state('20:00');
   /** Places used to be a setting of this device: what is left of that, until `takeLegacyPlaces` hands it to the database. */
   private legacyPlaces: Place[] = [];
-  fatigueChartStyle = $state<FatigueChartStyle>('bars');
   analyticsRange = $state<AnalyticsRange>('3m');
   timerVibrateEnabled = $state(true);
   timerBeepEnabled = $state(true);
@@ -60,7 +58,6 @@ export class PreferencesStore {
   hapticsEnabled = $state(true);
   sessionNotification = $state(true);
   homeSections = $state<HomeSectionPreference[]>(HOME_SECTION_IDS.map((id) => ({ id, visible: true })));
-  homeDetails = $state<HomeDetails>(defaultHomeDetails());
   sendsChartCounts = $state(true);
   recoveryChartMode = $state<RecoveryChartMode>('overlay');
   fingerCategoryIds = $state<string[] | null>(null);
@@ -81,8 +78,6 @@ export class PreferencesStore {
   widgetShowReadiness = $state(true);
   widgetReadinessDetail = $state<WidgetReadinessDetail>('factors');
   welcomeDone = $state(true);
-  simpleHome = $state(defaultPreferences().simpleHome);
-  homeCollapsed = $state<HomeSectionPreference['id'][]>(defaultPreferences().homeCollapsed);
   hiddenFindings = $state<string[]>(defaultPreferences().hiddenFindings);
 
   constructor() {
@@ -119,7 +114,6 @@ export class PreferencesStore {
     this.planBReminderTime = prefs.planBReminderTime;
     this.dailyMetricsReminderTime = prefs.dailyMetricsReminderTime;
     this.legacyPlaces = prefs.places;
-    this.fatigueChartStyle = prefs.fatigueChartStyle;
     this.analyticsRange = prefs.analyticsRange;
     this.timerVibrateEnabled = prefs.timerVibrateEnabled;
     this.timerBeepEnabled = prefs.timerBeepEnabled;
@@ -135,7 +129,6 @@ export class PreferencesStore {
     this.hapticsEnabled = prefs.hapticsEnabled;
     this.sessionNotification = prefs.sessionNotification;
     this.homeSections = prefs.homeSections;
-    this.homeDetails = prefs.homeDetails;
     this.sendsChartCounts = prefs.sendsChartCounts;
     this.recoveryChartMode = prefs.recoveryChartMode;
     this.fingerCategoryIds = prefs.fingerCategoryIds;
@@ -156,8 +149,6 @@ export class PreferencesStore {
     this.widgetShowReadiness = prefs.widgetShowReadiness;
     this.widgetReadinessDetail = prefs.widgetReadinessDetail;
     this.welcomeDone = prefs.welcomeDone;
-    this.simpleHome = prefs.simpleHome;
-    this.homeCollapsed = prefs.homeCollapsed;
     this.hiddenFindings = prefs.hiddenFindings;
   }
 
@@ -199,11 +190,6 @@ export class PreferencesStore {
       this.persist();
     }
     return old;
-  }
-
-  setFatigueChartStyle(style: FatigueChartStyle) {
-    this.fatigueChartStyle = style;
-    this.persist();
   }
 
   setAnalyticsRange(range: AnalyticsRange) {
@@ -294,10 +280,11 @@ export class PreferencesStore {
     this.persist();
   }
 
-  /** Reorders `homeSections` to exactly `order` (every known id, in the given sequence) - the write path for drag-reorder in Settings. */
+  /** Reorders Home's summary rows to `order` (ids it leaves out keep their place after them); the cards stay first. */
   setHomeSectionOrder(order: HomeSectionPreference['id'][]) {
     const byId = new Map(this.homeSections.map((s) => [s.id, s]));
-    this.homeSections = order.map((id) => byId.get(id)!).filter(Boolean);
+    const rest = this.homeSections.map((s) => s.id).filter((id) => !order.includes(id));
+    this.homeSections = [...new Set([...HOME_CARD_IDS, ...order, ...rest])].map((id) => byId.get(id)!).filter(Boolean);
     this.persist();
   }
 
@@ -356,11 +343,6 @@ export class PreferencesStore {
     this.persist();
   }
 
-  setHomeDetail(id: string, enabled: boolean) {
-    this.homeDetails = { ...this.homeDetails, [id]: enabled };
-    this.persist();
-  }
-
   setAiSharing(category: keyof AISharingPreferences, enabled: boolean) {
     this.aiSharing = { ...this.aiSharing, [category]: enabled };
     this.persist();
@@ -416,21 +398,9 @@ export class PreferencesStore {
     this.persist();
   }
 
-  /** Folds or opens one Home card (tap its header). */
-  setHomeCollapsed(id: HomeSectionPreference['id'], collapsed: boolean) {
-    const without = this.homeCollapsed.filter((x) => x !== id);
-    this.homeCollapsed = collapsed ? [...without, id] : without;
-    this.persist();
-  }
-
   /** Hides one Analytics finding (`hide`), brings it back (`!hide`), or with no id brings every one back. */
   setFindingHidden(id: string | null, hide: boolean) {
     this.hiddenFindings = id === null ? [] : hide ? withHidden(this.hiddenFindings, id) : withoutHidden(this.hiddenFindings, id);
-    this.persist();
-  }
-
-  setSimpleHome(on: boolean) {
-    this.simpleHome = on;
     this.persist();
   }
 
@@ -459,7 +429,6 @@ export class PreferencesStore {
       planBReminderTime: this.planBReminderTime,
       dailyMetricsReminderTime: this.dailyMetricsReminderTime,
       places: this.legacyPlaces,
-      fatigueChartStyle: this.fatigueChartStyle,
       analyticsRange: this.analyticsRange,
       timerVibrateEnabled: this.timerVibrateEnabled,
       timerBeepEnabled: this.timerBeepEnabled,
@@ -475,7 +444,6 @@ export class PreferencesStore {
       hapticsEnabled: this.hapticsEnabled,
       sessionNotification: this.sessionNotification,
       homeSections: this.homeSections,
-      homeDetails: this.homeDetails,
       sendsChartCounts: this.sendsChartCounts,
       recoveryChartMode: this.recoveryChartMode,
       fingerCategoryIds: this.fingerCategoryIds,
@@ -496,8 +464,6 @@ export class PreferencesStore {
       widgetShowReadiness: this.widgetShowReadiness,
       widgetReadinessDetail: this.widgetReadinessDetail,
       welcomeDone: this.welcomeDone,
-      simpleHome: this.simpleHome,
-      homeCollapsed: this.homeCollapsed,
       hiddenFindings: this.hiddenFindings,
       theme: parseTheme(legacyTheme),
       notificationsEnabled: legacyNotifications === null ? defaultPreferences().notificationsEnabled : legacyNotifications === 'true',

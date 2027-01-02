@@ -28,7 +28,6 @@ import { type TimerCues, validateTimerCues } from '../timer/timerCues';
 import { type TimerPreset, validateTimerPresets } from '../timer/presets';
 import { ANALYTICS_RANGES, DEFAULT_ANALYTICS_RANGE, type AnalyticsRange } from '../analytics/range';
 import { validateHiddenFindings } from '../analytics/hiddenFindings';
-import { defaultHomeDetails, validateHomeDetails, type HomeDetails } from './homeDetails';
 import { defaultTunables, validateTunables, type Tunables } from './tunables';
 import { validatePlaces, type Place } from '../places/places';
 import { DEFAULT_UNITS, validateUnits, type Units } from '../units';
@@ -69,8 +68,6 @@ export interface Preferences {
    * what an older version kept on this device, which the first start with the table moves over and empties.
    */
   places: Place[];
-  /** Bars is the default - radar is the user-requested alternate, both real. */
-  fatigueChartStyle: FatigueChartStyle;
   /** The Analytics window: 4 weeks, 3 or 6 months (a week per column), or a year (a month per column) - see `lib/analytics/range.ts`. */
   analyticsRange: AnalyticsRange;
   /**
@@ -102,23 +99,15 @@ export interface Preferences {
   /** Android: an ongoing notification while a session runs (its clock, progress, pause). */
   sessionNotification: boolean;
   /**
-   * Home section visibility + order. The array's order *is* the display order: an
-   * entry earlier in the array renders above one later in it. Every known
-   * section id must appear exactly once - `migratePreferences` repairs a
-   * corrupt/partial list back to this invariant rather than letting a
-   * section silently disappear or duplicate.
+   * What Home shows besides Today and Needs a look (always there): the two cards that can be switched off, then the
+   * summary rows in the order they show. Every known id appears exactly once - `validateHomeSections` repairs a corrupt,
+   * partial or older list back to that.
    */
   homeSections: HomeSectionPreference[];
   /** Order + visibility of the Analytics cards. */
   analyticsSections: OrderedToggle<AnalyticsSectionId>[];
   /** Order + visibility of the quick-log actions. */
   quickLogActions: OrderedToggle<QuickLogActionId>[];
-  /**
-   * Per-part toggles inside each Home card (Appearance -> Home sections,
-   * expanded row). Keyed by the ids in `homeDetails.ts`'s registry, which
-   * owns the defaults; always holds every registered id after migration.
-   */
-  homeDetails: HomeDetails;
   /** Whether History's sends-by-grade chart prints each bar's count above it (it always shows on tap/hover). */
   sendsChartCounts: boolean;
   /** Analytics recovery chart: HRV/sleep/RHR overlaid as % vs baseline, or as three lanes in their own units. */
@@ -177,10 +166,6 @@ export interface Preferences {
    * a returning user, who never needs welcoming.
    */
   welcomeDone: boolean;
-  /** Home hides cards that are empty shells until there is data (`lib/home/newUser.ts`). */
-  simpleHome: boolean;
-  /** Home cards the user has folded to their header (tap the header). Empty = every card open, the default. */
-  homeCollapsed: HomeSectionId[];
   /** Analytics findings the user dismissed, by finding id (restored from Analytics' overflow menu). */
   hiddenFindings: string[];
 }
@@ -314,25 +299,13 @@ export const AI_HISTORY_FULL_WEEK_OPTIONS = [1, 2, 3, 4, 6, 8] as const;
 export const AI_HISTORY_SUMMARY_WEEK_OPTIONS = [0, 4, 8, 12, 16, 26] as const;
 export const DEFAULT_AI_HISTORY: AIHistoryWindow = { fullWeeks: 2, summaryWeeks: 8 };
 
-/** Every togglable/reorderable Home section below the always-shown header, in the plan's own fixed default order. */
-export const HOME_SECTION_IDS = [
-  'checklist',
-  'readiness',
-  'alerts',
-  'today',
-  'timer',
-  'metrics',
-  'habits',
-  'fatigue',
-  'thisWeek',
-  'weekRecap',
-  'trainingBlock',
-  'competition',
-  'progress',
-  'recentActivity',
-  'weather',
-  'crags',
-] as const;
+/** The Home cards that can be switched off; they keep their place, between Today and Needs a look. */
+export const HOME_CARD_IDS = ['checkIn', 'thisWeek'] as const;
+/** Home's summary rows, in the default order. The order and what shows are the athlete's (Settings -> Home). */
+export const HOME_ROW_IDS = ['weekRecap', 'trainingBlock', 'competition', 'progress', 'recentActivity', 'weather', 'timer'] as const;
+export type HomeCardId = (typeof HOME_CARD_IDS)[number];
+export type HomeRowId = (typeof HOME_ROW_IDS)[number];
+export const HOME_SECTION_IDS = [...HOME_CARD_IDS, ...HOME_ROW_IDS] as const;
 
 export type HomeSectionId = (typeof HOME_SECTION_IDS)[number];
 
@@ -354,8 +327,6 @@ export interface OrderedToggle<Id extends string> {
   id: Id;
   visible: boolean;
 }
-
-export type FatigueChartStyle = 'bars' | 'radar';
 
 /** Re-exported from the analytics helper that owns the per-density widths, so there is one definition of the set. */
 export type { AnalyticsRange } from '../analytics/range';
@@ -382,7 +353,6 @@ export function defaultPreferences(): Preferences {
     planBReminderEnabled: true,
     planBReminderTime: '19:00',
     places: [],
-    fatigueChartStyle: 'bars',
     analyticsRange: DEFAULT_ANALYTICS_RANGE,
     timerVibrateEnabled: true,
     timerBeepEnabled: true,
@@ -400,7 +370,6 @@ export function defaultPreferences(): Preferences {
     homeSections: HOME_SECTION_IDS.map((id) => ({ id, visible: true })),
     analyticsSections: ANALYTICS_SECTION_IDS.map((id) => ({ id, visible: true })),
     quickLogActions: QUICK_LOG_ACTION_IDS.map((id) => ({ id, visible: true })),
-    homeDetails: defaultHomeDetails(),
     sendsChartCounts: true,
     recoveryChartMode: 'overlay',
     fingerCategoryIds: null,
@@ -415,8 +384,6 @@ export function defaultPreferences(): Preferences {
     widgetShowReadiness: true,
     widgetReadinessDetail: 'factors',
     welcomeDone: false,
-    simpleHome: true,
-    homeCollapsed: [],
     hiddenFindings: [],
     aiHistory: { ...DEFAULT_AI_HISTORY },
     aiDetail: { ...DEFAULT_AI_DETAIL },
@@ -434,7 +401,6 @@ export function defaultPreferences(): Preferences {
 
 const TEXT_SCALES: TextScale[] = ['sm', 'md', 'lg'];
 const MOTION_PREFS: MotionPreference[] = ['system', 'full', 'reduced'];
-const FATIGUE_CHART_STYLES: FatigueChartStyle[] = ['bars', 'radar'];
 export type RecoveryChartMode = 'overlay' | 'lanes';
 function isStringArray(value: unknown): value is string[] {
   return Array.isArray(value) && value.every((v) => typeof v === 'string');
@@ -443,26 +409,40 @@ const RECOVERY_CHART_MODES: RecoveryChartMode[] = ['overlay', 'lanes'];
 
 /** Validates an unknown value as a `WeatherLocation`, or `null` if it isn't one - never throws, mirrors every other field's independent-defaulting discipline. */
 
+/** The Home cards from before the Today hub that no longer exist by that name (2027-01). */
+const OLD_HOME_IDS = ['checklist', 'readiness', 'alerts', 'today', 'metrics', 'habits', 'fatigue', 'crags'];
+const OLD_HOME_ROW_ORDER = ['timer', 'weekRecap', 'trainingBlock', 'competition', 'progress', 'recentActivity', 'weather'];
+
 /**
- * Repairs an unknown value into a valid `HomeSectionPreference[]`: unknown
- * ids and duplicate entries are dropped, and any known section missing
- * from the recovered list (a corrupt blob, a partial one, or one written
- * by an older app version that didn't know about a newer section) is
- * appended visible, in `HOME_SECTION_IDS`'s canonical order - so a section
- * can never silently disappear or duplicate, and this can never throw.
+ * Home's sixteen cards as they were, mapped onto the hub: the cards that became rows keep their order and whether they
+ * showed; Weather and Crags are one row, hidden only when both were; Check in (pain, bodyweight, habits) is hidden only
+ * when Metrics, Habits and the pain question were all off. An order nobody had touched takes the new default one.
  */
-/** Known section ids only, each once, in the saved order; anything else is dropped. */
-export function validateHomeCollapsed(raw: unknown): HomeSectionId[] {
-  if (!Array.isArray(raw)) return [];
-  const result: HomeSectionId[] = [];
-  for (const id of raw) {
-    if ((HOME_SECTION_IDS as readonly unknown[]).includes(id) && !result.includes(id as HomeSectionId)) result.push(id as HomeSectionId);
+function fromOldHome(list: { id: string; visible: boolean }[], asksPain: boolean): { id: string; visible: boolean }[] {
+  const on = (id: string) => list.find((s) => s.id === id)?.visible ?? true;
+  const rows: { id: string; visible: boolean }[] = [];
+  for (const { id, visible } of list) {
+    const row = id === 'crags' ? 'weather' : id;
+    if (!(HOME_ROW_IDS as readonly string[]).includes(row) || rows.some((r) => r.id === row)) continue;
+    rows.push({ id: row, visible: row === 'weather' ? on('weather') || on('crags') : visible });
   }
-  return result;
+  const order = rows.map((r) => r.id);
+  const untouched = order.every((id, i) => i === 0 || OLD_HOME_ROW_ORDER.indexOf(order[i - 1]) < OLD_HOME_ROW_ORDER.indexOf(id));
+  if (untouched) rows.sort((a, b) => (HOME_ROW_IDS as readonly string[]).indexOf(a.id) - (HOME_ROW_IDS as readonly string[]).indexOf(b.id));
+  return [{ id: 'checkIn', visible: on('metrics') || on('habits') || asksPain }, { id: 'thisWeek', visible: on('thisWeek') }, ...rows];
 }
 
-function validateHomeSections(raw: unknown): HomeSectionPreference[] {
-  return validateOrderedToggles(raw, HOME_SECTION_IDS);
+/** Any stored list as a valid `homeSections`: an older one mapped onto the hub, then every known id once, cards first. */
+function validateHomeSections(raw: unknown, asksPain: boolean): HomeSectionPreference[] {
+  const list = Array.isArray(raw)
+    ? raw
+        .filter((e): e is { id: string; visible?: unknown } => typeof e === 'object' && e !== null && typeof (e as { id?: unknown }).id === 'string')
+        .map((e) => ({ id: e.id, visible: typeof e.visible === 'boolean' ? e.visible : true }))
+    : [];
+  const isOld = !list.some((e) => e.id === 'checkIn') && list.some((e) => OLD_HOME_IDS.includes(e.id));
+  const all = validateOrderedToggles(isOld ? fromOldHome(list, asksPain) : list, HOME_SECTION_IDS);
+  const isCard = (s: HomeSectionPreference) => (HOME_CARD_IDS as readonly string[]).includes(s.id);
+  return [...HOME_CARD_IDS.map((id) => all.find((s) => s.id === id)!), ...all.filter((s) => !isCard(s))];
 }
 
 /**
@@ -635,9 +615,6 @@ export function migratePreferences(raw: unknown, legacy?: LegacyPreferenceValues
       ? candidate.notificationsEnabled
       : defaults.notificationsEnabled,
     places: validatePlaces(candidate.places, { homeLocation: candidate.homeLocation, crags: candidate.crags, tripLocation: candidate.tripLocation }),
-    fatigueChartStyle: FATIGUE_CHART_STYLES.includes(candidate.fatigueChartStyle as FatigueChartStyle)
-      ? (candidate.fatigueChartStyle as FatigueChartStyle)
-      : defaults.fatigueChartStyle,
     analyticsRange: ANALYTICS_RANGES.includes(candidate.analyticsRange as AnalyticsRange)
       ? (candidate.analyticsRange as AnalyticsRange)
       : defaults.analyticsRange,
@@ -660,10 +637,9 @@ export function migratePreferences(raw: unknown, legacy?: LegacyPreferenceValues
     painCheckIns: validatePainCheckIns(candidate.painCheckIns),
     hapticsEnabled: typeof candidate.hapticsEnabled === 'boolean' ? candidate.hapticsEnabled : defaults.hapticsEnabled,
     sessionNotification: typeof candidate.sessionNotification === 'boolean' ? candidate.sessionNotification : defaults.sessionNotification,
-    homeSections: candidate.homeSections === undefined ? defaults.homeSections : validateHomeSections(candidate.homeSections),
+    homeSections: candidate.homeSections === undefined ? defaults.homeSections : validateHomeSections(candidate.homeSections, validatePainCheckIns(candidate.painCheckIns).home),
     analyticsSections: validateOrderedToggles(candidate.analyticsSections, ANALYTICS_SECTION_IDS),
     quickLogActions: validateOrderedToggles(candidate.quickLogActions, QUICK_LOG_ACTION_IDS),
-    homeDetails: validateHomeDetails(candidate.homeDetails),
     sendsChartCounts: typeof candidate.sendsChartCounts === 'boolean' ? candidate.sendsChartCounts : defaults.sendsChartCounts,
     recoveryChartMode: RECOVERY_CHART_MODES.includes(candidate.recoveryChartMode as RecoveryChartMode)
       ? (candidate.recoveryChartMode as RecoveryChartMode)
@@ -687,8 +663,6 @@ export function migratePreferences(raw: unknown, legacy?: LegacyPreferenceValues
     widgetShowReadiness: typeof candidate.widgetShowReadiness === 'boolean' ? candidate.widgetShowReadiness : defaults.widgetShowReadiness,
     widgetReadinessDetail: WIDGET_READINESS_DETAILS.includes(candidate.widgetReadinessDetail as WidgetReadinessDetail) ? (candidate.widgetReadinessDetail as WidgetReadinessDetail) : defaults.widgetReadinessDetail,
     welcomeDone: typeof candidate.welcomeDone === 'boolean' ? candidate.welcomeDone : true,
-    simpleHome: typeof candidate.simpleHome === 'boolean' ? candidate.simpleHome : defaults.simpleHome,
-    homeCollapsed: validateHomeCollapsed(candidate.homeCollapsed),
     hiddenFindings: validateHiddenFindings(candidate.hiddenFindings),
   };
 }

@@ -355,7 +355,6 @@
         hint="What the pencil on Home offers, and in which order."
         labels={{ pain: 'Log pain', bodyweight: 'Bodyweight', send: 'Outdoor send', benchmark: 'Record a test' }}
       />
-      <TunablesSettings topic="layout" title="Home lists" ids={['home.recentActivityCount', 'home.progressBenchmarks']} />
     </div>
   {:else if page === 'planCalendar'}
     <div class="space-y-4">

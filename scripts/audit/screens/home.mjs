@@ -30,7 +30,7 @@ const resetPrefs = async (c) => {
     t.setHomeSectionOrder([...HOME_SECTION_IDS]);
     for (const s of t.homeSections) t.setHomeSectionVisible(s.id, true);
     for (const p of [...t.timerPresets]) t.deleteTimerPreset(p.id);
-    t.setSimpleHome(false); t.setHomeLocation(null);`);
+    t.setHomeLocation(null);`);
 };
 const restore = async (c) => { await resetPrefs(c); await seed(c); };
 const full = async (c) => { await resetPrefs(c); await c.nav('home'); };
@@ -39,16 +39,13 @@ const closeAll = async (c) => { await c.close(); await c.close(); };
 export const screens = [
   // Home, with data
   { id: 'home-full', area: 'home', pages: 4, setup: full },
-  { id: 'home-details-off', area: 'home', pages: 3, setup: async (c) => {
-      await c.st(`for (const id of ['readiness.confidence','readiness.breakdown','metrics.sparklines','metrics.hrvBaseline','metrics.bodyweight','today.time','today.exercises','today.load','today.missed']) t.setHomeDetail(id, false)`); await c.nav('home'); },
-    teardown: async (c) => { await c.st(`for (const id of ['readiness.confidence','readiness.breakdown','metrics.sparklines','metrics.hrvBaseline','metrics.bodyweight','today.time','today.exercises','today.load','today.missed']) t.setHomeDetail(id, true)`); } },
   { id: 'home-customised', area: 'home', pages: 2, setup: async (c) => {
-      await c.st(`t.setHomeSectionOrder(['weather','competition','trainingBlock','thisWeek','timer','metrics','today','crags','readiness','alerts','progress','fatigue','weekRecap','recentActivity','checklist']);
-        for (const id of ['readiness','fatigue','progress','recentActivity']) t.setHomeSectionVisible(id, false);
+      await c.st(`t.setHomeSectionOrder(['weather','competition','trainingBlock','timer','progress','weekRecap','recentActivity']);
+        for (const id of ['checkIn','progress','recentActivity']) t.setHomeSectionVisible(id, false);
         t.saveTimerPreset({ id: 'tp1', name: 'Repeaters 7/3', variant: 'timed', values: { sets: 6, reps: 6, timeOn: 7, timeOff: 3, timeBetweenSets: 120 }, leadIn: 5 });`);
       await c.nav('home'); }, teardown: restore },
   { id: 'home-timers', area: 'home', setup: async (c) => {
-      await c.st(`for (const id of ['readiness','alerts','today','progress','crags','metrics','fatigue','thisWeek','weekRecap','trainingBlock','competition','recentActivity','weather']) t.setHomeSectionVisible(id, false);
+      await c.st(`for (const id of ['checkIn','thisWeek','progress','weekRecap','trainingBlock','competition','recentActivity','weather']) t.setHomeSectionVisible(id, false);
         t.saveTimerPreset({ id: 'tp1', name: 'Repeaters 7/3', variant: 'timed', values: { sets: 6, reps: 6, timeOn: 7, timeOff: 3, timeBetweenSets: 120 }, leadIn: 5 });
         t.saveTimerPreset({ id: 'tp2', name: 'A very long timer name for the max hang protocol on the 20 mm edge', variant: 'timed', values: { sets: 5, reps: 1, timeOn: 10, timeBetweenSets: 180 }, leadIn: 10 });
         t.saveTimerPreset({ id: 'tp3', name: '4x4 pacer', variant: 'pacer', values: { sets: 4, reps: 4, timeOn: 4 }, leadIn: 5 });
@@ -56,7 +53,7 @@ export const screens = [
         t.saveTimerPreset({ id: 'tp5', name: 'Fifth', variant: 'timed', values: { sets: 3, reps: 1, timeOn: 5 }, leadIn: 5 });`); await c.nav('home'); }, teardown: restore },
   { id: 'home-timer-sheet', area: 'home', setup: async (c) => {
       await c.st(`t.saveTimerPreset({ id: 'tp1', name: 'Repeaters 7/3', variant: 'timed', values: { sets: 6, reps: 6, timeOn: 7, timeOff: 3, timeBetweenSets: 120 }, leadIn: 5 })`);
-      await c.nav('home'); const ok = await c.click('Another timer', { exact: false }); if (!ok) throw new Error('no timer button'); await sleep(600); }, teardown: async (c) => { await closeAll(c); await restore(c); } },
+      await c.nav('home'); const ok = await c.click('Timers', { exact: false }); if (!ok) throw new Error('no timer button'); await sleep(600); }, teardown: async (c) => { await closeAll(c); await restore(c); } },
   { id: 'home-weather', area: 'home', setup: async (c) => {
       await c.st(`t.setHomeLocation({ name: 'Konstanz', latitude: 47.66, longitude: 9.17 })`); await c.nav('home'); await sleep(2500); }, teardown: resetPrefs },
   { id: 'home-android-card', area: 'home', setup: async (c) => {
@@ -73,13 +70,12 @@ export const screens = [
       await c.st(`t.setTunable('checkin.day', 1)`); await c.ev(`Object.keys(localStorage).filter(k=>/checkin/i.test(k)).forEach(k=>localStorage.removeItem(k))`);
       await c.send('Page.reload'); await sleep(4500); await c.st(`t.preferencesStore.setWelcomeDone(true)`); await c.nav('home'); },
     teardown: async (c) => { await c.st(`t.setTunable('checkin.day', 7)`); } },
-  { id: 'home-pain-due', area: 'home', pages: 3, setup: async (c) => { await seed(c, OPEN_PAIN); await c.ev(`localStorage.removeItem('boulder_tracker_pain_card_dismissed')`); await c.send('Page.reload'); await sleep(4500); await c.st(`t.preferencesStore.setWelcomeDone(true)`); await c.nav('home'); }, teardown: restore },
+  { id: 'home-pain-due', area: 'home', pages: 3, setup: async (c) => { await seed(c, OPEN_PAIN); await c.send('Page.reload'); await sleep(4500); await c.st(`t.preferencesStore.setWelcomeDone(true)`); await c.nav('home'); }, teardown: restore },
   { id: 'home-pain-stale', area: 'home', setup: async (c) => {
       await seed(c, OPEN_PAIN + `d.painLogs = d.painLogs.map(l => l.issueId === 'a-open' ? { ...l, date: iso(-30), weekId: wk(-30) } : l);`);
-      await c.ev(`localStorage.removeItem('boulder_tracker_pain_card_dismissed')`); await c.send('Page.reload'); await sleep(4500); await c.st(`t.preferencesStore.setWelcomeDone(true)`); await c.nav('home'); }, teardown: restore },
+      await c.send('Page.reload'); await sleep(4500); await c.st(`t.preferencesStore.setWelcomeDone(true)`); await c.nav('home'); }, teardown: restore },
   // Home, empty / new
   { id: 'home-empty', area: 'home', pages: 3, setup: async (c) => { await seed(c, EMPTY); await c.ev(`localStorage.removeItem('boulder_tracker_checklist_dismissed')`); await c.nav('home'); }, teardown: restore },
-  { id: 'home-empty-simple', area: 'home', setup: async (c) => { await seed(c, EMPTY); await c.st(`t.setSimpleHome(true)`); await c.ev(`localStorage.removeItem('boulder_tracker_checklist_dismissed')`); await c.nav('home'); }, teardown: restore },
   { id: 'home-example-data', area: 'home', pages: 3, setup: async (c) => { await seed(c, EMPTY); await c.nav('home');
       await c.st(`const { tour } = await import('/src/lib/tour/tour.svelte.ts'); await tour.startExample()`); await sleep(1500); },
     teardown: async (c) => { await c.st(`const { tour } = await import('/src/lib/tour/tour.svelte.ts'); await tour.endExample()`); await sleep(800); await restore(c); } },

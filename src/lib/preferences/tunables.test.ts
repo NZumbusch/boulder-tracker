@@ -51,9 +51,9 @@ describe("resetTopic / num / flag", () => {
   });
 
   it("reads values with defaults as a fallback", () => {
-    expect(num({}, "home.recentActivityCount")).toBe(3);
+    expect(num({}, "progress.retestWeeks")).toBe(6);
     expect(flag({}, "readiness.useSleep")).toBe(true);
-    expect(num({ "home.recentActivityCount": 5 }, "home.recentActivityCount")).toBe(5);
+    expect(num({ "progress.retestWeeks": 5 }, "progress.retestWeeks")).toBe(5);
   });
 });
 

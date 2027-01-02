@@ -10,7 +10,7 @@ const changed = () => {
   p.navLabels = true;
   p.textScale = 'lg';
   p.aiSharing = { ...p.aiSharing, notes: false };
-  p.homeSections = [...p.homeSections].reverse();
+  p.homeSections = [...p.homeSections.slice(0, 2), ...p.homeSections.slice(2).reverse()];
   p.timerBeepEnabled = false;
   p.places = [{ name: 'Home', kind: 'home', latitude: 1, longitude: 2 }];
   return p;
@@ -64,9 +64,9 @@ describe('settings file', () => {
   });
 
   it('repairs invalid values instead of trusting them', () => {
-    const out = applyGroups(defaultPreferences(), { navLabels: 'yes', fatigueChartStyle: 'pie', analyticsRange: 'forever' } as never, ['appearance']);
+    const out = applyGroups(defaultPreferences(), { navLabels: 'yes', recoveryChartMode: 'pie', analyticsRange: 'forever' } as never, ['appearance']);
     expect(out.navLabels).toBe(defaultPreferences().navLabels);
-    expect(out.fatigueChartStyle).toBe(defaultPreferences().fatigueChartStyle);
+    expect(out.recoveryChartMode).toBe(defaultPreferences().recoveryChartMode);
     expect(out.analyticsRange).toBe(defaultPreferences().analyticsRange);
   });
 

@@ -46,7 +46,7 @@ describe("the page reset registry", () => {
 
   it("never touches data, secrets, sync state or device permissions", () => {
     const covered = new Set(Object.values(PAGE_PREFS).flat());
-    for (const k of ["places", "timerPresets", "notificationsEnabled", "welcomeDone", "autoBackup", "homeCollapsed", "hiddenFindings", "fingerCategoryIds", "benchmarkTotalTypeIds", "version", "navAccent"] as const) {
+    for (const k of ["places", "timerPresets", "notificationsEnabled", "welcomeDone", "autoBackup", "hiddenFindings", "fingerCategoryIds", "benchmarkTotalTypeIds", "version", "navAccent"] as const) {
       expect(covered.has(k), k).toBe(false);
     }
   });

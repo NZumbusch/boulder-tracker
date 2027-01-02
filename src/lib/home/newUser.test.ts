@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { hasAnyData, isHiddenWhileNew, SIMPLE_HOME_HIDDEN } from "./newUser";
+import { hasAnyData } from "./newUser";
 import { buildChecklist, type ChecklistInput } from "./starterChecklist";
 
 const empty = { workouts: [], dailyMetrics: [], benchmarks: [], painLogs: [], outdoorAscents: [] };
@@ -17,23 +17,6 @@ describe("hasAnyData", () => {
     expect(hasAnyData({ ...empty, benchmarks: [{}] })).toBe(true);
     expect(hasAnyData({ ...empty, painLogs: [{}] })).toBe(true);
     expect(hasAnyData({ ...empty, outdoorAscents: [{}] })).toBe(true);
-  });
-});
-
-describe("isHiddenWhileNew", () => {
-  it("hides the empty-without-data cards only while simple Home is on and there is no data", () => {
-    for (const id of SIMPLE_HOME_HIDDEN) {
-      expect(isHiddenWhileNew(id, true, false)).toBe(true);
-      expect(isHiddenWhileNew(id, false, false)).toBe(false);
-      expect(isHiddenWhileNew(id, true, true)).toBe(false);
-    }
-  });
-
-  it("never hides the cards a new user needs", () => {
-    for (const id of ["checklist", "today", "thisWeek", "trainingBlock", "competition", "weather", "crags"]) {
-      expect(isHiddenWhileNew(id, true, false)).toBe(false);
-    }
-    expect([...SIMPLE_HOME_HIDDEN].sort()).toEqual(["alerts", "fatigue", "metrics", "progress", "readiness", "recentActivity"]);
   });
 });
 

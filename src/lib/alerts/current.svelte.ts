@@ -3,7 +3,7 @@ import { trainingState } from "../state.svelte";
 import { buildAlerts, type HomeAlert } from "./alerts";
 
 /**
- * The alerts as of a day, from the app's state: what Home's Alerts card and Settings → Sync & backup (housekeeping)
+ * The alerts as of a day, from the app's state: what Home's Needs a look card and Settings → Sync & backup (housekeeping)
  * both show. `tripConflicts` come from Home's data (sessions planned on a trip's days).
  */
 export function currentAlerts(asOf: Date, tripConflicts: { tripName: string; dates: string; count: number }[] = []): HomeAlert[] {
@@ -18,13 +18,13 @@ export function currentAlerts(asOf: Date, tripConflicts: { tripName: string; dat
     wearableActivitiesEndOn: trainingState.externalActivities.filter((a) => a.source === "garmin").reduce<string | undefined>((latest, a) => (!latest || a.date > latest ? a.date.slice(0, 10) : latest), undefined),
     noAutoBackup: !Capacitor.isNativePlatform(),
     enabled: {
-      recovery: trainingState.homeDetails["alerts.recovery"],
-      pain: trainingState.homeDetails["alerts.pain"],
-      missingData: trainingState.homeDetails["alerts.missingData"],
+      recovery: true,
+      pain: true,
+      missingData: true,
       // Example data must never be exported as a backup.
-      backup: trainingState.homeDetails["alerts.backup"] && !trainingState.demoActive,
-      tripConflict: trainingState.homeDetails["alerts.tripConflict"],
-      wearableImport: trainingState.homeDetails["alerts.wearableImport"] && !trainingState.demoActive,
+      backup: !trainingState.demoActive,
+      tripConflict: true,
+      wearableImport: !trainingState.demoActive,
     },
     tripConflicts,
     config: {

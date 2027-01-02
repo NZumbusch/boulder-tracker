@@ -90,7 +90,7 @@ import { PreferencesStore } from './stores/preferencesStore.svelte';
 import { applySettingsRecords, resetGroups, applyGroups, buildSettingsFile, parseSettingsFile, toSettingsRecords, type SettingsGroupId } from './preferences/portable';
 import { stableStringify } from './sync/merge';
 import { WeatherStore } from './stores/weatherStore.svelte';
-import type { WeatherLocation, FatigueChartStyle, AnalyticsRange, RecoveryChartMode, HomeSectionPreference, AISharingPreferences, AIHistoryWindow, AIDetail, AddedExerciseTarget, PainCheckInPrefs, WidgetReadinessDetail, NavMode, NavAccent, NavStyle } from './preferences/migrate';
+import type { WeatherLocation, AnalyticsRange, RecoveryChartMode, HomeSectionPreference, AISharingPreferences, AIHistoryWindow, AIDetail, AddedExerciseTarget, PainCheckInPrefs, WidgetReadinessDetail, NavMode, NavAccent, NavStyle } from './preferences/migrate';
 import { geocodeCity } from './weather/api';
 import type { CragForecast } from './weather/suggestion';
 import type { TextScale, MotionPreference } from './preferences/migrate';
@@ -404,8 +404,6 @@ class TrainingState {
 
   // --- Fatigue chart style, timer toggles, Home section layout ---
 
-  get fatigueChartStyle() { return this.preferencesStore.fatigueChartStyle; }
-  setFatigueChartStyle(style: FatigueChartStyle) { this.preferencesStore.setFatigueChartStyle(style); }
 
   get analyticsRange() { return this.preferencesStore.analyticsRange; }
   setAnalyticsRange(range: AnalyticsRange) { this.preferencesStore.setAnalyticsRange(range); }
@@ -452,8 +450,6 @@ class TrainingState {
   setHomeSectionOrder(order: HomeSectionPreference['id'][]) {
     this.preferencesStore.setHomeSectionOrder(order);
   }
-  /** Per-part Home toggles, keyed by `homeDetails.ts` ids - see `Preferences.homeDetails`. */
-  get homeDetails() { return this.preferencesStore.homeDetails; }
   get sendsChartCounts() { return this.preferencesStore.sendsChartCounts; }
   get recoveryChartMode() { return this.preferencesStore.recoveryChartMode; }
   get fingerCategoryIds() { return this.preferencesStore.fingerCategoryIds; }
@@ -608,9 +604,6 @@ class TrainingState {
   setRecoveryChartMode(mode: RecoveryChartMode) { this.preferencesStore.setRecoveryChartMode(mode); }
   setFingerCategoryIds(ids: string[] | null) { this.preferencesStore.setFingerCategoryIds(ids); }
   setBenchmarkTotalTypeIds(ids: string[]) { this.preferencesStore.setBenchmarkTotalTypeIds(ids); }
-  setHomeDetail(id: string, enabled: boolean) {
-    this.preferencesStore.setHomeDetail(id, enabled);
-  }
 
   // --- AI sharing ---
 
@@ -660,12 +653,8 @@ class TrainingState {
 
   /** Whether the first-run welcome has been seen on this device. */
   get welcomeDone() { return this.preferencesStore.welcomeDone; }
-  get homeCollapsed() { return this.preferencesStore.homeCollapsed; }
-  setHomeCollapsed(id: HomeSectionPreference['id'], collapsed: boolean) { this.preferencesStore.setHomeCollapsed(id, collapsed); }
   get hiddenFindings() { return this.preferencesStore.hiddenFindings; }
   setFindingHidden(id: string | null, hide: boolean) { this.preferencesStore.setFindingHidden(id, hide); }
-  get simpleHome() { return this.preferencesStore.simpleHome; }
-  setSimpleHome(on: boolean) { this.preferencesStore.setSimpleHome(on); }
   setWelcomeDone(done: boolean) { this.preferencesStore.setWelcomeDone(done); }
 
   /**

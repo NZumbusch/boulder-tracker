@@ -50,11 +50,3 @@ export function currentFriction(w: WeatherSnapshot): Friction {
 }
 
 export const dayFriction = (day: DailyForecastDay): Friction => rateForecastDay(day, trainingState.frictionConfig);
-
-/** A conditions badge's text - the word, the score, or both, as the two weather options say. */
-export function frictionText(f: Friction): string {
-  return joinParts(
-    trainingState.homeDetails['weather.frictionWord'] && f.label,
-    trainingState.homeDetails['weather.frictionNumber'] && f.score.toFixed(1),
-  );
-}

@@ -23,12 +23,12 @@ export const SETTINGS_GROUPS: Record<SettingsGroupId, { label: string; descripti
   appearance: {
     label: 'Appearance & units',
     description: 'Text size, motion, units, labels, help buttons, chart styles',
-    keys: ['textScale', 'motion', 'units', 'navLabels', 'navAccent', 'helpButtons', 'widgetShowReadiness', 'widgetReadinessDetail', 'fatigueChartStyle', 'recoveryChartMode', 'sendsChartCounts', 'analyticsRange'],
+    keys: ['textScale', 'motion', 'units', 'navLabels', 'navAccent', 'helpButtons', 'widgetShowReadiness', 'widgetReadinessDetail', 'recoveryChartMode', 'sendsChartCounts', 'analyticsRange'],
   },
   layout: {
     label: 'Home, Analytics & quick-log layout',
-    description: 'Which cards show and in what order, per-card options, finger and test selections',
-    keys: ['homeSections', 'homeCollapsed', 'hiddenFindings', 'simpleHome', 'homeDetails', 'analyticsSections', 'quickLogActions', 'fingerCategoryIds', 'benchmarkTotalTypeIds'],
+    description: 'Which cards show and in what order, finger and test selections',
+    keys: ['homeSections', 'hiddenFindings', 'analyticsSections', 'quickLogActions', 'fingerCategoryIds', 'benchmarkTotalTypeIds'],
   },
   tunables: {
     label: 'Load, readiness & other tunables',

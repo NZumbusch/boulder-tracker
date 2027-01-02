@@ -1,6 +1,5 @@
 import { describe, it, expect } from 'vitest';
 import { migratePreferences, defaultPreferences, CURRENT_PREFERENCES_VERSION, HOME_SECTION_IDS, ANALYTICS_SECTION_IDS, QUICK_LOG_ACTION_IDS, aiSharingOn } from './migrate';
-import { defaultHomeDetails } from './homeDetails';
 import { defaultTunables } from './tunables';
 
 const DEFAULT_HOME_SECTIONS = HOME_SECTION_IDS.map((id) => ({ id, visible: true }));
@@ -29,15 +28,12 @@ describe('defaultPreferences', () => {
       widgetShowReadiness: true,
       widgetReadinessDetail: 'factors',
       welcomeDone: false,
-      simpleHome: true,
-      homeCollapsed: [],
       hiddenFindings: [],
       dailyMetricsReminderEnabled: true,
       dailyMetricsReminderTime: '20:00',
       planBReminderEnabled: true,
       planBReminderTime: '19:00',
       places: [],
-      fatigueChartStyle: 'bars',
       analyticsRange: '3m',
       timerVibrateEnabled: true,
       timerBeepEnabled: true,
@@ -53,7 +49,6 @@ describe('defaultPreferences', () => {
       hapticsEnabled: true,
       sessionNotification: true,
       homeSections: DEFAULT_HOME_SECTIONS,
-      homeDetails: defaultHomeDetails(),
       sendsChartCounts: true,
       recoveryChartMode: 'overlay',
       fingerCategoryIds: null,
@@ -110,7 +105,6 @@ describe('migratePreferences', () => {
       planBReminderEnabled: false,
       planBReminderTime: '18:30',
       places: [{ name: 'Munich, DE', kind: 'home', latitude: 48.1374, longitude: 11.5755 }],
-      fatigueChartStyle: 'radar' as const,
       analyticsRange: '1y' as const,
       timerVibrateEnabled: false,
       timerBeepEnabled: false,
@@ -125,8 +119,7 @@ describe('migratePreferences', () => {
       painCheckIns: { home: false, session: true, staleDays: 14, reminder: false, reminderDays: 5, reminderTime: '08:30' },
       hapticsEnabled: false,
       sessionNotification: false,
-      homeSections: [...DEFAULT_HOME_SECTIONS.slice(1), DEFAULT_HOME_SECTIONS[0]],
-      homeDetails: { ...defaultHomeDetails(), 'weather.forecast': false },
+      homeSections: [...DEFAULT_HOME_SECTIONS.slice(0, 2), ...DEFAULT_HOME_SECTIONS.slice(2).reverse()],
       sendsChartCounts: false,
       recoveryChartMode: 'lanes' as const,
       fingerCategoryIds: ['cat-3'],
@@ -147,8 +140,6 @@ describe('migratePreferences', () => {
       widgetShowReadiness: false,
       widgetReadinessDetail: 'metrics' as const,
       welcomeDone: true,
-      simpleHome: false,
-      homeCollapsed: ['metrics', 'weather'] as const,
       hiddenFindings: ['acwr', 'stale-Fingers'],
     };
     expect(migratePreferences(valid)).toEqual(valid);
@@ -159,11 +150,11 @@ describe('migratePreferences', () => {
       version: CURRENT_PREFERENCES_VERSION,
       textScale: 'lg',
       motion: 'reduced',
-      fatigueChartStyle: 'radar',
+      recoveryChartMode: 'lanes',
     });
     expect(result.analyticsRange).toBe('3m');
     expect(result.textScale).toBe('lg');
-    expect(result.fatigueChartStyle).toBe('radar');
+    expect(result.recoveryChartMode).toBe('lanes');
   });
 
   it('rejects an unknown analyticsRange rather than storing it', () => {
@@ -209,7 +200,6 @@ describe('migratePreferences', () => {
     expect(result.notificationsEnabled).toBe(false);
     expect(result.dailyMetricsReminderEnabled).toBe(true);
     expect(result.dailyMetricsReminderTime).toBe('20:00');
-    expect(result.fatigueChartStyle).toBe('bars');
     expect(result.analyticsRange).toBe('3m');
     expect(result.timerVibrateEnabled).toBe(true);
     expect(result.timerBeepEnabled).toBe(true);
@@ -225,7 +215,7 @@ describe('migratePreferences', () => {
       motion: 'reduced',
       theme: 'light',
       notificationsEnabled: true,
-      // no dailyMetricsReminderEnabled / dailyMetricsReminderTime / weather / fatigueChartStyle / timer* / homeSections keys at all
+      // no dailyMetricsReminderEnabled / dailyMetricsReminderTime / weather / timer* / homeSections keys at all
     };
     const result = migratePreferences(stage0Blob);
     expect(result.textScale).toBe('lg');
@@ -234,7 +224,6 @@ describe('migratePreferences', () => {
     expect(result.notificationsEnabled).toBe(true);
     expect(result.dailyMetricsReminderEnabled).toBe(true);
     expect(result.dailyMetricsReminderTime).toBe('20:00');
-    expect(result.fatigueChartStyle).toBe('bars');
     expect(result.analyticsRange).toBe('3m');
     expect(result.timerVibrateEnabled).toBe(true);
     expect(result.timerBeepEnabled).toBe(true);
@@ -329,17 +318,6 @@ describe('places', () => {
   });
 });
 
-describe('fatigueChartStyle', () => {
-  it('accepts both valid styles', () => {
-    expect(migratePreferences({ version: CURRENT_PREFERENCES_VERSION, fatigueChartStyle: 'bars' }).fatigueChartStyle).toBe('bars');
-    expect(migratePreferences({ version: CURRENT_PREFERENCES_VERSION, fatigueChartStyle: 'radar' }).fatigueChartStyle).toBe('radar');
-  });
-
-  it('falls back to the default ("bars") for anything else', () => {
-    expect(migratePreferences({ version: CURRENT_PREFERENCES_VERSION, fatigueChartStyle: 'pie' }).fatigueChartStyle).toBe('bars');
-  });
-});
-
 describe('timer toggles', () => {
   it('each defaults independently and is preserved when explicitly set', () => {
     const result = migratePreferences({
@@ -362,8 +340,9 @@ describe('homeSections', () => {
 
   it('preserves a valid, fully-custom order and per-section visibility', () => {
     const custom = [
+      ...DEFAULT_HOME_SECTIONS.slice(0, 2),
       { id: 'weather' as const, visible: false },
-      ...DEFAULT_HOME_SECTIONS.filter((s) => s.id !== 'weather'),
+      ...DEFAULT_HOME_SECTIONS.slice(2).filter((s) => s.id !== 'weather'),
     ];
     const result = migratePreferences({ version: CURRENT_PREFERENCES_VERSION, homeSections: custom });
     expect(result.homeSections).toEqual(custom);
@@ -386,14 +365,14 @@ describe('homeSections', () => {
   });
 
   it('adds a section missing from a partial list, visible by default, rather than letting it disappear', () => {
-    const partial = [{ id: 'fatigue' as const, visible: false }, { id: 'today' as const, visible: true }];
+    const partial = [{ id: 'weather' as const, visible: false }, { id: 'progress' as const, visible: true }];
     const result = migratePreferences({ version: CURRENT_PREFERENCES_VERSION, homeSections: partial });
     const ids = result.homeSections.map((s) => s.id);
     // The saved sections keep their own relative order and visibility...
-    expect(ids.indexOf('fatigue')).toBeLessThan(ids.indexOf('today'));
-    expect(result.homeSections.find((s) => s.id === 'fatigue')!.visible).toBe(false);
+    expect(ids.indexOf('weather')).toBeLessThan(ids.indexOf('progress'));
+    expect(result.homeSections.find((s) => s.id === 'weather')!.visible).toBe(false);
     // ...and every added one is visible.
-    expect(result.homeSections.filter((s) => s.id !== 'fatigue').every((s) => s.visible)).toBe(true);
+    expect(result.homeSections.filter((s) => s.id !== 'weather').every((s) => s.visible)).toBe(true);
     expect(result.homeSections).toHaveLength(HOME_SECTION_IDS.length);
     for (const id of HOME_SECTION_IDS) {
       expect(result.homeSections.some((s) => s.id === id)).toBe(true);
@@ -473,11 +452,11 @@ describe('addedExerciseTarget', () => {
 
 describe('new home sections land next to their neighbours', () => {
   it('inserts a section missing from a saved order after the section that precedes it by default', () => {
-    // A saved order from before 'alerts' existed, with the user's own reordering.
-    const saved = HOME_SECTION_IDS.filter((id) => id !== 'alerts').map((id) => ({ id, visible: true })).reverse();
+    // A saved order that lacks one row, with the user's own reordering.
+    const saved = HOME_SECTION_IDS.filter((id) => id !== 'progress').map((id) => ({ id, visible: true })).reverse();
     const result = migratePreferences({ version: CURRENT_PREFERENCES_VERSION, homeSections: saved });
     const ids = result.homeSections.map((s) => s.id);
-    expect(ids.indexOf('alerts')).toBe(ids.indexOf('readiness') + 1);
+    expect(ids.indexOf('progress')).toBe(ids.indexOf('competition') + 1);
     expect(ids).toHaveLength(HOME_SECTION_IDS.length);
   });
 });
@@ -563,17 +542,6 @@ describe('navMode', () => {
   });
 });
 
-describe('homeCollapsed', () => {
-  it('defaults to every card open, also for an older blob', () => {
-    expect(defaultPreferences().homeCollapsed).toEqual([]);
-    expect(migratePreferences({ version: CURRENT_PREFERENCES_VERSION }).homeCollapsed).toEqual([]);
-  });
-  it('keeps known ids once each in order and drops the rest', () => {
-    expect(migratePreferences({ version: CURRENT_PREFERENCES_VERSION, homeCollapsed: ['weather', 'nope', 'metrics', 'weather', 3] }).homeCollapsed).toEqual(['weather', 'metrics']);
-    expect(migratePreferences({ version: CURRENT_PREFERENCES_VERSION, homeCollapsed: 'metrics' }).homeCollapsed).toEqual([]);
-  });
-});
-
 describe('hiddenFindings', () => {
   it('defaults to none and keeps a repaired list', () => {
     expect(defaultPreferences().hiddenFindings).toEqual([]);
@@ -594,26 +562,62 @@ describe('aiDetail', () => {
 });
 
 describe("habits (data 3.40) in the preferences", () => {
-  it("puts the new Habits card right after Metrics on a phone that has its own order, visible", () => {
-    const stored = HOME_SECTION_IDS.filter((id) => id !== 'habits').reverse().map((id) => ({ id, visible: id !== 'weather' }));
-    const sections = migratePreferences({ version: CURRENT_PREFERENCES_VERSION, homeSections: stored }).homeSections;
-    const ids = sections.map((s) => s.id);
-    expect(ids.indexOf('habits')).toBe(ids.indexOf('metrics') + 1);
-    expect(sections.find((s) => s.id === 'habits')!.visible).toBe(true);
-    expect(sections.find((s) => s.id === 'weather')!.visible).toBe(false);
-  });
-
-  it("keeps the Habits card's options and fills them in when missing", () => {
-    const p = migratePreferences({ version: CURRENT_PREFERENCES_VERSION, homeDetails: { 'habits.food': false } });
-    expect(p.homeDetails['habits.food']).toBe(false);
-    expect(p.homeDetails['habits.mealPlan']).toBe(true);
-    expect(p.homeDetails['habits.weight']).toBe(true);
-  });
-
   it("reads the Habits, goals and food sharing switch, absent = on", () => {
     expect(aiSharingOn(migratePreferences({ version: CURRENT_PREFERENCES_VERSION }).aiSharing, 'nutrition')).toBe(true);
     const off = migratePreferences({ version: CURRENT_PREFERENCES_VERSION, aiSharing: { nutrition: false } }).aiSharing;
     expect(off.nutrition).toBe(false);
     expect(migratePreferences({ version: CURRENT_PREFERENCES_VERSION, aiSharing: { nutrition: 'yes' } }).aiSharing.nutrition).toBeUndefined();
+  });
+});
+
+describe('Home as a Today hub (4.6): the sixteen cards become two switchable cards and the rows', () => {
+  const OLD = ['checklist', 'readiness', 'alerts', 'today', 'timer', 'metrics', 'habits', 'fatigue', 'thisWeek', 'weekRecap', 'trainingBlock', 'competition', 'progress', 'recentActivity', 'weather', 'crags'];
+  const old = (hidden: string[] = [], order = OLD) => order.map((id) => ({ id, visible: !hidden.includes(id) }));
+  const migrated = (homeSections: unknown, more = {}) => migratePreferences({ version: CURRENT_PREFERENCES_VERSION, homeSections, ...more });
+  const shown = (homeSections: unknown, more = {}) => migrated(homeSections, more).homeSections.filter((s) => s.visible).map((s) => s.id);
+
+  it('has the cards first, then the rows', () => {
+    expect([...HOME_SECTION_IDS]).toEqual(['checkIn', 'thisWeek', 'weekRecap', 'trainingBlock', 'competition', 'progress', 'recentActivity', 'weather', 'timer']);
+  });
+  it('gives an untouched old layout the new default order', () => {
+    expect(migrated(old()).homeSections).toEqual(DEFAULT_HOME_SECTIONS);
+  });
+  it('keeps the order and the hidden cards someone chose, as rows', () => {
+    const order = [...OLD].reverse();
+    expect(migrated(old(['progress'], order)).homeSections).toEqual([
+      { id: 'checkIn', visible: true }, { id: 'thisWeek', visible: true },
+      { id: 'weather', visible: true }, { id: 'recentActivity', visible: true }, { id: 'progress', visible: false }, { id: 'competition', visible: true },
+      { id: 'trainingBlock', visible: true }, { id: 'weekRecap', visible: true }, { id: 'timer', visible: true },
+    ]);
+    expect(shown(old(['weekRecap', 'thisWeek']))).toEqual(['checkIn', 'trainingBlock', 'competition', 'progress', 'recentActivity', 'weather', 'timer']);
+  });
+  it('makes one row of weather and crags, hidden only when both were', () => {
+    expect(shown(old(['weather']))).toContain('weather');
+    expect(shown(old(['crags']))).toContain('weather');
+    expect(shown(old(['weather', 'crags']))).not.toContain('weather');
+  });
+  it('hides Check in only when metrics, habits and the pain question were all off', () => {
+    expect(shown(old(['metrics', 'habits']))).toContain('checkIn');
+    expect(shown(old(['metrics', 'habits']), { painCheckIns: { home: false } })).not.toContain('checkIn');
+    expect(shown(old(['metrics']), { painCheckIns: { home: false } })).toContain('checkIn');
+  });
+  it('keeps the two cards on top whatever the list says', () => {
+    const ids = migrated([...DEFAULT_HOME_SECTIONS].reverse()).homeSections.map((s) => s.id);
+    expect(ids.slice(0, 2)).toEqual(['checkIn', 'thisWeek']);
+    expect(ids[2]).toBe('timer');
+  });
+  it('is stable: migrating the result changes nothing', () => {
+    const once = migrated(old(['progress', 'crags', 'weather'], [...OLD].reverse()));
+    expect(migratePreferences(JSON.parse(JSON.stringify(once)))).toEqual(once);
+  });
+  it('drops the per-card switches, the folded cards, Simple Home, the fatigue chart style and the list lengths, and keeps the rest', () => {
+    const p = migrated(old(), {
+      homeDetails: { 'weather.frictionNumber': true }, homeCollapsed: ['today'], simpleHome: false, fatigueChartStyle: 'radar',
+      tunables: { 'home.recentActivityCount': 8, 'home.progressBenchmarks': 8, 'fatigue.halfLifeDays': 5 }, hiddenFindings: ['x'],
+    });
+    for (const k of ['homeDetails', 'homeCollapsed', 'simpleHome', 'fatigueChartStyle']) expect(k in p).toBe(false);
+    expect(Object.keys(p.tunables).filter((k) => k.startsWith('home.'))).toEqual([]);
+    expect(p.tunables['fatigue.halfLifeDays']).toBe(5);
+    expect(p.hiddenFindings).toEqual(['x']);
   });
 });

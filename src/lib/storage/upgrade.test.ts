@@ -122,14 +122,14 @@ describe("upgrading an existing install", () => {
       textScale: "lg",
       motion: "reduced",
       theme: "light",
-      fatigueChartStyle: "radar",
+      recoveryChartMode: "lanes",
       planFormat: "weekly",
     };
     const migrated = migratePreferences(existing);
     expect(migrated.textScale).toBe("lg");
     expect(migrated.motion).toBe("reduced");
     expect(migrated.theme).toBe("light");
-    expect(migrated.fatigueChartStyle).toBe("radar");
+    expect(migrated.recoveryChartMode).toBe("lanes");
     expect("planFormat" in migrated).toBe(false); // retired setting, dropped on load
     expect(migrated.analyticsRange).toBe("3m");
   });

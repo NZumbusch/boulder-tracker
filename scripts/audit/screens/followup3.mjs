@@ -1,4 +1,4 @@
-// Follow-up round, part 3: History fatigue letters + legend, Home folded cards, Plan week patterns / legend filter /
+// Follow-up round, part 3: History fatigue letters + legend, Plan week patterns / legend filter /
 // Goals card setting, Analytics hidden findings / planned load outlines / export in the menu, Settings names.
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
 
@@ -10,9 +10,6 @@ async function plan(c, { view = 'blocks', mode = 'month' } = {}) {
 
 export const screens = [
   { id: 'history-fatigue', area: 'followup3', setup: async (c) => { await c.nav('history'); } },
-  { id: 'home-folded', area: 'followup3', setup: async (c) => {
-      await c.nav('home'); await c.st(`t.setHomeCollapsed('metrics', true); t.setHomeCollapsed('thisWeek', true); t.setHomeCollapsed('fatigue', true)`); await sleep(500);
-    }, teardown: async (c) => { await c.st(`for (const id of ['metrics','thisWeek','fatigue']) t.setHomeCollapsed(id, false)`); await c.close(); } },
   { id: 'home-open', area: 'followup3', setup: async (c) => { await c.nav('home'); } },
   { id: 'plan-weeks-patterns', area: 'followup3', setup: async (c) => { await c.st(`t.setTunable('plan.weekPatterns', true)`); await plan(c, { view: 'blocks' }); }, teardown: async (c) => { await c.st(`t.setTunable('plan.weekPatterns', false)`); await c.close(); } },
   { id: 'plan-weeks-filter', area: 'followup3', setup: async (c) => {

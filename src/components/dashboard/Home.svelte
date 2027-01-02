@@ -11,6 +11,7 @@
    */
   import { onMount } from 'svelte';
   import { trainingState } from '../../lib/state.svelte';
+  import type { HomeCardId } from '../../lib/preferences/migrate';
   import { HomeData } from './home/homeData.svelte';
   import QuickLogSheet from './QuickLogSheet.svelte';
   import ChecklistCard from './home/ChecklistCard.svelte';
@@ -37,6 +38,8 @@
       outdoorAscents: trainingState.outdoorAscents,
     }),
   );
+
+  const shows = (id: HomeCardId) => trainingState.homeSections.some((s) => s.id === id && s.visible);
 
   // Weather is fetched once per mount, not on every `refresh()` (a network
   // call on every save would be excessive for conditions that change over
@@ -127,15 +130,15 @@
   </AppBar>
   <PullToRefresh onRefresh={pullRefresh} label={driveSync.connected ? 'Pull to sync' : 'Pull to refresh'} />
 
-  <!-- Today, Check in, This week and Needs a look keep their places; everything else is a summary row, ordered and
-       switched on or off in Settings. -->
+  <!-- The four cards keep their places (Check in and This week can be switched off in Settings → Home); everything else
+       is a summary row, ordered and switched on or off there. -->
   {#if updater.showBanner}<UpdateCard compact />{/if}
   <AndroidAppCard />
   <ChecklistCard onBodyweight={logBodyweight} />
 
   <div data-tour="home-today"><TodayCard {data} showReadiness={hasData} onReadiness={() => (readinessOpen = true)} /></div>
-  <div data-tour="home-checkIn" class="empty:hidden"><CheckInStrip {data} {hasData} onBodyweight={logBodyweight} /></div>
-  {#if trainingState.homeSections.some((s) => s.id === 'thisWeek' && s.visible)}<div data-tour="home-thisWeek"><ThisWeekCard {data} /></div>{/if}
+  {#if shows('checkIn')}<div data-tour="home-checkIn" class="empty:hidden"><CheckInStrip {data} {hasData} onBodyweight={logBodyweight} /></div>{/if}
+  {#if shows('thisWeek')}<div data-tour="home-thisWeek"><ThisWeekCard {data} /></div>{/if}
   {#if hasData}<div data-tour="home-alerts" class="empty:hidden"><NeedsALookCard {data} /></div>{/if}
 
   <SummaryRows {data} {hasData} />
