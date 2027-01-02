@@ -33,6 +33,7 @@
   import { importedOnCalendar } from '../../lib/planning/calendarActivities';
   import type { DeviceEvent } from '../../lib/calendar/deviceEvents';
   import { phaseMarks } from '../../lib/planning/phaseStrip';
+  import { openPhases } from '../../lib/plan/phasesPage.svelte';
   import { goalsByDay } from '../../lib/planning/goalBars';
   import { headerBars } from '../../lib/planning/headerBars';
   import CalendarOptions from './CalendarOptions.svelte';
@@ -326,6 +327,7 @@
       isFaded={faded}
       onOpen={open}
       onOpenEvent={(e) => (eventOpen = e)}
+      onOpenGoal={(g) => openPhases({ goal: g.id })}
       {phases}
       {phaseNames}
       goals={goalsOnDays}
@@ -348,6 +350,7 @@
       isFaded={faded}
       onOpen={open}
       onOpenEvent={(e) => (eventOpen = e)}
+      onOpenGoal={(g) => openPhases({ goal: g.id })}
       onPickDay={openDay}
       onAdd={addAt}
       {phases}

@@ -1,46 +1,69 @@
 <script lang="ts">
-    /**
-   * Goals (Plan screen): competitions and outdoor trips in one list, with a
-   * countdown to the next one - or "day N of M" while a trip is under way.
-   * Replaces the competition-only calendar; see `GoalEvent`.
+  /**
+   * The Goals section of the Phases page: competitions and outdoor trips, added and edited here. Plan shows them as gold
+   * bars on their days and Home counts down to the next one; both open this page on the goal (`focus`).
    */
+  import { onMount, untrack } from 'svelte';
   import { trainingState } from '../../lib/state.svelte';
   import type { GoalEvent, GoalKind } from '../../lib/types';
-  import { upcomingGoals, pastGoals, isOngoing, daysUntilGoal, goalLength, formatGoalDates } from '../../lib/goals/goals';
+  import { upcomingGoals, pastGoals, goalCountdown, goalEnd, formatGoalDates } from '../../lib/goals/goals';
+  import { sessionsDuringTrip } from '../../lib/goals/tripConflicts';
+  import { addDaysIso, weekIdOfIso } from '../../lib/dateUtils';
+  import { scrollBehavior } from '../../lib/motion';
   import GoalForm from './GoalForm.svelte';
   import { GOAL_STYLE } from '../../lib/planning/goalStyle';
   import NoteSheet from '../common/NoteSheet.svelte';
   import ListRow from '../common/ListRow.svelte';
   import Icon from "@iconify/svelte";
 
-  const todayIso = trainingState.todayIso;
+  let { focus, onPick }: {
+    /** Scroll here when the page opens; a goal's id also opens that goal. */
+    focus?: string | true;
+    /** A goal was opened: the page's timeline can show its day. */
+    onPick?: (goal: GoalEvent) => void;
+  } = $props();
+
+  const todayIso = $derived(trainingState.todayIso);
   const upcoming = $derived(upcomingGoals(trainingState.goals, todayIso));
   const past = $derived(pastGoals(trainingState.goals, todayIso));
   const next = $derived(upcoming[0]);
 
   let adding = $state<GoalKind | null>(null);
-  let editingId = $state<string | null>(null);
+  let editingId = $state<string | null>(untrack(() => (typeof focus === 'string' ? focus : null)));
   let noteGoal = $state<GoalEvent | null>(null);
-  let showPast = $state(false);
+  let showPast = $state(untrack(() => past.some((g) => g.id === focus)));
 
-  function headline(goal: GoalEvent): string {
-    if (isOngoing(goal, todayIso)) {
-      const day = -daysUntilGoal(goal, todayIso) + 1;
-      return goalLength(goal) > 1 ? `Day ${day} of ${goalLength(goal)} - ${goal.name}` : `Today - ${goal.name}`;
-    }
-    const days = daysUntilGoal(goal, todayIso);
-    return `${days} ${days === 1 ? 'day' : 'days'} to ${goal.name}`;
+  /** Sessions still planned on a trip's days ahead: usually gym sessions left over from before it was booked. */
+  function plannedDuring(goal: GoalEvent): number {
+    if (goal.kind !== 'trip') return 0;
+    const weeks = new Set<string>();
+    for (let day = goal.date; day <= goalEnd(goal); day = addDaysIso(day, 1)) weeks.add(weekIdOfIso(day));
+    return sessionsDuringTrip(goal, [...weeks].flatMap((id) => trainingState.getWorkoutsForWeek(id)), todayIso).length;
   }
+
+  let root = $state<HTMLElement>();
+  /** Opens a goal and brings it into view. */
+  export function open(id: string) {
+    editingId = id;
+    if (past.some((g) => g.id === id)) showPast = true;
+    requestAnimationFrame(() => root?.querySelector(`[data-goal="${CSS.escape(id)}"]`)?.scrollIntoView({ behavior: scrollBehavior(), block: 'nearest' }));
+  }
+  onMount(() => {
+    if (!focus) return;
+    const row = typeof focus === 'string' ? root?.querySelector(`[data-goal="${CSS.escape(focus)}"]`) : undefined;
+    (row ?? root)?.scrollIntoView({ behavior: 'auto', block: 'center' });
+  });
 </script>
 
 {#snippet goalRow(goal: GoalEvent)}
+  <div data-goal={goal.id}>
   {#if editingId === goal.id}
     <GoalForm {goal} kind={goal.kind} onDone={() => editingId = null} />
   {:else}
     <ListRow
       title={goal.name}
       meta={`${formatGoalDates(goal)}${goal.location ? ` · ${goal.location.name}` : ''}${goal.projects?.length ? ` · ${goal.projects.length} project${goal.projects.length === 1 ? '' : 's'}` : ''}`}
-      onclick={() => editingId = goal.id}
+      onclick={() => { editingId = goal.id; onPick?.(goal); }}
     >
       {#snippet leading()}
         <Icon icon={GOAL_STYLE[goal.kind].icon} class="text-primary text-lg shrink-0" />
@@ -52,19 +75,16 @@
         <button onclick={() => trainingState.deleteGoal(goal.id)} class="btn-icon hover:text-danger" aria-label="Delete {goal.name}"><Icon icon="ic:baseline-delete" class="text-base" /></button>
       {/snippet}
     </ListRow>
+    {@const planned = plannedDuring(goal)}
+    {#if planned > 0}<p class="text-caption text-status-caution pb-2 pl-8">{planned} session{planned === 1 ? '' : 's'} planned during it</p>{/if}
   {/if}
+  </div>
 {/snippet}
 
-<div class="card space-y-3">
-  <div class="flex items-center justify-between">
-    <div class="min-w-0">
-      <h3 class="text-section uppercase text-content-muted">Goals</h3>
-      {#if next}
-        <p class="text-caption text-content-subtle mt-0.5 truncate">{headline(next)}</p>
-      {:else}
-        <p class="text-caption text-content-subtle mt-0.5">Competitions and outdoor trips to peak for</p>
-      {/if}
-    </div>
+<section class="space-y-2 scroll-mt-20" aria-label="Goals" bind:this={root}>
+  <div class="px-1">
+    <h2 class="text-label text-content-subtle">Goals</h2>
+    <p class="text-caption text-content-subtle mt-0.5 truncate">{next ? `${next.name} ${goalCountdown(next, todayIso)}` : 'Competitions and outdoor trips to peak for'}</p>
   </div>
 
   <!-- Two labelled buttons instead of a bare + and a second choice. -->
@@ -108,7 +128,7 @@
       {/if}
     </div>
   {/if}
-</div>
+</section>
 
 {#if noteGoal}
   {@const goal = noteGoal}

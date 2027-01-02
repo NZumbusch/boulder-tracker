@@ -27,11 +27,11 @@
   import AICoachModal from './AICoachModal.svelte';
   import WeekShareImage from './WeekShareImage.svelte';
   import WeekCalendar from './WeekCalendar.svelte';
-  import PhasePlanner from './PhasePlanner.svelte';
-  import GoalsCalendar from './GoalsCalendar.svelte';
+  import { openPhases } from '../../lib/plan/phasesPage.svelte';
+  import { headerBars } from '../../lib/planning/headerBars';
+  import { GOAL_STYLE } from '../../lib/planning/goalStyle';
   import { patternForPhase, patternStyle, weekMatchesPhaseFilter } from '../../lib/planning/weekPatterns';
-  import { formatGoalDates, goalEnd } from '../../lib/goals/goals';
-  import { sessionsDuringTrip } from '../../lib/goals/tripConflicts';
+  import { coversDate, formatGoalDates } from '../../lib/goals/goals';
   import NoteSheet from '../common/NoteSheet.svelte';
   import ListRow from '../common/ListRow.svelte';
   import Segmented from '../ui/Segmented.svelte';
@@ -97,13 +97,6 @@
   let isAddingBenchmark = $state(false);
   let editingBenchmark = $state<Benchmark | null>(null);
   let showAICoach = $state(false);
-  let showBlockManager = $state(false);
-  /** A day to open the Block manager at (from the week card's phase chips); undefined = just the list. */
-  let blockManagerDate = $state<string | undefined>(undefined);
-  function openBlockManager(date?: string) {
-    blockManagerDate = date;
-    showBlockManager = true;
-  }
   let showWeekNote = $state(false);
   /**
    * Arrange mode: drag handles (and every day as a drop zone, rest days
@@ -135,18 +128,11 @@
     await trainingState.copyWeek(from, nextWeekIds(from, repeatCount));
   }
 
-  // Trips overlapping the selected week, with the sessions still planned on their days.
-  const selectedWeekTrips = $derived.by(() => {
-    const weekId = trainingState.selectedWeekId;
-    const range = weekId ? getWeekDates(weekId) : null;
-    if (!weekId || !range) return [];
-    const start = range.start.toISOString().slice(0, 10);
-    const end = range.end.toISOString().slice(0, 10);
-    const today = trainingState.todayIso;
-    const weekWorkouts = trainingState.getWorkoutsForWeek(weekId);
-    return trainingState.goals
-      .filter((g) => g.kind === 'trip' && g.date <= end && goalEnd(g) >= start)
-      .map((trip) => ({ trip, planned: sessionsDuringTrip(trip, weekWorkouts, today).length }));
+  /** The goals on the selected week's days, as bars under the day strip. */
+  const goalBars = $derived.by(() => {
+    const monday = trainingState.selectedWeekId ? weekStartDay(trainingState.selectedWeekId) : undefined;
+    if (monday === undefined) return [];
+    return headerBars(trainingState.goals, [], DAYS.map((_, i) => monday + i)).flatMap((b) => (b.kind === 'goal' ? [b] : []));
   });
   const selectedWeekNote = $derived(trainingState.selectedWeekId ? trainingState.getWeekNote(trainingState.selectedWeekId) : '');
 
@@ -182,6 +168,14 @@
     return tempWeeks;
   });
 
+  /** Each week's goals, by week id: a small gold mark in the week grid. */
+  const goalsByWeek = $derived(
+    new Map(weeks.map((w) => {
+      const days = weekDayIsos(w.id);
+      return [w.id, trainingState.goals.filter((g) => days.some((d) => coversDate(g, d)))];
+    })),
+  );
+
   const calendarWeeks = $derived(
     weeks.map((w) => ({
       id: w.id,
@@ -195,7 +189,8 @@
       // (`bg-surface-elevated/50`) with a flat mid-gray on every unassigned
       // cell. Passing `undefined` here lets that component's own fallback apply.
       color: w.phaseId ? phaseDefById.get(w.phaseId)?.color : undefined,
-      tooltip: `${formatWeekWithDates(w.id)}${phaseName(w.phaseId) ? ` - ${w.runs.length > 1 ? describeRuns(w.runs.map((r) => ({ name: r.block ? phaseName(r.block.phaseId) : undefined, from: r.from, to: r.to }))) : phaseName(w.phaseId)}` : ''}${w.hasOverlap ? ' (overlapping phases)' : ''}`,
+      tooltip: `${formatWeekWithDates(w.id)}${phaseName(w.phaseId) ? ` - ${w.runs.length > 1 ? describeRuns(w.runs.map((r) => ({ name: r.block ? phaseName(r.block.phaseId) : undefined, from: r.from, to: r.to }))) : phaseName(w.phaseId)}` : ''}${w.hasOverlap ? ' (overlapping phases)' : ''}${goalsByWeek.get(w.id)?.length ? ` · ${goalsByWeek.get(w.id)!.map((g) => g.name).join(', ')}` : ''}`,
+      hasGoal: !!goalsByWeek.get(w.id)?.length,
       hasOverlap: w.hasOverlap,
       pattern: patternOf(w.phaseId),
       dimmed: !weekMatchesPhaseFilter(w.runs.length ? w.runs.map((r) => r.block?.phaseId) : [w.phaseId], phaseFilter),
@@ -514,14 +509,14 @@
         <Segmented label="Plan view" options={PLAN_VIEWS} value={shownView} onChange={setView} />
       </div>
     {/if}
-    <button onclick={() => openBlockManager()} aria-label="Phases" class="btn-quiet ml-auto shrink-0 gap-1.5 px-2.5 text-label text-content-muted hover:text-content rounded-control hover:bg-surface-elevated/70" data-tour="plan-blocks">
+    <button onclick={() => openPhases()} aria-label="Phases" class="btn-quiet ml-auto shrink-0 gap-1.5 px-2.5 text-label text-content-muted hover:text-content rounded-control hover:bg-surface-elevated/70" data-tour="plan-blocks">
       <Icon icon="ic:baseline-view-week" class="text-lg" />Phases
     </button>
   </div>
 
   <div class="flex flex-col gap-4">
     {#if shownView === 'calendar'}
-      <PlanCalendar bind:this={calendarRef} onAdd={handleAddWorkout} onEditPhase={openBlockManager} onShowWeeks={() => setView('blocks')} />
+      <PlanCalendar bind:this={calendarRef} onAdd={handleAddWorkout} onEditPhase={(date) => openPhases({ date })} onShowWeeks={() => setView('blocks')} />
     {:else}
     <div class="flex items-start justify-between gap-2 px-1">
       <!-- The legend is also the filter: tap a phase to fade the weeks that have none of it; tap again to undo. It wraps
@@ -579,16 +574,16 @@
         <div class="flex-1 min-w-0 relative">
           <span class="text-section uppercase text-content-muted block">{selectedWeekData.isCurrent ? 'This week' : formatWeekRange(selectedWeekData.id)} <!-- This week: its dates on their own line (inline they wrapped and left a "·" leading the line); another week has its dates in the header already, so only the week number follows. -->
           {#if selectedWeekData.isCurrent}<span class="normal-case tracking-normal font-normal text-content-subtle block">{formatWeekRange(selectedWeekData.id)} · {formatWeek(selectedWeekData.id, 'short')}</span>{:else}<span class="normal-case tracking-normal font-normal text-content-subtle whitespace-nowrap">·&nbsp;{formatWeek(selectedWeekData.id, 'short')}</span>{/if}</span>
-          <!-- The phases the week holds, with their days when it is split. Tapping one opens the Block manager at that day - phases are edited there. -->
+          <!-- The phases the week holds, with their days when it is split. Tapping one opens the Phases page on that day - phases are edited there. -->
           <div class="flex items-center gap-x-3 gap-y-0.5 flex-wrap" data-tour="plan-phase">
             {#each selectedWeekPhases as part (part.block.id)}
-              <button onclick={() => openBlockManager(part.days[0])} class="tap text-left group flex items-baseline gap-1.5" aria-label="Edit the {phaseName(part.block.phaseId)} phase">
+              <button onclick={() => openPhases({ date: part.days[0] })} class="tap text-left group flex items-baseline gap-1.5" aria-label="Edit the {phaseName(part.block.phaseId)} phase">
                 {#if selectedWeekPhases.length > 1}<span class="w-2 h-2 rounded-full self-center shrink-0 {phaseColor(part.block.phaseId)}"></span>{/if}
                 <h3 class="text-title text-content group-hover:text-primary-hover transition-colors underline decoration-dotted decoration-content-subtle/50 underline-offset-4">{phaseName(part.block.phaseId) ?? part.block.name}</h3>
                 {#if selectedWeekPhases.length > 1}<span class="text-caption text-content-subtle whitespace-nowrap">{dayRangeText(weekDayIndex(part.days[0]), weekDayIndex(part.days[part.days.length - 1]))}</span>{/if}
               </button>
             {:else}
-              <button onclick={() => openBlockManager(trainingState.selectedWeekId ? weekMondayIso(trainingState.selectedWeekId) : undefined)} class="text-left group min-h-10 flex items-center">
+              <button onclick={() => openPhases({ date: trainingState.selectedWeekId ? weekMondayIso(trainingState.selectedWeekId) : undefined })} class="text-left group min-h-10 flex items-center">
                 <h3 class="text-label text-content-subtle group-hover:text-primary-hover transition-colors">No phase - tap to add</h3>
               </button>
             {/each}
@@ -703,16 +698,6 @@
         </div>
       {/if}
 
-      {#each selectedWeekTrips as { trip, planned } (trip.id)}
-        <div class="flex items-center gap-2 py-2 px-3 rounded-control bg-surface-elevated/40">
-          <Icon icon="ic:baseline-terrain" class="text-primary shrink-0" />
-          <p class="text-label text-content flex-1 min-w-0 truncate">{trip.name} <span class="text-content-subtle">· {formatGoalDates(trip)}{trip.location ? ` · ${trip.location.name}` : ''}</span></p>
-          {#if planned > 0}
-            <span class="text-caption text-status-caution shrink-0">{planned} session{planned === 1 ? '' : 's'} planned during it</span>
-          {/if}
-        </div>
-      {/each}
-
       {#if editingPlanB}
         <div class="flex items-start gap-2 p-3 rounded-control border border-primary/40 bg-primary/10">
           <Icon icon="ic:baseline-call-split" class="text-primary text-lg shrink-0 mt-0.5" />
@@ -762,6 +747,24 @@
           </button>
         {/each}
       </div>
+
+      <!-- Goals on this week's days, in the calendar's gold; square at the end where one goes on past the week. -->
+      {#if goalBars.length > 0}
+        <div class="grid grid-cols-7 gap-1 -mt-2" data-goal-bars>
+          {#each goalBars as bar (bar.goal.id)}
+            <button
+              onclick={() => openPhases({ goal: bar.goal.id })}
+              class="tap relative flex items-center min-w-0 min-h-7 px-2 text-left cal-ink cal-ink-dark"
+              style="grid-column: {bar.from + 1} / span {bar.span}; grid-row: {bar.lane + 1}"
+              aria-label="{GOAL_STYLE[bar.goal.kind].label}: {bar.goal.name}, {formatGoalDates(bar.goal)}"
+            >
+              <span class="absolute inset-0 cal-fill cal-vivid {GOAL_STYLE[bar.goal.kind].fill} {bar.startsBefore ? '' : 'rounded-l-full'} {bar.endsAfter ? '' : 'rounded-r-full'}"></span>
+              <Icon icon={GOAL_STYLE[bar.goal.kind].icon} class="relative text-sm shrink-0 {bar.span === 1 ? 'mx-auto' : 'mr-1'}" />
+              {#if bar.span > 1}<span class="relative truncate text-caption font-medium">{bar.goal.name}</span>{/if}
+            </button>
+          {/each}
+        </div>
+      {/if}
 
       <div class="space-y-2" data-tour="plan-sessions">
         <div class="flex items-center justify-between gap-2">
@@ -900,9 +903,6 @@
     </div>
   {/if}
 
-  {#if shownView !== 'calendar' || trainingState.tunableOn('plan.goalsInCalendar')}
-    <div data-tour="plan-goals"><GoalsCalendar /></div>
-  {/if}
 </div>
 
 {#if sharingWeek && trainingState.selectedWeekId}
@@ -915,10 +915,6 @@
 
 {#if planBSettings}
   <PlanBSheet alt={planBSettings.alt} occurrence={planBSettings.key} onClose={() => planBSettings = null} />
-{/if}
-
-{#if showBlockManager}
-  <PhasePlanner onClose={() => showBlockManager = false} focusDate={blockManagerDate} />
 {/if}
 
 {#if showWeekNote && trainingState.selectedWeekId}

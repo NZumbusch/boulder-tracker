@@ -71,6 +71,13 @@ async function askOpen(c, call) {
 const closeN = async (c, n = 2) => { for (let i = 0; i < n; i++) await c.close(); };
 const clickSession = (c) => c.click('Board Session', { exact: false });
 
+/** The Phases page, scrolled to its goals. */
+async function goals(c) {
+  await plan(c);
+  await c.ev(`import('/src/lib/plan/phasesPage.svelte.ts').then((m) => { m.openPhases({ goal: true }); })`);
+  await sleep(1200);
+}
+
 export const screens = [
   // Weeks (block) view
   { id: 'plan-weeks', area: 'plan', pages: 3, setup: (c) => plan(c) },
@@ -78,12 +85,12 @@ export const screens = [
   { id: 'plan-week-actions', area: 'plan', pages: 2, setup: async (c) => { await plan(c); await c.click('Week actions'); await sleep(400); }, teardown: async () => {} },
   { id: 'plan-week-share', area: 'plan', pages: 2, setup: async (c) => { await plan(c); await c.click('Week actions'); await c.click('Share this week as an image', { exact: false }); await sleep(1200); }, teardown: (c) => closeN(c, 1) },
   { id: 'plan-week-note', area: 'plan', setup: async (c) => { await plan(c); await c.click('Add a week note'); await sleep(500); } },
-  // Goals (bottom of the Weeks view)
-  { id: 'plan-goals', area: 'plan', pages: 3, setup: async (c) => { await plan(c); await c.scrollTo(1); await sleep(300); } },
-  { id: 'plan-goal-form-new', area: 'plan', pages: 2, setup: async (c) => { await plan(c); await c.click('Add competition', { exact: false }); await sleep(500); await c.scrollTo(1); await sleep(300); } },
-  { id: 'plan-goal-form-trip', area: 'plan', pages: 2, setup: async (c) => { await plan(c); await c.click('Add outdoor trip', { exact: false }); await sleep(500); await c.scrollTo(1); await sleep(300); } },
-  { id: 'plan-goal-form-edit', area: 'plan', pages: 2, setup: async (c) => { await plan(c); if (!(await c.click('Fontainebleau', { exact: false }))) throw new Error('no goal row'); await sleep(600); await c.scrollTo(1); await sleep(300); } },
-  { id: 'plan-goals-empty', area: 'plan', pages: 2, setup: async (c) => { await seed(c, EMPTY); await plan(c); await c.scrollTo(1); await sleep(300); }, teardown: restore },
+  // Goals (on the Phases page; bars in the Weeks view)
+  { id: 'plan-goals', area: 'plan', pages: 2, setup: (c) => goals(c) },
+  { id: 'plan-goal-form-new', area: 'plan', pages: 2, setup: async (c) => { await goals(c); await c.click('Add competition', { exact: false }); await sleep(500); } },
+  { id: 'plan-goal-form-trip', area: 'plan', pages: 2, setup: async (c) => { await goals(c); await c.click('Add outdoor trip', { exact: false }); await sleep(500); } },
+  { id: 'plan-goal-form-edit', area: 'plan', pages: 2, setup: async (c) => { await goals(c); if (!(await c.click('Fontainebleau', { exact: false }))) throw new Error('no goal row'); await sleep(600); } },
+  { id: 'plan-goals-empty', area: 'plan', pages: 2, setup: async (c) => { await seed(c, EMPTY); await goals(c); }, teardown: restore },
 
   // Calendar views
   { id: 'plan-cal-week-grid', area: 'plan', pages: 2, setup: async (c) => { await setTunables(c, { 'plan.weekAgenda': false, 'plan.weekListOnPhone': false }); await plan(c, { view: 'calendar', mode: 'week' }); }, teardown: resetTunables },

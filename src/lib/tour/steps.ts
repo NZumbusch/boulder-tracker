@@ -96,20 +96,14 @@ export const TOUR_STEPS: TourStep[] = ([
   {
     view: "plan",
     target: "plan-blocks",
-    title: "Phases",
-    body: "A timeline of every phase. Tap one, then drag its ends to change the days, or split it, move it with everything after it, or repeat a cycle such as three weeks Strength then a Deload week. Days with no phase are listed so you can fill them.",
+    title: "Phases and goals",
+    body: "A timeline of every phase, and the competitions and outdoor trips they lead up to. Tap one, then drag its ends to change the days, or split it, move it with everything after it, or repeat a cycle such as three weeks Strength then a Deload week. Days with no phase are listed so you can fill them. Goals are added here; Plan shows them in gold on their days and Home counts down to the next one.",
   },
   {
     view: "plan",
     target: "plan-ai",
     title: "AI coach",
     body: "Copies a prompt with your plan and history for ChatGPT, Claude or Gemini. Paste the reply back and you get a list of changes to tick through - phases, weeks, Plan Bs, circuits. Nothing is sent anywhere by the app itself.",
-  },
-  {
-    view: "plan",
-    target: "plan-goals",
-    title: "Goals",
-    body: "Competitions and outdoor trips you're training for, with projects for a trip. Home counts down to the next one.",
   },
   {
     view: "add",

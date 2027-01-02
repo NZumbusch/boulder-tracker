@@ -17,6 +17,7 @@
   import AcwrSheet from './components/dashboard/home/AcwrSheet.svelte';
   import AskAboutSheet from './components/plan/AskAboutSheet.svelte';
   import BlockReviewSheet from './components/analytics/BlockReviewSheet.svelte';
+  import { phasesPage } from './lib/plan/phasesPage.svelte';
   import TaperSheet from './components/dashboard/home/TaperSheet.svelte';
   import ExerciseProgressSheet from './components/analytics/ExerciseProgressSheet.svelte';
   import Welcome from './components/onboarding/Welcome.svelte';
@@ -335,6 +336,12 @@
   <AskAboutSheet />
   <BlockReviewSheet />
   <TaperSheet />
+  <!-- The Phases page opens over whatever screen asked for it (Plan, Home's next goal). -->
+  {#if phasesPage.at}
+    {#await import('./components/plan/PhasePlanner.svelte') then { default: PhasePlanner }}
+      {#if phasesPage.at}<PhasePlanner onClose={() => (phasesPage.at = null)} focusDate={phasesPage.at.date} focusGoal={phasesPage.at.goal} />{/if}
+    {/await}
+  {/if}
   <ExerciseProgressSheet />
   <TourOverlay />
   <WhatsNewSheet />

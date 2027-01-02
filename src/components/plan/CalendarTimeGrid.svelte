@@ -10,7 +10,7 @@
   import { layoutDay, visibleHours, exerciseLines, dayNameOf, weekIdOfDayIndex, DEFAULT_EVENT_COLOR, type CalendarSession } from '../../lib/planning/calendarEvents';
   import { GOAL_STYLE } from '../../lib/planning/goalStyle';
   import type { DeviceEvent } from '../../lib/calendar/deviceEvents';
-  import type { AnalyticsCategory, ExerciseTypeDef } from '../../lib/types';
+  import type { AnalyticsCategory, ExerciseTypeDef, GoalEvent } from '../../lib/types';
   import { exerciseSegments } from '../../lib/planning/sessionColors';
   import { clampZoom, pinchZoom, wheelZoom, scrollAfterZoom, showsExercises } from '../../lib/planning/calendarZoom';
   import type { PhaseMark } from '../../lib/planning/phaseStrip';
@@ -36,6 +36,7 @@
     isFaded,
     onOpen,
     onOpenEvent,
+    onOpenGoal,
     onPickDay,
     onAdd,
     phases = new Map(),
@@ -59,6 +60,8 @@
     isFaded: (s: CalendarSession) => boolean;
     onOpen: (s: CalendarSession, siblings: CalendarSession[]) => void;
     onOpenEvent?: (e: DeviceEvent) => void;
+    /** A trip's or competition's bar was tapped. */
+    onOpenGoal?: (g: GoalEvent) => void;
     onPickDay?: (day: number) => void;
     /** A tap on an empty stretch of a day: the day and the time (minutes after midnight, to the half hour). */
     onAdd?: (day: number, startMin: number) => void;
@@ -380,11 +383,11 @@
         {@const edges = `${bar.startsBefore ? 'rounded-l-none' : 'rounded-l-control'} ${bar.endsAfter ? 'rounded-r-none' : 'rounded-r-control'}`}
         {@const place = `grid-column: ${bar.from + 1} / span ${bar.span}; grid-row: ${bar.lane + 1}`}
         {#if bar.kind === 'goal'}
-          <div class="relative overflow-hidden flex items-center gap-1 min-w-0 mx-px px-1.5 py-0.5 cal-ink cal-ink-dark {edges}" style={place} title={bar.goal.name}>
+          <button onclick={() => onOpenGoal?.(bar.goal)} class="relative overflow-hidden flex items-center gap-1 min-w-0 mx-px px-1.5 py-0.5 text-left cal-ink cal-ink-dark {edges}" style={place} title={bar.goal.name}>
             <span class="absolute inset-0 cal-fill cal-vivid {GOAL_STYLE[bar.goal.kind].fill}"></span>
             <Icon icon={GOAL_STYLE[bar.goal.kind].icon} class="relative text-xs shrink-0" />
             <span class="relative truncate {showMeta ? 'text-label' : 'text-caption leading-tight'}">{bar.goal.name}</span>
-          </div>
+          </button>
         {:else}
           <button onclick={() => onOpenEvent?.(bar.event)} class="relative overflow-hidden flex items-center min-w-0 mx-px px-1.5 py-0.5 text-left cal-ink cal-ink-dark cal-edge {edges}" style="{place}; --cal-edge: {eventColor(bar.event)}" title={bar.event.title}>
             <span class="absolute inset-0 cal-fill cal-pastel" style="background: {paleEvent(eventColor(bar.event))}"></span>

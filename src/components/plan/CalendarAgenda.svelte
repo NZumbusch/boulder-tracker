@@ -30,6 +30,7 @@
     isFaded,
     onOpen,
     onOpenEvent,
+    onOpenGoal,
     phases = new Map(),
     phaseNames = false,
     goals = new Map(),
@@ -48,6 +49,8 @@
     onOpen: (s: CalendarSession, siblings: CalendarSession[]) => void;
     /** A phone-calendar event was tapped. */
     onOpenEvent?: (e: DeviceEvent) => void;
+    /** A trip or competition was tapped. */
+    onOpenGoal?: (g: GoalEvent) => void;
     /** The phase on each day, drawn as a bar down the row's edge (empty = off). */
     phases?: Map<number, PhaseMark>;
     phaseNames?: boolean;
@@ -89,9 +92,9 @@
       <div class="flex-1 min-w-0 space-y-2">
         {#if phaseNames && startsHere}<p class="text-caption text-content-subtle">{mark?.name}</p>{/if}
         {#each goals.get(day) ?? [] as g (g.id)}
-          <p class="relative overflow-hidden flex items-center gap-1.5 rounded-control px-3 py-1.5 text-label cal-ink cal-ink-dark"><span class="absolute inset-0 cal-fill cal-vivid {GOAL_STYLE[g.kind].fill}"></span>
+          <button onclick={() => onOpenGoal?.(g)} class="tap relative overflow-hidden w-full text-left flex items-center gap-1.5 rounded-control px-3 py-1.5 text-label cal-ink cal-ink-dark"><span class="absolute inset-0 cal-fill cal-vivid {GOAL_STYLE[g.kind].fill}"></span>
             <Icon icon={GOAL_STYLE[g.kind].icon} class="relative text-base" /><span class="relative">{g.name}</span>
-          </p>
+          </button>
         {/each}
         {#each agenda as item, i (item.kind === 'session' ? item.session.workout.id : `${item.event.id}:${i}`)}
           {#if item.kind === 'session'}

@@ -3,7 +3,9 @@
   import { trainingState } from '../../../lib/state.svelte';
   import type { HomeData } from './homeData.svelte';
   import type { GoalEvent, TripProject } from '../../../lib/types';
-  import { goalLength, formatGoalDates, coversDate } from '../../../lib/goals/goals';
+  import { formatGoalDates, goalCountdown, coversDate } from '../../../lib/goals/goals';
+  import { GOAL_STYLE } from '../../../lib/planning/goalStyle';
+  import { openPhases } from '../../../lib/plan/phasesPage.svelte';
   import { tripSummary, resolveCandidate } from '../../../lib/goals/projects';
   import { taperHint } from '../../../lib/planning/blockOutlook';
   import { describeWeatherCode } from '../../../lib/weather/codes';
@@ -44,27 +46,17 @@
 </script>
 
 <div class="card space-y-3">
-  <SectionHeader label="Next Goal"
+  <SectionHeader label={nextGoal ? `Next goal · ${goalCountdown(nextGoal, todayIso)}` : 'Next goal'}
   note={nextGoal && trainingState.homeDetails['competition.note'] ? { has: !!nextGoal.notes, open: () => goalNoteOpen = true, what: nextGoal.kind === 'trip' ? 'trip' : 'competition' } : undefined} />
   {#if nextGoal && daysUntilCompetition !== undefined}
-    {@const length = goalLength(nextGoal)}
-    <div class="flex items-center gap-4">
-      <div class="text-center shrink-0 px-2">
-        {#if nextGoalOngoing && length > 1}
-          <p class="text-display text-primary tabular-nums leading-none">{-daysUntilCompetition + 1}</p>
-          <p class="text-caption text-content-subtle mt-1">of {length} days</p>
-        {:else}
-          <p class="text-display text-primary tabular-nums leading-none">{Math.max(0, daysUntilCompetition)}</p>
-          <p class="text-caption text-content-subtle uppercase mt-1">{daysUntilCompetition === 1 ? 'day' : 'days'}</p>
-        {/if}
-      </div>
-      <div class="min-w-0 border-l border-border-strong/50 pl-4">
-        <p class="text-body font-bold text-content truncate">{nextGoal.name}</p>
-        <p class="text-caption text-content-subtle truncate">
-          {nextGoalOngoing && length === 1 ? 'Today' : formatGoalDates(nextGoal)}{nextGoal.location ? ` · ${nextGoal.location.name}` : ''}
-        </p>
-      </div>
-    </div>
+    <button onclick={() => openPhases({ goal: nextGoal.id })} class="tap w-full flex items-center gap-3 text-left group">
+      <Icon icon={GOAL_STYLE[nextGoal.kind].icon} class="text-xl text-primary shrink-0" />
+      <span class="min-w-0 flex-1">
+        <span class="block text-body font-bold text-content truncate group-hover:text-primary transition-colors">{nextGoal.name}</span>
+        <span class="block text-caption text-content-subtle truncate">{formatGoalDates(nextGoal)}{nextGoal.location ? ` · ${nextGoal.location.name}` : ''}</span>
+      </span>
+      <Icon icon="ic:baseline-chevron-right" class="text-xl text-content-subtle shrink-0" />
+    </button>
     {#if nextGoal.kind === 'trip' && nextTripSummary}
       {#if nextGoalOngoing && nextTripSummary.sends.length > 0}
         <p class="text-caption text-content-muted flex items-center gap-1.5">
@@ -130,7 +122,7 @@
   {:else}
     <div class="flex items-center justify-between gap-3">
       <p class="text-caption text-content-subtle">No competition or trip coming up.</p>
-      <button onclick={() => trainingState.navigate('plan')} class="btn btn-secondary shrink-0">Add a goal in Plan</button>
+      <button onclick={() => openPhases({ goal: true })} class="btn btn-secondary shrink-0">Add a goal</button>
     </div>
   {/if}
 </div>

@@ -4,8 +4,9 @@
    * its days, drag the body to move it), what is wrong with the plan (days with no phase, blocks sharing days), the
    * operations that used to take several edits - split, shift a block and everything after it, repeat a cycle - and
    * the full list. A phase is a range of days; placing one over days another block of the same priority has trims
-   * that block (`placeBlock`), and the page says so before and after. Opened from the Plan; `focusDate` brings a day
-   * into view and selects the phase on it (or offers to start one there).
+   * that block (`placeBlock`), and the page says so before and after. The goals the phases lead up to are added and
+   * edited here too (`GoalsSection`), and marked on the timeline. Opened with `openPhases` (lib/plan/phasesPage);
+   * `focusDate` brings a day into view and selects the phase on it (or offers to start one there), `focusGoal` a goal.
    */
   import { onMount, untrack } from 'svelte';
   import Icon from '@iconify/svelte';
@@ -16,6 +17,7 @@
   import OverflowMenu, { type OverflowItem } from '../ui/OverflowMenu.svelte';
   import InfoButton from '../common/InfoButton.svelte';
   import PhaseTimeline from './PhaseTimeline.svelte';
+  import GoalsSection from './GoalsSection.svelte';
   import { trainingState } from '../../lib/state.svelte';
   import { generateId } from '../../lib/utils';
   import { showUndo } from '../../lib/toast.svelte';
@@ -35,7 +37,8 @@
   import { formatDay, formatDayRange } from '../../lib/format';
   import Dialog from '../ui/Dialog.svelte';
 
-  let { onClose, focusDate }: { onClose: () => void; focusDate?: string } = $props();
+  let { onClose, focusDate, focusGoal }: { onClose: () => void; focusDate?: string; focusGoal?: string | true } = $props();
+  let goalsRef = $state<{ open: (id: string) => void }>();
 
   const SCALES = { month: 18, quarter: 6, year: 2.2 } as const;
   type Scale = keyof typeof SCALES;
@@ -61,7 +64,7 @@
   /** How the selected phase went (undefined for one that has not started). */
   const review = $derived(selected ? buildBlockReview(blockInputsFrom(trainingState.insightInputs(), selected)) : undefined);
   const signedPct = (v: number) => (Math.round(v) === 0 ? 'flat' : `${v > 0 ? '+' : '−'}${Math.abs(Math.round(v))}%`);
-  let viewDate = $state<string | undefined>(untrack(() => focusDate));
+  let viewDate = $state<string | undefined>(untrack(() => focusDate ?? trainingState.goals.find((g) => g.id === focusGoal)?.date));
 
   const now = $derived(phaseOnDay(blocks, today));
   const subtitle = $derived(now ? `Now: ${now.name} · until ${shortDate(now.endDate)}` : 'Which phase runs on which days');
@@ -323,6 +326,8 @@
       onDraft={(d) => (draft = d)}
       onCommit={commitDrag}
       onPickDay={pickDay}
+      goals={trainingState.goals}
+      onPickGoal={(g) => goalsRef?.open(g.id)}
     />
 
     <!-- One line under the timeline: a hint, or - while a bar is being dragged - what the drag would do. -->
@@ -392,6 +397,8 @@
         {/each}
       </section>
     {/if}
+
+    <GoalsSection bind:this={goalsRef} focus={focusGoal} onPick={(g) => (viewDate = g.date)} />
 
     {#if blocks.length > 0}
       <section class="space-y-3" aria-label="All phases">

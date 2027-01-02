@@ -11,6 +11,7 @@
   import { tour } from '../../../lib/tour/tour.svelte';
   import { checklistState } from '../../../lib/home/checklistState.svelte';
   import { buildChecklist, type ChecklistItemId } from '../../../lib/home/starterChecklist';
+  import { openPhases } from '../../../lib/plan/phasesPage.svelte';
   import SectionHeader from './SectionHeader.svelte';
   import HabitsSheet from '../../habits/HabitsSheet.svelte';
   import { activeHabits } from '../../../lib/habits/habits';
@@ -42,7 +43,8 @@
   );
 
   function go(id: ChecklistItemId) {
-    if (id === 'plan' || id === 'goal') trainingState.navigate('plan');
+    if (id === 'plan') trainingState.navigate('plan');
+    else if (id === 'goal') openPhases({ goal: true });
     else if (id === 'session') trainingState.navigate('add');
     else if (id === 'metric') onBodyweight();
     else if (id === 'tour') void tour.start();

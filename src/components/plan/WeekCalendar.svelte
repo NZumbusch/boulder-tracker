@@ -18,6 +18,8 @@
     color?: string;
     tooltip: string;
     hasOverlap: boolean;
+    /** A competition or trip falls in the week: a small gold mark. */
+    hasGoal?: boolean;
     /** Only for a week split between phases: one coloured segment per run of days (0 = Monday ... 6 = Sunday), drawn side by side. */
     runs?: { color?: string; from: number; to: number; pattern?: string }[];
     /** Inline style of this phase's pattern (setting `plan.weekPatterns`); empty when plain or off. */
@@ -46,6 +48,7 @@
     const first = weeks[0].year, last = weeks[weeks.length - 1].year;
     return first === last ? `${first}` : `${first} to ${last}`;
   });
+  const anyGoal = $derived(weeks.some((w) => w.hasGoal));
   const anyOverlap = $derived(weeks.some((w) => w.hasOverlap));
   /** The weeks by year: each year's label sits above its cells, not on a cell (it covered the week and was cut to "202"). */
   const years = $derived.by(() => {
@@ -119,6 +122,7 @@
         <!-- Soft: the number shows on the picked week, this week, and a week under the mouse or held with a finger (the High contrast theme shows all of them, see the style below); this week also has the dot. -->
         <span class="wk-num absolute inset-0 z-10 flex items-center justify-center pointer-events-none tabular-nums text-caption leading-none {soft ? (week.color || week.runs ? 'text-white font-semibold' : 'text-content font-medium') + (shownNumber ? '' : ' opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100') : 'text-content ' + (week.isCurrent ? 'font-black underline decoration-2 underline-offset-2' : 'font-medium')}" aria-hidden="true">{weekNumber(week.id)}</span>
         {#if soft && week.isCurrent}<span class="absolute -top-1 -right-1 w-2.5 h-2.5 rounded-full bg-primary ring-2 ring-surface z-20 pointer-events-none" aria-hidden="true"></span>{/if}
+        {#if week.hasGoal}<span class="absolute {soft ? '-top-1 -left-1 w-2.5 h-2.5 ring-2' : 'top-0.5 left-0.5 w-2 h-2 ring-1'} rounded-full bg-amber-400 ring-surface z-20 pointer-events-none" aria-hidden="true"></span>{/if}
         {#if week.hasOverlap}<div class="absolute {soft ? 'bottom-1 right-1' : 'top-0.5 right-0.5'} w-1.5 h-1.5 bg-content ring-1 ring-surface rounded-full z-20" title="Two phases cover the same days this week"></div>{/if}
         <!-- `hidden` rather than `opacity-0`: an invisible element is still
              laid out, so 50 nowrap tooltips were adding scrollable empty
@@ -130,6 +134,9 @@
   </div>
   {/each}
   </div>
+  {#if anyGoal}
+    <p class="mt-2 flex items-center gap-1.5 text-caption text-content-subtle"><span class="w-2 h-2 bg-amber-400 rounded-full shrink-0" aria-hidden="true"></span>A competition or trip</p>
+  {/if}
   {#if anyOverlap}
     <p class="mt-2 flex items-center gap-1.5 text-caption text-content-subtle"><span class="w-1.5 h-1.5 bg-content ring-1 ring-surface rounded-full shrink-0" aria-hidden="true"></span>Two phases cover the same days this week</p>
   {/if}

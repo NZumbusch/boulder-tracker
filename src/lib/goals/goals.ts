@@ -44,6 +44,14 @@ export function daysUntilGoal(goal: GoalEvent, todayIso: string): number {
   return toUtcDayIndex(goal.date) - toUtcDayIndex(todayIso);
 }
 
+/** How far off a goal is: "in 12 days", "tomorrow", "today", or "day 2 of 5" while a longer one is under way. */
+export function goalCountdown(goal: GoalEvent, todayIso: string): string {
+  const days = daysUntilGoal(goal, todayIso);
+  const length = goalLength(goal);
+  if (days <= 0 && length > 1) return `day ${1 - days} of ${length}`;
+  return days <= 0 ? "today" : days === 1 ? "tomorrow" : `in ${days} days`;
+}
+
 /** "Oct 5", or "Oct 5 – Oct 12" / "Dec 27, 2026 – Jan 3, 2027" for a multi-day goal (`formatDayRange`). */
 export function formatGoalDates(goal: GoalEvent): string {
   return formatDayRange(goal.date, goalEnd(goal));

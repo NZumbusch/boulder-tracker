@@ -7,7 +7,7 @@
    * on release. Presentational: the page decides what a commit does.
    */
   import { onMount, untrack } from 'svelte';
-  import type { PhaseDef, TrainingBlock } from '../../lib/types';
+  import type { GoalEvent, PhaseDef, TrainingBlock } from '../../lib/types';
   import { addDaysIso, toUtcDayIndex } from '../../lib/dateUtils';
   import { dayIndexToIso } from '../../lib/analytics/recoverySeries';
   import { assignLanes, blockLength, dragDaysPastSlop, daysBetween, snapToWeek, DRAG_SLOP_PX } from '../../lib/planning/phaseTimeline';
@@ -15,6 +15,8 @@
   import { haptic } from '../../lib/native/haptics';
   import { swipeGuard } from '../../lib/analytics/swipe';
   import { formatMonth } from '../../lib/format';
+  import { GOAL_STYLE } from '../../lib/planning/goalStyle';
+  import { formatGoalDates, goalLength } from '../../lib/goals/goals';
 
   let {
     blocks,
@@ -28,6 +30,8 @@
     onDraft,
     onCommit,
     onPickDay,
+    goals = [],
+    onPickGoal,
   }: {
     blocks: TrainingBlock[];
     phaseDefs: PhaseDef[];
@@ -43,10 +47,14 @@
     onCommit: (id: string, start: string, end: string) => void;
     /** A tap on empty timeline (a gap or the background): the day. */
     onPickDay: (iso: string) => void;
+    /** Competitions and trips, marked in gold between the months and the phases. */
+    goals?: GoalEvent[];
+    onPickGoal?: (goal: GoalEvent) => void;
   } = $props();
 
   const LANE_H = 40;
-  const RULER_H = 28;
+  const MONTHS_H = 28;
+  const GOAL_H = 20;
   const HANDLE = 22;
 
   // The range drawn: a month before the first block (or today) to a few months after the last.
@@ -56,6 +64,9 @@
     const first = starts[0].slice(0, 8) + '01';
     return { from: toUtcDayIndex(addDaysIso(first, -31)), to: toUtcDayIndex(ends[ends.length - 1]) + 62 };
   });
+  const shownGoals = $derived(goals.filter((g) => toUtcDayIndex(g.date) >= bounds.from && toUtcDayIndex(g.date) <= bounds.to));
+  /** Where the phases start: below the months, and below the goals when there are any. */
+  const RULER_H = $derived(MONTHS_H + (shownGoals.length > 0 ? GOAL_H : 0));
   const totalDays = $derived(bounds.to - bounds.from + 1);
   const width = $derived(totalDays * pxPerDay);
   const xOf = (iso: string) => (toUtcDayIndex(iso) - bounds.from) * pxPerDay;
@@ -209,6 +220,18 @@
     <!-- Today -->
     <span class="absolute top-[22px] bottom-0 w-px bg-danger/70 pointer-events-none z-[1]" style="left: {todayX}px"></span>
     <span class="absolute top-[19px] w-1.5 h-1.5 -ml-[2.5px] rounded-full bg-danger pointer-events-none z-[1]" style="left: {todayX}px"></span>
+
+    <!-- Goals: gold on their days, never narrower than a mark you can see -->
+    {#each shownGoals as g (g.id)}
+      {@const w = Math.max(14, goalLength(g) * pxPerDay)}
+      <button
+        onclick={(e) => { e.stopPropagation(); onPickGoal?.(g); }}
+        class="absolute z-[1] rounded-full overflow-hidden flex items-center cal-ink cal-ink-dark"
+        style="left: {xOf(g.date)}px; width: {w}px; top: {MONTHS_H}px; height: {GOAL_H - 6}px"
+        aria-label="{g.name}, {formatGoalDates(g)}"
+        title={g.name}
+      ><span class="absolute inset-0 cal-fill cal-vivid {GOAL_STYLE[g.kind].fill}"></span><span class="relative truncate px-1.5 text-caption leading-none">{#if w >= 60}{g.name}{/if}</span></button>
+    {/each}
 
     <!-- Days inside the plan that have no phase -->
     {#each gaps as g (g.from)}

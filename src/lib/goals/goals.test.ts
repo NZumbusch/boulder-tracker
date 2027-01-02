@@ -1,6 +1,6 @@
 import { describe, it, expect } from "vitest";
 import type { GoalEvent } from "../types";
-import { coversDate, daysUntilGoal, goalEnd, goalLength, isOngoing, pastGoals, tripInForecast, upcomingGoals } from "./goals";
+import { coversDate, daysUntilGoal, goalCountdown, goalEnd, goalLength, isOngoing, pastGoals, tripInForecast, upcomingGoals } from "./goals";
 
 const comp: GoalEvent = { id: "c", kind: "competition", name: "League", date: "2026-11-02" };
 const trip: GoalEvent = { id: "t", kind: "trip", name: "Font", date: "2026-10-05", endDate: "2026-10-12" };
@@ -52,5 +52,20 @@ describe("tripInForecast", () => {
     expect(tripInForecast([located, comp], "2026-09-29")?.id).toBe("t");
     expect(tripInForecast([located], "2026-10-10")?.id).toBe("t");
     expect(tripInForecast([trip], "2026-10-01")).toBeUndefined(); // no location
+  });
+});
+
+describe("goalCountdown", () => {
+  const comp: GoalEvent = { id: "c", kind: "competition", name: "Comp", date: "2026-10-05" };
+  const trip: GoalEvent = { id: "t", kind: "trip", name: "Trip", date: "2026-10-05", endDate: "2026-10-09" };
+  it("counts down, then says today", () => {
+    expect(goalCountdown(comp, "2026-09-23")).toBe("in 12 days");
+    expect(goalCountdown(comp, "2026-10-04")).toBe("tomorrow");
+    expect(goalCountdown(comp, "2026-10-05")).toBe("today");
+  });
+  it("counts the days of a trip under way", () => {
+    expect(goalCountdown(trip, "2026-10-05")).toBe("day 1 of 5");
+    expect(goalCountdown(trip, "2026-10-06")).toBe("day 2 of 5");
+    expect(goalCountdown(trip, "2026-10-04")).toBe("tomorrow");
   });
 });

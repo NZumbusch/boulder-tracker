@@ -90,6 +90,29 @@ ok(!!(await app.startLiveSession()), 'a session runs'); await S('s.sessionStore.
 ok(await has('[data-tour="fab-add"]'), 'with a session running, Plan keeps a +');
 await app.go('home'); ok(!(await has('[data-tour="fab-add"]')), 'and Home has none');
 
+// --- 3.3 goals: bars in Plan, added and edited on the Phases page ---
+await S('s.discardSession()').catch(() => {}); await sleep(600);
+await S(`const { weekDayIsos } = await import('/src/lib/dateUtils.ts'); const d = weekDayIsos(s.currentWeekId); for (const g of [...s.goals]) await s.planningStore.deleteGoal(g.id);
+  await s.saveGoal({ id: 'e2e-trip', kind: 'trip', name: 'Trip with a long name', date: d[2], endDate: d[6], projects: [] });
+  await s.saveGoal({ id: 'e2e-comp', kind: 'competition', name: 'City Comp', date: d[3] }); s.selectedWeekId = s.currentWeekId`);
+for (const width of [360, 400]) {
+  await app.resize(width, 860); await app.go('home'); await app.go('plan', 1400); await app.click('Weeks');
+  ok(await ev(`document.querySelectorAll('[data-goal-bars] button').length`) >= 2, `${width}: a bar per goal under the day strip`);
+  ok(await ev(`(()=>{const b=document.querySelector('[data-goal-bars] [aria-label*="Trip with a long name"]').getBoundingClientRect(); const c=[...document.querySelectorAll('button')].filter(x=>/^(Wednes|Sun)day:/.test(x.getAttribute('aria-label')||'')).map(x=>x.getBoundingClientRect()); return Math.abs(b.left-c[0].left)<2&&Math.abs(b.right-c[1].right)<2&&b.top>=c[0].bottom-10})()`), `${width}: the trip's bar spans Wednesday to Sunday`);
+  ok(!(await overflow()), `${width}: no sideways scroll with goals`);
+}
+ok(await ev(`!!document.querySelector('.week-cell[aria-label*="City Comp"] .bg-amber-400')`), 'the week grid marks the week');
+ok(!(await ev(`/Add competition/.test(document.querySelector('main')?.innerText ?? document.body.innerText)`)), 'the Goals card has left Plan');
+await ev(`document.querySelector('[data-goal-bars] [aria-label*="City Comp"]').click()`); await sleep(1500);
+const inView = (id) => ev(`(()=>{const r=document.querySelector('[data-phase-planner] [data-goal="${id}"]')?.getBoundingClientRect(); return !!r&&r.top<innerHeight&&r.bottom>0})()`);
+ok(await inView('e2e-comp') && await ev(`[...document.querySelectorAll('[data-goal="e2e-comp"] input')].some(i=>i.value==='City Comp')`), 'tapping a bar opens that goal on the Phases page');
+await app.click('Back', 800);
+await app.click('Calendar'); await ev(`[...document.querySelectorAll('[aria-label="Calendar view"] button')].find(b=>/Week/.test(b.textContent))?.click()`); await sleep(900);
+ok(await ev(`(()=>{const b=[...document.querySelectorAll('button')].find(b=>/City Comp/.test(b.title||b.textContent)); b?.click(); return !!b})()`), 'the calendar draws the goal as a button'); await sleep(1300);
+ok(await inView('e2e-comp'), 'and it opens the goal too'); await app.click('Back', 800); await app.click('Weeks');
+await app.go('home', 1200);
+ok(await ev(`/next goal · (today|tomorrow|in \\d+ days|day \\d+ of \\d+)/i.test(document.body.innerText)`), 'Home counts down in the card title');
+
 ok(app.errors.filter((e) => e.startsWith('EXC')).length === 0, `no page errors ${app.errors.filter((e) => e.startsWith('EXC')).join(' | ')}`);
 console.log(`${passes} passed, ${fails.length} failed`);
 app.close();
