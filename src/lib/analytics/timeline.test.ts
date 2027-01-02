@@ -75,4 +75,8 @@ describe("painIssueRows", () => {
       ["old", 0, 4, false, true, 1],
     ]);
   });
+  it("names a row by the issue's short name when it has one (2.19)", () => {
+    const rows = painIssueRows([{ id: "h", bodyPart: "Hip - During a rock over, left side", shortName: " Hip ", startDate: "2026-09-10" }, issues[1]], logs, d("2026-09-01"), d("2026-09-30"), d("2026-09-29"));
+    expect(rows.map((r) => [r.label, r.bodyPart])).toEqual([["A2", "A2"], ["Hip", "Hip - During a rock over, left side"]]);
+  });
 });

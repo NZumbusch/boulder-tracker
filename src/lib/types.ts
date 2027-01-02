@@ -955,6 +955,8 @@ export interface PainIssue {
   id: string;
   /** What it's called everywhere - built from region/side/detail, or typed freely. */
   bodyPart: string;
+  /** Optional: a short label for narrow places (the Pain timeline's row names); `bodyPart` elsewhere. See `issueLabel`. */
+  shortName?: string;
   region?: PainRegion;
   side?: PainSide;
   /** "ring A2", "medial epicondyle" - free text within the region. */

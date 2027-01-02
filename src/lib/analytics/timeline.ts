@@ -89,6 +89,8 @@ export function painRows(painLogs: PainLog[], firstDay: number, lastDay: number)
 export interface PainIssueRow {
   issueId: string;
   bodyPart: string;
+  /** The row's name: the issue's short name when it has one (2.19 of docs/ux-overhaul-plan.md). */
+  label: string;
   /** The stretch of the window the issue covers. */
   fromDay: number;
   toDay: number;
@@ -115,7 +117,7 @@ export function painIssueRows(issues: PainIssue[], logs: PainLog[], firstDay: nu
       .map((l) => ({ id: l.id, day: toUtcDayIndex(l.date), severity: l.severity, notes: l.notes }))
       .filter((p) => p.day >= firstDay && p.day <= lastDay)
       .sort((a, b) => a.day - b.day);
-    rows.push({ issueId: issue.id, bodyPart: issue.bodyPart, fromDay: Math.max(start, firstDay), toDay: Math.min(end, lastDay), open: !issue.endDate, estimated: !!issue.endEstimated, points });
+    rows.push({ issueId: issue.id, bodyPart: issue.bodyPart, label: issue.shortName?.trim() || issue.bodyPart, fromDay: Math.max(start, firstDay), toDay: Math.min(end, lastDay), open: !issue.endDate, estimated: !!issue.endEstimated, points });
   }
   return rows.sort((a, b) => Number(b.open) - Number(a.open) || b.fromDay - a.fromDay);
 }

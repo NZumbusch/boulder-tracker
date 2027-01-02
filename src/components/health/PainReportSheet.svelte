@@ -36,6 +36,8 @@
   let side = $state<PainSide | undefined>(editing?.side);
   let detail = $state(editing?.detail ?? '');
   let name = $state(editing?.bodyPart ?? '');
+  /** Optional short label for the Pain timeline, where a long name is cut (2.19). */
+  let shortName = $state(editing?.shortName ?? '');
   /** The name was typed by hand - stop rebuilding it from region/side/detail. */
   let nameTouched = $state(!!editing && !editing.region);
   let startDate = $state(editing?.startDate ?? trainingState.todayIso);
@@ -79,7 +81,7 @@
   );
 
   // Closing with something filled in asks first: a stray tap on the scrim should not lose a form.
-  const signature = () => JSON.stringify([region, side, detail, name, startDate, endDate, severity, kinds, timing, notes, checkInNote, triggerTypeId, watch]);
+  const signature = () => JSON.stringify([region, side, detail, name, shortName, startDate, endDate, severity, kinds, timing, notes, checkInNote, triggerTypeId, watch]);
   let baseline = $state<string | null>(null);
   // Taken once the first effects have settled (the name and the watch list are derived from the region on mount).
   onMount(() => { void tick().then(() => (baseline = signature())); });
@@ -90,6 +92,7 @@
     const base: PainIssue = {
       id: editing?.id ?? generateId(),
       bodyPart: name.trim(),
+      ...(shortName.trim() ? { shortName: shortName.trim() } : {}),
       ...(region ? { region } : {}),
       ...(side ? { side } : {}),
       ...(detail.trim() ? { detail: detail.trim() } : {}),
@@ -144,6 +147,10 @@
         <label class="block space-y-1">
           <span class="text-caption text-content-subtle">Name (built from the above; change it if you like)</span>
           <input bind:value={name} oninput={() => nameTouched = true} placeholder="e.g. Left ring finger A2" enterkeyhint="next" class="field" />
+        </label>
+        <label class="block space-y-1">
+          <span class="text-caption text-content-subtle">Short name for charts (optional)</span>
+          <input bind:value={shortName} maxlength="16" placeholder="e.g. L ring A2" enterkeyhint="next" class="field" />
         </label>
       </div>
 

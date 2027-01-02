@@ -67,7 +67,7 @@
       {/if}
       {#each rows as row (row.issueId)}
         <div class="flex items-center gap-2">
-          <button onclick={() => openPainIssue(row.issueId)} class="tap w-20 shrink-0 text-left text-caption text-content-muted hover:text-primary leading-tight min-h-6 flex items-center"><span class="line-clamp-2 break-words">{row.bodyPart}</span></button>
+          <button onclick={() => openPainIssue(row.issueId)} class="tap w-24 shrink-0 text-left text-caption text-content-muted hover:text-primary leading-tight min-h-6 flex items-center" title={row.bodyPart} aria-label={row.bodyPart}><span class="line-clamp-2 break-words hyphens-auto">{row.label}</span></button>
           <div class="flex-1 min-w-0 h-6 relative">
             <div class="absolute inset-x-0 top-1/2 border-t border-border"></div>
             <!-- The issue's stretch: solid while it lasted, fading out while
