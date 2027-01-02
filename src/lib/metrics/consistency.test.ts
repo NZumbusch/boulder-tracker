@@ -1,0 +1,112 @@
+import { describe, it, expect, beforeEach } from 'vitest';
+import type { ExerciseSlot, Workout } from '../types';
+import { toUtcDayIndex } from '../dateUtils';
+import { doneShare as metricsDoneShare, countOutcomes as metricsCounts, weekFacts, type MetricsContext } from './facts';
+import { buildWeekRecap, planProgress } from '../planning/weekRecap';
+import { blockLoadTrend } from '../planning/blockOutlook';
+import { buildWeeklyHistory } from '../analytics/weekSummary';
+import { calculateWeeklyLoad } from '../analytics/loadAnalytics';
+import { windowStats } from '../analytics/windowSummary';
+import { countOutcomes as adherenceCounts, doneShare as adherenceDoneShare } from '../analytics/adherence';
+import { setDoneByImport } from '../planning/doneByImport.svelte';
+import { weekDayStrip } from '../planning/weekStatus';
+
+/*
+ * One week, every screen's number for it from the functions those screens read, against `weekFacts` (§3 and item
+ * 0.3 of docs/ux-overhaul-plan.md). What already agrees is asserted; what does not yet is `it.fails`, named after the
+ * stage 1 item that switches that screen to the metrics layer - when the item lands the test starts passing, `it.fails`
+ * turns red, and it becomes a plain `it`. Screens that compute in the component (the Plan list, History, the session
+ * viewer) join when stage 1 gives them a lib function; they are listed as todos so the gap stays visible.
+ */
+
+// The week: Mon 9 - Sun 15 Nov 2026, looked at on Thursday the 12th.
+const WEEK = '2026-W46';
+const PREV = '2026-W45';
+const TODAY = '2026-11-12';
+const slot = (over: Partial<ExerciseSlot> = {}): ExerciseSlot =>
+  ({ id: Math.random().toString(36).slice(2), typeId: 'boulder', prescribed: { duration: 60, plannedLoad: 5 }, logged: { duration: 60 }, ...over }) as ExerciseSlot;
+const w = (over: Partial<Workout>): Workout =>
+  ({ id: Math.random().toString(36).slice(2), notes: 'Session', weekId: WEEK, exercises: [slot()], status: 'planned', date: null, loadFactor: 0, plannedDuration: 90, ...over }) as Workout;
+
+const week: Workout[] = [
+  w({ id: 'mon', dayOfWeek: 'Monday', status: 'completed', date: '2026-11-09T18:00:00', actualDuration: 95, sessionRpe: 7, loadFactor: 665 }),
+  // Rated before session RPE: the old formula's number.
+  w({ id: 'tue', dayOfWeek: 'Tuesday', status: 'completed', date: '2026-11-10T18:00:00', actualDuration: 80, loadFactor: 910, fingers: 7, core: 5, systemic: 6 }),
+  w({ id: 'wed', dayOfWeek: 'Wednesday', exercises: [slot({ logged: undefined })] }), // missed
+  w({ id: 'wed2', dayOfWeek: 'Wednesday', exercises: [slot({ skipped: true, logged: undefined })] }), // skipped
+  w({ id: 'run', dayOfWeek: 'Tuesday', plannedDuration: 45, exercises: [slot({ logged: undefined })] }), // an imported run took its place
+  w({ id: 'sat', dayOfWeek: 'Saturday', exercises: [slot({ logged: undefined })] }), // upcoming
+];
+const prevWeek: Workout[] = [w({ id: 'p1', weekId: PREV, dayOfWeek: 'Monday', status: 'completed', date: '2026-11-02T18:00:00', actualDuration: 60, sessionRpe: 6, loadFactor: 360 })];
+
+const doneByImport = new Set(['run']);
+const ctx: MetricsContext = { today: toUtcDayIndex(TODAY), doneByImport, learned: new Map(), phases: [] };
+const facts = weekFacts(WEEK, week, ctx);
+const asOf = new Date(2026, 10, 12, 12);
+
+describe('one week, the same numbers everywhere', () => {
+  beforeEach(() => setDoneByImport(doneByImport));
+
+  it('Home, This week / Recap: load and minutes done', () => {
+    const recap = buildWeekRecap({ weekId: WEEK, workouts: week, prevWorkouts: prevWeek, ascents: [], painLogs: [], exerciseTypes: [], analyticsCategories: [], asOf });
+    expect(recap.load).toBe(facts.load.done);
+    expect(recap.minutes).toBe(facts.minutes.done);
+  });
+
+  it('Home, This week / Recap: done, missed, skipped and the total', () => {
+    const recap = buildWeekRecap({ weekId: WEEK, workouts: week, prevWorkouts: prevWeek, ascents: [], painLogs: [], exerciseTypes: [], analyticsCategories: [], asOf });
+    expect({ done: recap.done, missed: recap.missed, skipped: recap.skipped, total: recap.planned }).toEqual({
+      done: facts.counts.done,
+      missed: facts.counts.missed,
+      skipped: facts.counts.skipped,
+      total: facts.counts.total,
+    });
+  });
+
+  it('Home, This week: the day strip says what the sessions say', () => {
+    const strip = weekDayStrip(week, 'Thursday');
+    const byDay = (dayName: string) => strip.find((c) => c.day === dayName)!.status;
+    expect(byDay('Monday')).toBe('done');
+    expect(byDay('Tuesday')).toBe('done');
+    expect(byDay('Saturday')).toBe('planned');
+  });
+
+  it('Home, Phase card: the planned load of each week', () => {
+    expect(blockLoadTrend([WEEK], () => week)[0].planned).toBe(facts.load.planned);
+  });
+
+  it.fails('Home, Phase card: the load done is the rated load (1.1, D2)', () => {
+    expect(blockLoadTrend([WEEK], () => week)[0].actual).toBe(facts.load.done);
+  });
+
+  it.fails('Home, This week: % of the plan is minutes done / planned (1.2, D3)', () => {
+    expect(planProgress(week)).toBeCloseTo(facts.planShare!);
+  });
+
+  it('Analytics: the week load and the summary strip', () => {
+    expect(calculateWeeklyLoad(week, WEEK)).toBe(facts.load.done);
+    const span = { startDay: toUtcDayIndex('2026-11-09'), endDay: toUtcDayIndex('2026-11-15') };
+    const strip = windowStats({ workouts: week, dailyMetrics: [], outdoorAscents: [] }, span);
+    expect(strip.load).toBe(facts.load.done);
+    expect(Math.round(strip.minutes)).toBe(facts.minutes.done);
+  });
+
+  it('Analytics, Done vs Missed: the outcome of every session', () => {
+    expect(adherenceCounts(week, ctx.today)).toEqual(metricsCounts(facts.sessions));
+  });
+
+  it.fails('Analytics, Done vs Missed: skipped is in the denominator (1.3, D4)', () => {
+    expect(adherenceDoneShare(adherenceCounts(week, ctx.today))).toBeCloseTo(metricsDoneShare(facts.counts)!);
+  });
+
+  it('AI weekly history: sessions, minutes and load', () => {
+    const [line] = buildWeeklyHistory(week, [], [], [WEEK]);
+    expect(line.sessions).toBe(facts.counts.done - facts.sessions.filter((s) => s.byImport).length);
+    expect(line.minutes).toBe(facts.minutes.done);
+    expect(line.load).toBe(facts.load.done);
+  });
+
+  it.todo('Plan list: rows and section total read sessionFacts (1.1, 1.7)');
+  it.todo('History: each row reads sessionFacts (1.7)');
+  it.todo('Session viewer: header load and "Against the plan" read sessionFacts (1.1, 1.2)');
+});
