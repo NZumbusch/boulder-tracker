@@ -7,7 +7,7 @@
    * rests on and how sure it is. The maths: `lib/analytics/sessionPredictors.ts`.
    */
   import { trainingState } from '../../lib/state.svelte';
-  import { describeFinding, MIN_SESSIONS, predictBestSessions } from '../../lib/analytics/sessionPredictors';
+  import { plainFinding, MIN_SESSIONS, predictBestSessions } from '../../lib/analytics/sessionPredictors';
 
   const report = $derived(predictBestSessions(trainingState.workouts, trainingState.readingsModel, trainingState.workoutsForLoad, trainingState.today));
   const shown = $derived(report.findings.slice(0, 4));
@@ -32,9 +32,9 @@
   {:else}
     <ul class="space-y-2">
       {#each shown as f (f.id)}
-        <li class="text-label leading-relaxed">{describeFinding(f)}</li>
+        <li class="text-label leading-relaxed">{plainFinding(f)}</li>
       {/each}
     </ul>
-    <p class="text-caption text-content-subtle">A pattern in {report.sessions} of your sessions, not proof of cause. "Hint" means it could still be chance.</p>
+    <p class="text-caption text-content-subtle">A pattern in {report.sessions} of your sessions, not proof of cause; a hint could still be chance.</p>
   {/if}
 </div>

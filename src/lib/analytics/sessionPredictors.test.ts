@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import type { DailyMetricEntry, ExerciseSlot, Workout } from "../types";
 import { ReadingsModel } from "./daily/readingsModel";
-import { correlationP, describeFinding, MIN_SESSIONS, predictBestSessions, sessionPerformances, spearman } from "./sessionPredictors";
+import { correlationP, describeFinding, plainFinding, MIN_SESSIONS, predictBestSessions, sessionPerformances, spearman } from "./sessionPredictors";
 
 const DAY0 = Math.floor(Date.UTC(2026, 0, 5) / 86400000);
 const iso = (d: number) => new Date(d * 86400000).toISOString().slice(0, 10);
@@ -56,6 +56,18 @@ describe("predictBestSessions", () => {
     expect(f.confidence).toBe("clear");
     expect(f.high.perf).toBeGreaterThan(f.low.perf);
     expect(describeFinding(f)).toMatch(/high last night's sleep score/);
+    // The card's sentence: plain, no signs (2.17).
+    expect(plainFinding(f)).toMatch(/^Sessions went about \d+% better after a good sleep score than after a poor sleep score - \d+ sessions, a fairly clear pattern\.$/);
+  });
+
+  it("words the card's sentence plainly: no signs, no −0, the better side first (2.17)", () => {
+    const base = { label: "HRV against your baseline", unit: "%", n: 18, p: 0.1, confidence: "hint" as const };
+    const low = plainFinding({ ...base, id: "hrv", rho: -0.4, high: { perf: -0.004, typical: 8 }, low: { perf: 0.05, typical: -6 } });
+    expect(low).toBe("Sessions went about 5% better after a night of low HRV than after a night of high HRV - 18 sessions, so only a hint.");
+    expect(low).not.toMatch(/[−+]/);
+    const same = plainFinding({ ...base, id: "steps", rho: 0.3, high: { perf: 0.002, typical: 1 }, low: { perf: -0.001, typical: 0 } });
+    expect(same).toBe("Sessions went about the same after a day with many steps as after a day with few steps - 18 sessions, so only a hint.");
+    expect(describeFinding({ ...base, id: "hrv", rho: -0.4, high: { perf: -0.004, typical: 8 }, low: { perf: 0.05, typical: -6 } })).not.toMatch(/−0 %/);
   });
 
   it("reports nothing for a predictor that does not vary with the sessions, and says nothing with too few sessions", () => {

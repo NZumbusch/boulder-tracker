@@ -205,7 +205,8 @@ export function predictBestSessions(workouts: readonly Workout[], readings: Read
   return { sessions: perfs.length, findings, checked };
 }
 
-const pct = (f: number) => `${f >= 0 ? "+" : "−"}${Math.abs(Math.round(f * 100))} %`;
+/** A signed percentage; a difference that rounds to nothing is "0 %", never "−0 %". */
+const pct = (f: number) => { const r = Math.round(f * 100); return r === 0 ? "0 %" : `${r > 0 ? "+" : "−"}${Math.abs(r)} %`; };
 const num = (v: number, unit: string) => `${Math.abs(v) >= 100 ? Math.round(v).toLocaleString() : Math.round(v * 10) / 10}${unit ? ` ${unit}` : ""}`;
 
 /** One finding in a sentence: "Sessions after a high sleep score (about 88 pts) ran +4 % against your usual, after a low one (about 60 pts) −3 % - 31 sessions, fairly clear." */
@@ -214,4 +215,31 @@ export function describeFinding(f: PredictorFinding): string {
   const worse = f.rho > 0 ? f.low : f.high;
   const word = f.rho > 0 ? ["high", "low"] : ["low", "high"];
   return `With ${word[0]} ${f.label} (about ${num(better.typical, f.unit)}) your sessions ran ${pct(better.perf)} against your usual; with ${word[1]} (about ${num(worse.typical, f.unit)}) ${pct(worse.perf)}. ${f.n} sessions, ${f.confidence === "clear" ? "a fairly clear pattern" : "only a hint"}.`;
+}
+
+/** What the day before was like, for the Best sessions card: [when it was high, when it was low]. */
+const PLAIN: Record<string, [string, string]> = {
+  "sleep-score": ["a good sleep score", "a poor sleep score"],
+  "sleep-duration": ["a long night's sleep", "a short night's sleep"],
+  hrv: ["a night of high HRV", "a night of low HRV"],
+  rhr: ["a high resting heart rate", "a low resting heart rate"],
+  "body-battery-high": ["a high morning Body Battery", "a low morning Body Battery"],
+  stress: ["a stressful day", "a calm day"],
+  steps: ["a day with many steps", "a day with few steps"],
+  "load-1": ["a hard day of training", "an easy day or a rest day"],
+  "load-3": ["three hard days of training", "three easy days"],
+  rest: ["more days off", "fewer days off"],
+};
+
+/**
+ * One finding in one plain sentence for the Best sessions card (2.17 of docs/ux-overhaul-plan.md): "Sessions went
+ * about 6% better after a night of high HRV than after a night of low HRV - 18 sessions, so only a hint." No signs,
+ * no statistics words; the AI keeps the numbers (`describeFinding`).
+ */
+export function plainFinding(f: PredictorFinding): string {
+  const [high, low] = PLAIN[f.id] ?? [`high ${f.label}`, `low ${f.label}`];
+  const [better, worse] = f.rho > 0 ? [high, low] : [low, high];
+  const gap = Math.round(Math.abs(f.high.perf - f.low.perf) * 100);
+  const went = gap === 0 ? `Sessions went about the same after ${better} as after ${worse}` : `Sessions went about ${gap}% better after ${better} than after ${worse}`;
+  return `${went} - ${f.n} sessions, ${f.confidence === "clear" ? "a fairly clear pattern" : "so only a hint"}.`;
 }
