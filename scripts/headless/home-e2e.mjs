@@ -12,7 +12,7 @@ const sheets = () => app.ev(`document.querySelectorAll('[role=dialog]').length`)
 const sheetText = () => app.ev(`([...document.querySelectorAll('[role=dialog]')].pop()?.innerText||'')`);
 const press = async (sel, ms = 700) => { const f = await app.ev(`(()=>{const e=document.querySelector(${JSON.stringify(sel)}); e?.scrollIntoView({block:'center'}); e?.click(); return !!e})()`); await app.wait(ms); return f; };
 const escape = async () => { for (const type of ['keyDown', 'keyUp']) await app.send('Input.dispatchKeyEvent', { type, key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27 }); await app.wait(600); };
-const parts = () => app.ev(`[...document.querySelectorAll('[data-tour^="home-"],[data-row]')].filter(e=>e.offsetHeight>0).map(e=>e.dataset.row||e.dataset.tour).join(',')`);
+const parts = () => app.ev(`[...document.querySelectorAll('[data-tour^="home-"],[data-home-row]')].filter(e=>e.offsetHeight>0).map(e=>e.dataset.homeRow||e.dataset.tour).join(',')`);
 const overflow = () => app.ev(`document.documentElement.scrollWidth - innerWidth`);
 const junk = (t) => /undefined|NaN|\[object/.test(t);
 
@@ -60,10 +60,10 @@ ok((await sheets()) === 1 && /mix/i.test(await sheetText()), 'the title opens th
 await escape();
 
 // --- 5. Every row opens its sheet and closes again ---
-const rows = (await app.ev(`[...document.querySelectorAll('[data-row]')].map(e=>e.dataset.row).join(',')`)).split(',');
+const rows = (await app.ev(`[...document.querySelectorAll('[data-home-row]')].map(e=>e.dataset.homeRow).join(',')`)).split(',');
 ok(rows.length >= 6, `the rows: ${rows}`);
 for (const id of rows) {
-  await press(`[data-row="${id}"]`, 800);
+  await press(`[data-home-row="${id}"]`, 800);
   ok((await sheets()) === 1, `${id} opens a sheet`);
   const t = await sheetText();
   ok(t.length > 20 && !junk(t), `${id}'s sheet has something to read`);

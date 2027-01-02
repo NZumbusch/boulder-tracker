@@ -111,7 +111,7 @@ await app.click('Calendar'); await ev(`[...document.querySelectorAll('[aria-labe
 ok(await ev(`(()=>{const b=[...document.querySelectorAll('button')].find(b=>/City Comp/.test(b.title||b.textContent)); b?.click(); return !!b})()`), 'the calendar draws the goal as a button'); await sleep(1300);
 ok(await inView('e2e-comp'), 'and it opens the goal too'); await app.click('Back', 800); await app.click('Weeks');
 await app.go('home', 1200);
-ok(await ev(`/ · (today|tomorrow|in \\d+ days|day \\d+ of \\d+)$/i.test(document.querySelector('[data-row=competition]')?.innerText.trim() ?? '')`), 'Home counts down in the Next goal row');
+ok(await ev(`/ · (today|tomorrow|in \\d+ days|day \\d+ of \\d+)$/i.test(document.querySelector('[data-home-row=competition]')?.innerText.trim() ?? '')`), 'Home counts down in the Next goal row');
 
 // --- 3.4 done on another day: on the day it happened, with a faint line where it was planned ---
 // Board: planned Monday, done Wednesday. Hangs: planned for last week's Friday, done this Tuesday.

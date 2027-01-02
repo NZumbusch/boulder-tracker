@@ -92,7 +92,7 @@
   <div class="card !py-1.5" data-testid="summary-rows" data-tour="home-rows">
     <div class="divide-y divide-border/60">
       {#each shown as id (id)}
-        <button type="button" onclick={() => (open = id)} class="w-full min-h-12 flex items-center gap-3 text-left group" data-row={id}>
+        <button type="button" onclick={() => (open = id)} class="w-full min-h-12 flex items-center gap-3 text-left group" data-home-row={id}>
           <span class="shrink-0 text-body text-content group-hover:text-primary transition-colors">{ROWS[id].label}</span>
           <span class="flex-1 min-w-0 truncate text-right text-label font-normal text-content-muted tabular-nums">{ROWS[id].line()}</span>
           <Icon icon="ic:baseline-chevron-right" class="text-lg text-content-subtle shrink-0 -ml-1.5" />
